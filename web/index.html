@@ -146,11 +146,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 dialog{border:0;border-radius:14px;padding:0;max-width:min(980px,94vw);max-height:92vh;overflow:auto;background:var(--panel);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.55)}
 .mc{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:20px}
-.mc img{width:100%;border-radius:10px}
+.mc img{width:100%;border-radius:10px}.mc img.fi{width:1.1em;height:1.1em;border-radius:0;vertical-align:-.18em}
 .mc.wide{grid-template-columns:minmax(0,1fr)}
 .sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .sides figure{margin:0}.mc.wide img{max-width:none!important}.sides figcaption{font-size:14px;color:var(--mute);margin-top:4px;text-align:center}
 .mc .txt p{margin:.4em 0}
+.si{width:1.15em;height:1.15em;vertical-align:-.22em}.mc .st{display:flex;flex-wrap:wrap;align-items:center;gap:.3em}.mc .st .dia{margin-left:2px}
+.mc .ty .tyi svg{width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:.3em;color:var(--mute)}
 .mc .txt{font:17px/1.4 Amiri,Georgia,serif}.mc .txt h2{font-family:"Julius Sans One",sans-serif}
 .mc .fl{color:var(--mute);font-style:italic}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
@@ -259,6 +261,10 @@ const GI={
  Habilidades:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.3L21 9l-5 4.3L17.6 20 12 16.6 6.4 20 8 13.3 3 9l6.4-.7z"/></svg>',
  Otras:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>',
  Debilidades:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.9 2 3 5.7 3 10.4c0 2.8 1.4 5.2 3.6 6.7V21h3v-2h1.5v2h1.8v-2h1.5v2h3v-3.9c2.2-1.5 3.6-3.9 3.6-6.7C21 5.7 17.1 2 12 2zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>'};
+const SI={
+ res:'<svg class="si" viewBox="0 0 24 24" role="img" aria-label="recursos"><circle cx="12" cy="12" r="10" fill="#c9962b"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff3c4" stroke-width="1.6"/><path d="M12 7.5l1.3 3h3.2l-2.6 2 1 3.2-2.9-1.9-2.9 1.9 1-3.2-2.6-2h3.2z" fill="#fff3c4"/></svg>',
+ hp:'<svg class="si" viewBox="0 0 40 40" role="img" aria-label="salud"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/></svg>',
+ san:'<svg class="si" viewBox="0 0 40 40" role="img" aria-label="cordura"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/></svg>'};
 const SKN={willpower:"Voluntad",intellect:"Intelecto",combat:"Combate",agility:"Agilidad"};
 const dia=(c,inner)=>`<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="5" y="5" width="20" height="20" rx="3" transform="rotate(45 15 15)" fill="${c}"/><g fill="#fff">${inner}</g></svg>`;
 const SKI={
@@ -573,15 +579,16 @@ function mulligan(){
 
 function show(code){const c=C[code];if(!c)return;fillSheet($("#mc"),c);$("#dlg").showModal()}
 function fillSheet(el,c){
-  const stats=[c.cost!=null&&`Coste ${c.cost===-2?"X":c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
+  const stats=[c.cost!=null&&`Coste ${c.cost===-2?"X":c.cost} ${SI.res}`,`Nivel ${lvl(c)}`].filter(Boolean).join(" · ");
+  const hs=[c.health!=null&&c.type_code!=="investigator"&&`Salud ${c.health} ${SI.hp}`,c.sanity!=null&&c.type_code!=="investigator"&&`Cordura ${c.sanity} ${SI.san}`].filter(Boolean).join(" · ");
   const icons=c.type_code==="investigator"?"":["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(skd(k))).join("");
   const wide=c.type_code==="investigator"||!!c.back;
   el.className="mc"+(wide?" wide":"");
   el.innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
    :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
-   <p><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${CLS[c.faction_code]||""}</span></p>
-   <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p>${stats}${icons?" · "+icons:""}</p>
+   <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${c.faction_code!=="neutral"&&c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span></p>
+   <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p class="st">${stats}</p>${hs?`<p class="st">${hs}</p>`:""}${icons?`<p class="st">Iconos de habilidad ${icons}</p>`:""}
    ${rich(c.text_es||"")}${c.back_text_es?`<hr>${rich(c.back_text_es)}`:""}${c.flavor_es?`<p class="fl">${esc(c.flavor_es)}</p>`:""}
    <p class="status">${esc(c.name)} · n.º ${c.position} · ${esc(c.code)}</p></div>`;
 }
