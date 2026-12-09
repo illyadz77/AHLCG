@@ -136,6 +136,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qty button[data-q="0"][aria-pressed=true]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;font-weight:400}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
+.sb{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center}.sb span{font-size:.7em;color:var(--acc)}.sb:hover{color:var(--acc)}
+#pv{position:fixed;z-index:50;width:240px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;display:none}
+#pv.w{width:340px}
 .dim{opacity:.45}
 .cls{color:var(--c);white-space:nowrap}
 .ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
@@ -222,7 +225,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
           <label class="chk"><input type="checkbox" id="fOk" checked> Sólo cartas que puede usar este investigador</label>
         </div>
         <div class="scroll"><table>
-          <thead><tr><th>Copias</th><th>Nombre</th><th class="n">Nivel</th><th class="n">Coste</th><th class="hide-s">Tipo</th><th class="hide-s">Clase</th></tr></thead>
+          <thead id="thd"></thead>
           <tbody id="list"></tbody>
         </table></div>
         </div>
@@ -268,7 +271,7 @@ const SKC={willpower:"#2f6fb5",intellect:"#7a3e9d",combat:"#b23b2b",agility:"#2c
 const glyph=k=>GL[k]?`<i class="ai" title="${ICONS[k]}" aria-label="${ICONS[k]}">${GL[k]}</i>`:CLS[k]&&k!=="neutral"&&k!=="mythos"?`<img class="fi" src="img/factions/${k}.png" alt="${CLS[k]}" title="${CLS[k]}">`:ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:`[${k}]`;
 const skd=k=>`<span class="dia" style="--k:${SKC[k]}" title="${SKN[k]||"Comodín"}"><i class="ai">${GL[k]}</i></span>`;
 let C={},ALL=[],INV=[],BASIC=[],decks={},cur=null,store=null;
-const F={cls:new Set(),type:"",lvl:"",q:"",ok:true};
+const F={cls:new Set(),type:"",lvl:"",q:"",ok:true,sort:"name",dir:1};
 
 // texto de carta: escapa todo y vuelve a permitir <b>, <i>, <p>; iconos como etiquetas
 function rich(t){
@@ -386,7 +389,7 @@ function renderSide(){
   if(d.weak&&C[d.weak])(groups.Debilidades??=[]).push([C[d.weak],1,true]);
   const order=["Apoyos","Eventos","Habilidades","Otras","Debilidades"];
   const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
-    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3>${rows.map(([c,q,w])=>`<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><small>${c.cost!=null?`coste ${c.cost}`:""}</small></div>`).join("")}</section>`}).join("");
+    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3>${rows.map(([c,q,w])=>`<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><small>${c.cost!=null?`coste ${c.cost===-2?"X":c.cost}`:""}</small></div>`).join("")}</section>`}).join("");
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
@@ -402,11 +405,11 @@ function renderSide(){
    <div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
-     ${SAMPLE?`<button class="btn pri" id="opt" ${OPTBUSY?"disabled":""}>${OPTBUSY?"Claude está creando el mazo…":"✨ Crear mazo óptimo"}</button>`:""}
+     ${SAMPLE?`<button class="btn pri" id="opt" ${OPTBUSY?"disabled":""}>${OPTBUSY?"La IA está preparando el mazo…":"✨ Mazo propuesto por IA"}</button>`:""}
      <button class="btn pri" id="copy">Copiar lista</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
-   ${d.note?`<details class="opt" open><summary>Por qué este mazo (Claude)</summary><p>${esc(d.note)}</p></details>`:""}
+   ${d.note?`<details class="opt" open><summary>Por qué este mazo (IA)</summary><p>${esc(d.note)}</p></details>`:""}
    <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
    ${xpBlock(d)}
    <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
@@ -429,12 +432,16 @@ function renderList(){
    .filter(c=>F.lvl===""||(F.lvl==="0"?lvl(c)===0:lvl(c)>0))
    .filter(c=>!F.ok||eligible(inv,c))
    .filter(c=>!q||[nm(c),c.name,c.traits_es,c.text_es].join(" ").toLowerCase().includes(q))
-   .sort((a,b)=>nm(a).localeCompare(nm(b),"es"));
+   ;
   const tgt=F.tgt==="side"?cur.side:cur.cards;
+  const key={qty:c=>tgt[c.code]||0,lvl:lvl,cost:c=>c.cost??-1,type:c=>TYPES[c.type_code]||"",cls:c=>CLS[c.faction_code]||""}[F.sort];
+  const byName=(a,b)=>nm(a).localeCompare(nm(b),"es");
+  rows.sort((a,b)=>{if(!key)return F.dir*byName(a,b);const x=key(a),y=key(b);const r=typeof x==="number"?x-y:String(x).localeCompare(String(y),"es");return F.dir*r||byName(a,b)});
+  $("#thd").innerHTML="<tr>"+[["qty","Copias",""],["name","Nombre",""],["lvl","Nivel","n"],["cost","Coste","n"],["type","Tipo","hide-s"],["cls","Clase","hide-s"]].map(([k,l,cl])=>`<th class="${cl}" aria-sort="${F.sort===k?(F.dir>0?"ascending":"descending"):"none"}"><button class="sb" data-sort="${k}">${l}<span>${F.sort===k?(F.dir>0?"▲":"▼"):""}</span></button></th>`).join("")+"</tr>";
   $("#list").innerHTML=rows.length?rows.map(c=>{const have=tgt[c.code]||0,lim=c.deck_limit||2,ok=eligible(inv,c);
     const qb=Array.from({length:lim+1},(_,i)=>`<button data-q="${i}" aria-pressed="${have===i}" aria-label="${i} copias">${i}</button>`).join("");
     const slot=c.slot?` · ${SLOTS[c.slot]||c.slot}`:"";const tr=c.traits_es?` <small style="color:var(--mute)">${esc(c.traits_es)}</small>`:"";
-    return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
+    return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost===-2?"X":c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
    :`<tr><td colspan="6" class="status">Ninguna carta coincide con los filtros.</td></tr>`;
 }
 function setQty(code,q){const t=F.tgt==="side"?cur.side:cur.cards;if(q>0)t[code]=q;else delete t[code];save(cur);renderSide();renderList();if(!$("#pCharts").hidden)renderCharts()}
@@ -532,7 +539,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 fr
     d.cards={};sig.forEach(k=>d.cards[k]=1);Object.assign(d.cards,cards);
     if(!d.weak&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
     d.note=String(r?.explicacion||"");
-    (d.log??=[]).push({t:Date.now(),txt:"Mazo óptimo creado por Claude",xp:0});
+    (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
   }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
@@ -566,7 +573,7 @@ function mulligan(){
 
 function show(code){
   const c=C[code];if(!c)return;
-  const stats=[c.cost!=null&&`Coste ${c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
+  const stats=[c.cost!=null&&`Coste ${c.cost===-2?"X":c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
   const icons=c.type_code==="investigator"?"":["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(skd(k))).join("");
   const wide=c.type_code==="investigator"||!!c.back;
   $("#mc").className="mc"+(wide?" wide":"");
@@ -594,6 +601,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="ncancel")return $("#ndlg").close();
   const dk=t.closest(".dk");if(dk)return openDeck(dk.dataset.d);
   const qb=t.closest(".qty button");if(qb)return setQty(qb.closest("tr").dataset.c,+qb.dataset.q);
+  const sb=t.closest("[data-sort]");if(sb){const k=sb.dataset.sort;F.dir=F.sort===k?-F.dir:(k==="qty"||k==="lvl"?-1:1);F.sort=k;return renderList()}
   if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
   const lk=t.closest(".pt,.lk,img[data-c]");if(lk)return show(lk.dataset.c);
   if(t.id==="home")return renderHome();
@@ -623,6 +631,16 @@ document.addEventListener("input",e=>{
 $("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n,$("#nstart").checked)});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
+// ---------- vista previa al pasar el ratón (sólo con ratón)
+const pv=document.createElement("img");pv.id="pv";pv.alt="";document.body.appendChild(pv);
+const hoverOk=matchMedia("(hover:hover) and (pointer:fine)");
+function pvCode(t){const b=t.closest?.(".cn,.lk");if(!b)return null;return b.classList.contains("cn")?b.closest("tr")?.dataset.c:b.dataset.c}
+function pvPos(e){const w=pv.offsetWidth||240,h=pv.offsetHeight||335,m=16;let x=e.clientX+m,y=e.clientY-h/2;
+  if(x+w>innerWidth-8)x=e.clientX-w-m;y=Math.max(8,Math.min(y,innerHeight-h-8));pv.style.left=x+"px";pv.style.top=y+"px"}
+document.addEventListener("mouseover",e=>{if(!hoverOk.matches)return;const k=pvCode(e.target);if(!k||!C[k]?.img){pv.style.display="none";return}
+  const c=C[k];pv.className=c.type_code==="investigator"?"w":"";if(pv.dataset.c!==k){pv.src=c.img;pv.dataset.c=k}pv.style.display="block";pvPos(e)});
+document.addEventListener("mousemove",e=>{if(pv.style.display==="block")pvPos(e)});
+document.addEventListener("click",()=>{pv.style.display="none"},true);
 // ---------- arranque
 fetch("cards.json").then(r=>r.json()).then(async data=>{
   ALL=data.cards;ALL.forEach(c=>C[c.code]=c);
