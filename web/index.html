@@ -51,7 +51,7 @@ main{padding-block:24px 64px}
 .empty{color:var(--mute);border:1px dashed var(--rule);border-radius:10px;padding:18px}
 /* editor */
 .ed{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
-.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.side{background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
 .side .top{background:var(--c);padding:14px;color:#fff}
 .side .top img{width:100%;border-radius:8px;display:block;cursor:zoom-in}
 .side .body{padding:14px 16px 18px}
@@ -63,6 +63,8 @@ main{padding-block:24px 64px}
 .msgs{list-style:none;padding:0;margin:10px 0;font-size:15px}
 .msgs li{color:var(--bad)}
 .msgs li.ok{color:var(--ok)}
+.dl{scrollbar-gutter:stable;overscroll-behavior:contain;border-top:1px solid var(--rule);margin-top:14px;padding-right:6px}
+.dl::-webkit-scrollbar{width:10px}.dl::-webkit-scrollbar-thumb{background:var(--rule);border-radius:5px}
 .grp h3{font-size:16px;margin:16px 0 4px;color:var(--mute);border-bottom:1px solid var(--rule);padding-bottom:3px}
 .grp div{display:flex;gap:8px;padding:2px 0}
 .grp div span:first-child{font-variant-numeric:tabular-nums;width:2ch;text-align:right}
@@ -109,7 +111,8 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .mc .fl{color:var(--mute);font-style:italic}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
 .foot{color:var(--mute);font-size:14px;margin-top:28px}
-@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.side{position:static}.side .top img{max-width:340px;margin:auto}}
+@media(min-width:901px){.dl{max-height:480px;overflow-y:auto}}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.side .top img{max-width:340px;margin:auto}}
 @media(max-width:600px){.inv{grid-template-columns:56px minmax(0,1fr)}.por{width:56px;height:56px}.inv .stats{display:none}.mc{grid-template-columns:minmax(0,1fr)}.mc img{max-width:280px;margin:auto;display:block}.hide-s{display:none}td,th{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -259,13 +262,13 @@ function renderSide(){
    <div class="meter"><strong>${r.n}</strong><span>de ${r.size} cartas${r.xp?` · ${r.xp} PX`:""}</span></div>
    <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
    <ul class="msgs">${r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
-   ${gl}
    <div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
      <button class="btn pri" id="copy">Copiar lista</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
+   <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
    <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
 }
 function seg(el,items,isOn,onClick,colored){
