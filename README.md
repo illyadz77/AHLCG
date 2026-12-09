@@ -16,6 +16,7 @@ campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
 | `scripts/deckbuilder.py` | Utilidades de construcción de mazos por línea de comandos |
 | `scripts/export_web.py` | Exporta la BD a `web/cards.json` y miniaturas WebP en `web/img/` |
 | `web/` | Constructor de mazos visual (HTML, sin dependencias) |
+| `docs/campanas/` | Texto íntegro de las guías de campaña (OCR de los PDF), p. ej. Vástagos de la sangre |
 
 ## Uso
 
@@ -59,6 +60,9 @@ artefacto de Claude se guardan en tu cuenta.
   `image_file` / `back_image_file` apuntan a las imágenes locales.
 * `packs`, `factions` (con color de clase), `types`, `subtypes`, `encounter_sets`.
 * `card_traits`: rasgos normalizados para filtrar.
+* `campaigns`, `scenarios`, `scenario_encounter_sets`: campañas de los productos
+  cargados (Hermanos de las cenizas, Vástagos de la sangre), sus escenarios, la
+  página de la guía y los conjuntos de encuentros que usa cada uno.
 * `decks` y `deck_cards`: mazos del usuario.
 * Vistas: `player_cards`, `investigators`, `cards_es`.
 
@@ -79,6 +83,9 @@ obligatorias que no cuentan para el tamaño, y Debilidades fuera del recuento.
 
 * Datos: [ArkhamDB](https://arkhamdb.com/api/doc) (inglés) y
   [es.arkhamdb.com](https://es.arkhamdb.com) (español).
+* Respaldo: [arkham.build](https://arkham.build) para el texto en español que
+  ArkhamDB aún no tiene (Vástagos de la sangre), las imágenes que faltan y los
+  datos de campañas y escenarios.
 * Imágenes: ArkhamDB (escaneos en inglés; no hay imágenes en español públicas).
 
 Las cartas, textos e imágenes son © Fantasy Flight Games. Uso personal.

@@ -36,6 +36,9 @@ EN = "https://arkhamdb.com"
 ES = "https://es.arkhamdb.com"
 AB = "https://cdn.arkham.build/optimized"  # imágenes de respaldo
 AB_API_ES = "https://api.arkham.build/v1/cache/cards/es"  # traducciones de respaldo
+AB_META_ES = "https://api.arkham.build/v1/cache/metadata/es"  # campañas y escenarios
+# Guías de campaña ya transcritas (docs/campanas/…), por código de campaña
+GUIDES = {"cob": "docs/campanas/vastagos-de-la-sangre"}
 UA = "ahlcg-local-db/1.0 (+personal deckbuilding tool)"
 
 DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig", "cob"]
@@ -89,6 +92,11 @@ def download_raw(packs: list[str]) -> None:
             save_json(RAW / p / "cards_es_ab.json", [c for c in ab if c.get("pack_code") == p])
     except Exception as e:  # noqa: BLE001
         print(f"  (sin traducciones de arkham.build: {e})")
+    try:
+        print(f"  campañas y escenarios → {AB_META_ES}")
+        save_json(RAW / "metadata_es_ab.json", fetch(AB_META_ES)["data"])
+    except Exception as e:  # noqa: BLE001
+        print(f"  (sin metadatos de arkham.build: {e})")
 
 
 # ----------------------------------------------------------------- base de datos
@@ -288,9 +296,11 @@ def build_db(packs: list[str], with_images: bool) -> None:
             else:
                 for col, src, back in (("image_file", "imagesrc", False),
                                        ("back_image_file", "backimagesrc", True)):
-                    name = image_name(row[src], row["code"], back)
-                    if name and (IMAGES / name).exists():
-                        row[col] = f"images/cards/{name}"
+                    for name in (image_name(row[src], row["code"], back),
+                                 f"{row['code']}{'b' if back else ''}.webp"):
+                        if name and (IMAGES / name).exists():
+                            row[col] = f"images/cards/{name}"
+                            break
             con.execute(
                 f"INSERT OR REPLACE INTO cards({','.join(CARD_COLS)}) "
                 f"VALUES ({','.join('?' * len(CARD_COLS))})",
@@ -310,12 +320,45 @@ def build_db(packs: list[str], with_images: bool) -> None:
         con.executemany(f"INSERT INTO {table}(code,name,name_es) VALUES (?,?,?)",
                         [(k, v[0], v[1]) for k, v in store.items()])
 
+    load_campaigns(con, packs)
     con.execute("INSERT INTO meta(key,value) VALUES ('built_at',?)",
                 (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
     con.execute("INSERT INTO meta(key,value) VALUES ('packs',?)", (J(packs),))
     con.commit()
     con.close()
     print(f"BD creada en {DB_PATH.relative_to(ROOT)} con {total} cartas/caras.")
+
+
+def load_campaigns(con, packs: list[str]) -> None:
+    """Campañas cuyos escenarios usan conjuntos de encuentros de los productos cargados."""
+    path = RAW / "metadata_es_ab.json"
+    if not path.exists():
+        return
+    meta = load_json(path)
+    loaded = {r[0] for r in con.execute("SELECT code FROM encounter_sets")}
+    # nombres en español de los conjuntos que es.arkhamdb aún no traduce
+    for es in meta.get("card_encounter_set", []):
+        con.execute("UPDATE encounter_sets SET name_es=? WHERE code=? AND "
+                    "(name_es IS NULL OR name_es=name)", (es.get("name"), es["code"]))
+    scen = {s["code"]: s for s in meta.get("scenario", [])}
+    n = 0
+    for c in meta.get("campaign", []):
+        own = [scen[k] for k in c.get("scenarios", []) if k in scen]
+        if not any(s["code"] in loaded for s in own):
+            continue
+        con.execute("INSERT OR REPLACE INTO campaigns VALUES (?,?,?,?,?,?,?)",
+                    (c["code"], c.get("real_name"), c.get("name"), c.get("cycle_code"),
+                     c.get("campaign_guide_url"), c.get("real_campaign_guide_url"),
+                     GUIDES.get(c["code"])))
+        for i, s in enumerate(own, 1):
+            con.execute("INSERT OR REPLACE INTO scenarios VALUES (?,?,?,?,?,?)",
+                        (s["code"], c["code"], i, s.get("real_name"), s.get("name"),
+                         s.get("campaign_guide_location")))
+            for j, e in enumerate(s.get("encounter_sets", []), 1):
+                con.execute("INSERT OR REPLACE INTO scenario_encounter_sets VALUES (?,?,?,?)",
+                            (s["code"], e["code"], J(e.get("cards")), j))
+        n += 1
+    print(f"  {n} campañas con sus escenarios.")
 
 
 def get_image(src: str | None, code: str, back: bool) -> str | None:

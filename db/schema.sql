@@ -26,6 +26,23 @@ CREATE TABLE types          (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 CREATE TABLE subtypes       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 CREATE TABLE encounter_sets (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 
+-- Campañas y escenarios (metadatos de arkham.build) para el generador de campañas
+CREATE TABLE campaigns (
+    code TEXT PRIMARY KEY, name TEXT, name_es TEXT, cycle_code TEXT,
+    guide_url_es TEXT, guide_url_en TEXT,
+    guide_file TEXT              -- texto de la guía en docs/campanas/… si lo tenemos
+);
+CREATE TABLE scenarios (
+    code TEXT PRIMARY KEY, campaign_code TEXT REFERENCES campaigns(code),
+    position INTEGER, name TEXT, name_es TEXT, guide_page INTEGER
+);
+CREATE TABLE scenario_encounter_sets (
+    scenario_code TEXT REFERENCES scenarios(code), encounter_code TEXT,
+    cards TEXT,                  -- JSON: sólo algunas cartas del conjunto, si aplica
+    position INTEGER,
+    PRIMARY KEY (scenario_code, encounter_code)
+);
+
 CREATE TABLE cards (
     code                    TEXT PRIMARY KEY,  -- 12001, 12179b…
     pack_code               TEXT REFERENCES packs(code),
