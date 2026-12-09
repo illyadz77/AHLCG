@@ -164,9 +164,10 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .log time{color:var(--mute);white-space:nowrap}
 .panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;margin-bottom:16px}
 .panel h3{margin:0 0 10px;font-size:20px}
-.brow{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:5px 0;font-size:15px}
+.brow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:5px 0;font-size:15px}
 .brow .b{height:20px;border-radius:4px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
 .brow .b i{display:block;height:100%;background:var(--bc,var(--c));border-radius:4px}
+.brow .ti svg{width:1.1em;height:1.1em;vertical-align:-.18em}.brow .nd{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--neutral);vertical-align:-.1em}.brow .fi{width:1.1em;height:1.1em}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .curve{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:22px}
@@ -385,7 +386,7 @@ function renderSide(){
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
      <div class="hs"><svg viewBox="0 0 40 40" role="img" aria-label="Salud ${inv.health}"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/><text x="20" y="27" text-anchor="middle">${inv.health}</text></svg><svg viewBox="0 0 40 40" role="img" aria-label="Cordura ${inv.sanity}"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/><text x="20" y="27" text-anchor="middle">${inv.sanity}</text></svg></div></div>
-    <div class="cnt"><svg viewBox="0 0 30 40" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="24" height="34" rx="4"/><circle cx="15" cy="15" r="3.5"/><circle cx="15" cy="25" r="3.5"/></svg>
+    <div class="cnt"><svg viewBox="0 0 30 40" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="18" height="26" rx="2.5" transform="rotate(10 18 16)"/><rect x="3" y="10" width="18" height="26" rx="2.5" fill="var(--panel,#fff)"/><path d="M7 16h10M7 21h10M7 26h6"/></svg>
      <div><i>Número de cartas</i><b class="${r.n===r.size?"full":""}">${r.n} de ${r.size} · ${r.n+extra} en total</b></div></div></div>
    <div class="body">
       <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
@@ -473,9 +474,10 @@ function renderCharts(){
   const curve=[0,1,2,3,4,5,6].map(k=>`<div><b>${cost[k]||0}</b><i style="height:${(cost[k]||0)/cmax*100}%"></i><small>${k===6?"6+":k}</small></div>`).join("");
   const paid=m.filter(([c])=>c.cost!=null&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
   const sk=["willpower","intellect","combat","agility","wild"].map(k=>[`${skd(k)} ${SKN[k]||"Comodín"}`,m.reduce((s,[c,q])=>s+(c["skill_"+k]||0)*q,0),SKC[k]]);
-  const ty=["asset","event","skill"].map(k=>[TYPES[k],m.filter(([c])=>c.type_code===k).reduce((s,[,q])=>s+q,0)]);
+  const TI={asset:"Apoyos",event:"Eventos",skill:"Habilidades"};
+  const ty=["asset","event","skill"].map(k=>[`<span class="ti" style="color:var(--c)">${GI[TI[k]]}</span> ${TYPES[k]}`,m.filter(([c])=>c.type_code===k).reduce((s,[,q])=>s+q,0)]);
   const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
-  const cl=Object.entries(fc).map(([k,v])=>[CLS[k],v,`var(--${k})`]);
+  const cl=Object.entries(fc).map(([k,v])=>[`${k==="neutral"?'<span class="nd" aria-hidden="true"></span>':glyph(k)} ${CLS[k]}`,v,`var(--${k})`]);
   const lv={};for(const [c,q] of m)lv[lvl(c)]=(lv[lvl(c)]||0)+q;
   $("#pCharts").innerHTML=tot?`<div class="charts">
    <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Coste medio ${avg} recursos · apoyos y eventos</p><div class="curve">${curve}</div></div>
