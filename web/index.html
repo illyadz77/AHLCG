@@ -274,7 +274,7 @@ const SKI={
  agility:dia("#2c8a3e",'<path d="M8 20.5c2.6-.2 4.9-1.2 6.6-3.1l1.3 1.6c.4.5 1.2.3 1.3-.3l.5-2.4c2.4-.8 4-2.7 4.3-5.8-2.4.3-4.3 1.4-5.6 3.2l-1.9-1.3c-.5-.3-1.1.1-1 .7l.4 2.3c-1.5 1.6-3.4 3.4-5.9 5.1z"/>')};
 const GL={action:"i",fast:"j",free:"j",reaction:"!",willpower:"p",intellect:"b",combat:"c",agility:"a",wild:"?",skull:"k",cultist:"l",tablet:"q",elder_thing:"n",elder_sign:"o",auto_fail:"m",per_investigator:"u",bless:"v",curse:"w",frost:"x"};
 const SKC={willpower:"#2f6fb5",intellect:"#7a3e9d",combat:"#b23b2b",agility:"#2c8a3e",wild:"#8a7230"};
-const glyph=k=>GL[k]?`<i class="ai" title="${ICONS[k]}" aria-label="${ICONS[k]}">${GL[k]}</i>`:CLS[k]&&k!=="neutral"&&k!=="mythos"?`<img class="fi" src="img/factions/${k}.png" alt="${CLS[k]}" title="${CLS[k]}">`:ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:`[${k}]`;
+const glyph=k=>GL[k]?`<i class="ai" title="${ICONS[k]}" aria-label="${ICONS[k]}">${GL[k]}</i>`:CLS[k]&&k!=="mythos"?`<img class="fi" src="img/factions/${k}.${k==="neutral"?"svg":"png"}" alt="${CLS[k]}" title="${CLS[k]}">`:ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:`[${k}]`;
 const skd=k=>`<span class="dia" style="--k:${SKC[k]}" title="${SKN[k]||"Comodín"}"><i class="ai">${GL[k]}</i></span>`;
 let C={},ALL=[],INV=[],BASIC=[],decks={},cur=null,store=null;
 const F={cls:new Set(),type:"",lvl:"",q:"",ok:true,sort:"name",dir:1};
@@ -348,7 +348,7 @@ function renderHome(){
   const by=localStorage.getItem("ahlcg-hsort")||"pack";
   $("#hSort").innerHTML=[["pack","Expansión"],["class","Clase"]].map(([k,l])=>`<button data-hs="${k}" aria-pressed="${by===k}">${l}</button>`).join("");
   const grp=by==="class"
-   ?["guardian","seeker","rogue","mystic","survivor","neutral"].map(k=>[`${k==="neutral"?"":glyph(k)+" "}${CLS[k]}`,i=>i.faction_code===k])
+   ?["guardian","seeker","rogue","mystic","survivor","neutral"].map(k=>[`${glyph(k)} ${CLS[k]}`,i=>i.faction_code===k])
    :[["Caja básica (2026)",i=>i.pack_code==="core_2026"],["Mazos de investigador",i=>i.pack_code!=="core_2026"]];
   $("#invs").innerHTML=grp.map(([t,f])=>{const l=INV.filter(f);return l.length?`<h3 class="sub">${t}</h3>`+l.map(card).join(""):""}).join("");
 }
@@ -426,7 +426,7 @@ function seg(el,items,isOn,onClick,colored){
 }
 function renderFilters(){
   seg($("#fTgt"),[["main","Añadir al mazo"],["side","Añadir a extras (mejoras)"]],k=>F.tgt===k,k=>{F.tgt=k;if(k==="side")F.lvl=""});
-  seg($("#fCls"),Object.entries(CLS).filter(([k])=>k!=="mythos").map(([k,l])=>[k,(k==="neutral"?"":glyph(k)+" ")+l]),k=>F.cls.has(k),k=>F.cls.has(k)?F.cls.delete(k):F.cls.add(k),true);
+  seg($("#fCls"),Object.entries(CLS).filter(([k])=>k!=="mythos").map(([k,l])=>[k,glyph(k)+" "+l]),k=>F.cls.has(k),k=>F.cls.has(k)?F.cls.delete(k):F.cls.add(k),true);
   seg($("#fType"),[["","Todo"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"]],k=>F.type===k,k=>F.type=k);
   seg($("#fLvl"),[["","Todos"],["0","Nivel 0"],["1","Nivel 1-5"]],k=>F.lvl===k,k=>F.lvl=k);
 }
@@ -500,7 +500,7 @@ function renderCharts(){
   const TI={asset:"Apoyos",event:"Eventos",skill:"Habilidades"};
   const ty=["asset","event","skill"].map(k=>[`<span class="ti" style="color:var(--c)">${GI[TI[k]]}</span> ${TYPES[k]}`,m.filter(([c])=>c.type_code===k).reduce((s,[,q])=>s+q,0)]);
   const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
-  const cl=Object.entries(fc).map(([k,v])=>[`${k==="neutral"?'<span class="nd" aria-hidden="true"></span>':glyph(k)} ${CLS[k]}`,v,`var(--${k})`]);
+  const cl=Object.entries(fc).map(([k,v])=>[`${glyph(k)} ${CLS[k]}`,v,`var(--${k})`]);
   const lv={};for(const [c,q] of m)lv[lvl(c)]=(lv[lvl(c)]||0)+q;
   $("#pCharts").innerHTML=tot?`<div class="charts">
    <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Coste medio ${avg} recursos · apoyos y eventos</p><div class="curve">${curve}</div></div>
@@ -587,7 +587,7 @@ function fillSheet(el,c){
   el.innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
    :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
-   <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${c.faction_code!=="neutral"&&c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span></p>
+   <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span></p>
    <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p class="st">${stats}</p>${hs?`<p class="st">${hs}</p>`:""}${icons?`<p class="st">Iconos de habilidad ${icons}</p>`:""}
    ${rich(c.text_es||"")}${c.back_text_es?`<hr>${rich(c.back_text_es)}`:""}${c.flavor_es?`<p class="fl">${esc(c.flavor_es)}</p>`:""}
    <p class="status">${esc(c.name)} · n.º ${c.position} · ${esc(c.code)}</p></div>`;
