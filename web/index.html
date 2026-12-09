@@ -93,8 +93,8 @@ main{padding-block:24px 64px}
 .grp .r:first-of-type{border-top:0}
 .grp .r>span:first-child{font-variant-numeric:tabular-nums;text-align:right;color:var(--mute)}
 .grp .r small{color:var(--mute);white-space:nowrap}
-.grp a{color:var(--cc,inherit);font-weight:500;text-decoration:none;cursor:pointer}
-.grp a:hover{text-decoration:underline}
+.lk{color:var(--cc,inherit);font-weight:500;background:none;border:0;padding:2px 0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.lk:hover{text-decoration-color:currentColor}
 .star{color:var(--acc)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:44px}
@@ -128,10 +128,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cls{color:var(--c);white-space:nowrap}
 .ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
 /* modal */
-dialog{border:0;border-radius:14px;padding:0;max-width:min(860px,94vw);background:var(--panel);color:var(--ink)}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(980px,94vw);max-height:92vh;overflow:auto;background:var(--panel);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.55)}
 .mc{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:20px}
 .mc img{width:100%;border-radius:10px}
+.mc.wide{grid-template-columns:minmax(0,1fr)}
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.sides figure{margin:0}.mc.wide img{max-width:none!important}.sides figcaption{font-size:14px;color:var(--mute);margin-top:4px;text-align:center}
 .mc .txt p{margin:.4em 0}
 .mc .fl{color:var(--mute);font-style:italic}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
@@ -307,7 +310,7 @@ function renderSide(){
   if(d.weak&&C[d.weak])(groups.Debilidades??=[]).push([C[d.weak],1,true]);
   const order=["Apoyos","Eventos","Habilidades","Otras","Debilidades"];
   const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
-    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3>${rows.map(([c,q,w])=>`<div class="r"><span>${q}×</span><span><a data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</a>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><small>${c.cost!=null?`coste ${c.cost}`:""}</small></div>`).join("")}</section>`}).join("");
+    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3>${rows.map(([c,q,w])=>`<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><small>${c.cost!=null?`coste ${c.cost}`:""}</small></div>`).join("")}</section>`}).join("");
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${SKI[k]}</span>`).join("");
   $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
@@ -358,8 +361,11 @@ function setQty(code,q){if(q>0)cur.cards[code]=q;else delete cur.cards[code];sav
 function show(code){
   const c=C[code];if(!c)return;
   const stats=[c.cost!=null&&`Coste ${c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
-  const icons=["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(`<span class="ic">${ICONS[k]}</span>`)).join("");
-  $("#mc").innerHTML=`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}">${c.back?`<img src="${esc(c.back)}" alt="Reverso" style="margin-top:10px">`:""}</div>
+  const icons=c.type_code==="investigator"?"":["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(`<span class="ic">${ICONS[k]}</span>`)).join("");
+  const wide=c.type_code==="investigator"||!!c.back;
+  $("#mc").className="mc"+(wide?" wide":"");
+  $("#mc").innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
+   :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
    <p><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${CLS[c.faction_code]||""}</span></p>
    <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p>${stats}${icons?" · "+icons:""}</p>
@@ -383,7 +389,7 @@ document.addEventListener("click",async e=>{
   const dk=t.closest(".dk");if(dk)return openDeck(dk.dataset.d);
   const qb=t.closest(".qty button");if(qb)return setQty(qb.closest("tr").dataset.c,+qb.dataset.q);
   if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
-  if(t.matches("a[data-c],img[data-c]"))return show(t.dataset.c);
+  const lk=t.closest(".pt,.lk,img[data-c]");if(lk)return show(lk.dataset.c);
   if(t.id==="home")return renderHome();
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
