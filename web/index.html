@@ -55,7 +55,8 @@ main{padding-block:24px 64px}
 .side .top{background:var(--c);padding:14px;color:#fff}
 .side .top img{width:100%;border-radius:8px;display:block;cursor:zoom-in}
 .side .body{padding:14px 16px 18px}
-#dname{width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px 12px;font:700 20px Alegreya,serif;min-height:44px}
+.lbl{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+#dname,#nname{width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px 12px;font:700 20px Alegreya,serif;min-height:44px}
 .meter{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px}
 .meter strong{font:700 40px/1 Alegreya,serif;font-variant-numeric:tabular-nums}
 .bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
@@ -153,6 +154,12 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
   </section>
   <p class="foot">Datos: ArkhamDB (es.arkhamdb.com). Cartas © Fantasy Flight Games. Uso personal.</p>
 </main>
+<dialog id="ndlg"><form id="nform" style="padding:22px;display:grid;gap:14px;min-width:min(420px,86vw)">
+  <h2 style="margin:0" id="ntitle">Nuevo mazo</h2>
+  <label class="lbl" for="nname" style="margin:0">Nombre del mazo</label>
+  <input id="nname" maxlength="80" required>
+  <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
+</form></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
 <script>
 {
@@ -233,9 +240,16 @@ function renderHome(){
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
   $("#invs").innerHTML=INV.map(i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<button class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small>${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats">Vol ${i.skill_willpower} · Int ${i.skill_intellect} · Com ${i.skill_combat} · Agi ${i.skill_agility}<br>Salud ${i.health} · Cordura ${i.sanity}</span></button>`}).join("");
 }
-function newDeck(code){
+let pendingInv=null;
+function askName(code){
+  pendingInv=code;const inv=C[code];
+  $("#ntitle").textContent=`Nuevo mazo de ${nm(inv)}`;
+  $("#nname").value=`${nm(inv)} – Hermanos de las cenizas`;
+  $("#ndlg").showModal();$("#nname").select();
+}
+function newDeck(code,name){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,name:`${nm(inv)} – Hermanos de las cenizas`,cards:{},weak:null,updated:Date.now()};
+  const d={id,inv:code,name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},weak:null,updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
   decks[id]=d;save(d);openDeck(id);
 }
@@ -258,7 +272,7 @@ function renderSide(){
   const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
     return `<div class="grp"><h3>${g} (${tot})</h3>${rows.map(([c,q,w])=>`<div><span>${q}×</span><span><a data-c="${c.code}">${esc(nm(c))}</a>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span></div>`).join("")}</div>`}).join("");
   $("#side").innerHTML=`<div class="top"><img src="${esc(inv.img)}" alt="${esc(nm(inv))}" data-c="${inv.code}"></div><div class="body">
-   <input id="dname" value="${esc(d.name)}" aria-label="Nombre del mazo">
+   <label class="lbl" for="dname">Nombre del mazo ✎ (pulsa para cambiarlo)</label><input id="dname" value="${esc(d.name)}" maxlength="80">
    <div class="meter"><strong>${r.n}</strong><span>de ${r.size} cartas${r.xp?` · ${r.xp} PX`:""}</span></div>
    <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
    <ul class="msgs">${r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
@@ -320,7 +334,8 @@ function deckText(d){
 // ---------- eventos
 document.addEventListener("click",async e=>{
   const t=e.target;
-  const inv=t.closest(".inv");if(inv)return newDeck(inv.dataset.i);
+  const inv=t.closest(".inv");if(inv)return askName(inv.dataset.i);
+  if(t.id==="ncancel")return $("#ndlg").close();
   const dk=t.closest(".dk");if(dk)return openDeck(dk.dataset.d);
   const qb=t.closest(".qty button");if(qb)return setQty(qb.closest("tr").dataset.c,+qb.dataset.q);
   if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
@@ -337,8 +352,9 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){F.q=e.target.value;renderList()}
-  if(e.target.id==="dname"){cur.name=e.target.value;save(cur)}
+  if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n)});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- arranque
