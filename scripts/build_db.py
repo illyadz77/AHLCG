@@ -35,9 +35,10 @@ SCHEMA = ROOT / "db" / "schema.sql"
 EN = "https://arkhamdb.com"
 ES = "https://es.arkhamdb.com"
 AB = "https://cdn.arkham.build/optimized"  # imágenes de respaldo
+AB_API_ES = "https://api.arkham.build/v1/cache/cards/es"  # traducciones de respaldo
 UA = "ahlcg-local-db/1.0 (+personal deckbuilding tool)"
 
-DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig"]
+DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig", "cob"]
 
 # Colores de clase (aprox. los usados por arkham.build) para la interfaz
 FACTION_COLORS = {"guardian": "#2b80c5", "seeker": "#ec8426", "rogue": "#107116",
@@ -79,6 +80,15 @@ def download_raw(packs: list[str]) -> None:
             url = f"{base}/api/public/cards/{p}.json?encounter=1"
             print(f"  {p} [{lang}] → {url}")
             save_json(RAW / p / f"cards_{lang}.json", fetch(url))
+    # es.arkhamdb aún no tiene traducidos algunos productos recientes (p. ej. cob):
+    # guardar también el texto en español de arkham.build como respaldo
+    try:
+        print(f"  traducciones de respaldo → {AB_API_ES}")
+        ab = fetch(AB_API_ES)["data"]["all_card"]
+        for p in packs:
+            save_json(RAW / p / "cards_es_ab.json", [c for c in ab if c.get("pack_code") == p])
+    except Exception as e:  # noqa: BLE001
+        print(f"  (sin traducciones de arkham.build: {e})")
 
 
 # ----------------------------------------------------------------- base de datos
@@ -247,8 +257,18 @@ def build_db(packs: list[str], with_images: bool) -> None:
     for pack in packs:
         en_cards = flatten(load_json(RAW / pack / "cards_en.json"))
         es_cards = {c["code"]: c for c in flatten(load_json(RAW / pack / "cards_es.json"))}
+        ab_path = RAW / pack / "cards_es_ab.json"
+        ab_cards = {c["code"]: c for c in load_json(ab_path)} if ab_path.exists() else {}
         for en in en_cards:
             es = es_cards.get(en["code"])
+            ab = ab_cards.get(en["code"])
+            untranslated = not es or (es.get("name") == en.get("name")
+                                      and es.get("text") == en.get("text"))
+            if ab and untranslated:
+                es = {**(es or {}), **{k: v for k, v in ab.items()
+                                       if k in ("name", "subname", "traits", "text", "flavor",
+                                                "back_name", "back_text", "back_flavor",
+                                                "slot", "customization_text")}}
             row = card_row(en, es)
             for key, store in (("faction", factions), ("type", types),
                                ("subtype", subtypes), ("encounter", encounters)):
