@@ -42,6 +42,9 @@ header p{margin:0;color:var(--mute)}
 main{padding-block:24px 64px}
 .status{color:var(--mute);margin:12px 0}
 /* investigator bands */
+.hsort{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;color:var(--mute)}.hsort .seg button{min-height:38px}
+.opt{border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;margin:12px 0;background:color-mix(in srgb,var(--c) 6%,var(--panel));font-size:15px}
+.opt summary{cursor:pointer;font-weight:700}.opt p{margin:8px 0 0;white-space:pre-line}
 .chap{display:flex;align-items:center;gap:14px;margin:28px 0 12px;color:var(--mute)}
 .chap::before,.chap::after{content:"";flex:1;border-top:1px solid var(--rule)}
 .inv{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:10px 18px 10px 10px;margin-bottom:8px;color:#fff;background:var(--c);box-shadow:inset 0 -3px 0 rgb(0 0 0/.18);transition:transform .15s}
@@ -199,6 +202,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
     <div class="decks" id="decks"></div>
     <div class="chap serif">Capítulo 2</div>
     <p style="text-align:center;color:var(--mute);margin:0 0 8px">Elige un investigador para crear un mazo nuevo</p>
+    <div class="hsort"><span>Ordenar por</span><div class="seg" id="hSort"></div></div>
     <div id="invs"></div>
   </section>
   <section id="vEd" hidden>
@@ -332,8 +336,12 @@ function renderHome(){
   $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
   const card=i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<button class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small>${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats">Vol ${i.skill_willpower} · Int ${i.skill_intellect} · Com ${i.skill_combat} · Agi ${i.skill_agility}<br>Salud ${i.health} · Cordura ${i.sanity}</span></button>`};
-  const grp=[["core_2026","Caja básica (2026)"],["inv","Mazos de investigador"]];
-  $("#invs").innerHTML=grp.map(([k,t])=>{const l=INV.filter(i=>k==="inv"?i.pack_code!=="core_2026":i.pack_code===k);return l.length?`<h3 class="sub">${t}</h3>`+l.map(card).join(""):""}).join("");
+  const by=localStorage.getItem("ahlcg-hsort")||"pack";
+  $("#hSort").innerHTML=[["pack","Expansión"],["class","Clase"]].map(([k,l])=>`<button data-hs="${k}" aria-pressed="${by===k}">${l}</button>`).join("");
+  const grp=by==="class"
+   ?["guardian","seeker","rogue","mystic","survivor","neutral"].map(k=>[`${k==="neutral"?"":glyph(k)+" "}${CLS[k]}`,i=>i.faction_code===k])
+   :[["Caja básica (2026)",i=>i.pack_code==="core_2026"],["Mazos de investigador",i=>i.pack_code!=="core_2026"]];
+  $("#invs").innerHTML=grp.map(([t,f])=>{const l=INV.filter(f);return l.length?`<h3 class="sub">${t}</h3>`+l.map(card).join(""):""}).join("");
 }
 let pendingInv=null;
 function askName(code){
@@ -394,9 +402,11 @@ function renderSide(){
    <div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
+     ${SAMPLE?`<button class="btn pri" id="opt" ${OPTBUSY?"disabled":""}>${OPTBUSY?"Claude está creando el mazo…":"✨ Crear mazo óptimo"}</button>`:""}
      <button class="btn pri" id="copy">Copiar lista</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
+   ${d.note?`<details class="opt" open><summary>Por qué este mazo (Claude)</summary><p>${esc(d.note)}</p></details>`:""}
    <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
    ${xpBlock(d)}
    <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
@@ -486,6 +496,48 @@ function renderCharts(){
    <div class="panel"><h3>Clases</h3>${bars(cl,tot)}<h3 style="margin-top:14px">Niveles</h3>${bars(Object.entries(lv).map(([k,v])=>[`Nivel ${k}`,v]),tot)}</div></div>
    <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
 }
+// ---------- mazo óptimo pedido a Claude (capacidad sample)
+let SAMPLE=null,OPTBUSY=false;
+const plain=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+function cardLine(c){
+  const ic=["willpower","intellect","combat","agility","wild"].map(k=>c["skill_"+k]?`${{willpower:"Vol",intellect:"Int",combat:"Com",agility:"Agi",wild:"Comodín"}[k]}${c["skill_"+k]}`:"").filter(Boolean).join(" ");
+  return [c.code,nm(c),CLS[c.faction_code]+(c.faction2_code?"/"+CLS[c.faction2_code]:""),TYPES[c.type_code],c.cost??"-",ic||"-",c.traits_es||"",c.slot||"",`máx ${c.deck_limit||2}`,plain(c.text_es)].join(" | ");
+}
+async function optimize(){
+  const d=cur,inv=C[d.inv],size=inv.deck_requirements?.size||30,sig=sigOf(inv);
+  const pool=ALL.filter(c=>lvl(c)===0&&eligible(inv,c)&&!sig.includes(c.code));
+  const seen=new Set(),uniq=pool.filter(c=>{const k=c.name+"|"+c.text_es;if(seen.has(k))return false;seen.add(k);return true});
+  const prompt=`Eres un experto en Arkham Horror: El juego de cartas (2.ª edición, caja básica 2026, Capítulo 2). Crea el mejor mazo inicial posible para comenzar la campaña con este investigador, usando SOLO cartas de la lista.
+
+INVESTIGADOR: ${nm(inv)} (${CLS[inv.faction_code]}). Voluntad ${inv.skill_willpower}, Intelecto ${inv.skill_intellect}, Combate ${inv.skill_combat}, Agilidad ${inv.skill_agility}. Salud ${inv.health}, Cordura ${inv.sanity}.
+Capacidad: ${plain(inv.text_es)}
+Dorso: ${plain(inv.back_text_es)}
+Cartas características (ya incluidas, no cuentan): ${sig.map(k=>`${nm(C[k])}: ${plain(C[k].text_es)}`).join(" / ")||"ninguna"}
+
+REGLAS: exactamente ${size} cartas; como máximo el "máx" indicado de copias por nombre (normalmente 2); todas de nivel 0; respeta los límites de espacios (manos, aliado, accesorio, cuerpo, arcanos). Busca sinergias con la capacidad del investigador y sus cartas características, una buena curva de recursos, iconos de habilidad que cubran sus puntos débiles, forma de conseguir pistas, de gestionar enemigos y de recuperar recursos/cartas.
+
+CARTAS DISPONIBLES (código | nombre | clase | tipo | coste | iconos | rasgos | espacio | máx | texto):
+${uniq.map(cardLine).join("\n")}
+
+Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 frases en español: plan de juego, sinergias clave y cómo mulliganear"}. La suma de n debe ser ${size}.`;
+  OPTBUSY=true;renderSide();let err=null;
+  try{
+    const r=await SAMPLE.json(prompt,{modelTier:"complex"});
+    const ok=new Map(uniq.map(c=>[c.code,c])),cards={},byName={};let n=0;
+    for(const it of (r?.cartas||[])){const c=ok.get(String(it.code));if(!c)continue;
+      const lim=c.deck_limit||2,have=byName[c.name]||0,q=Math.max(0,Math.min(Number(it.n)||1,lim-have,size-n));
+      if(q){cards[c.code]=(cards[c.code]||0)+q;byName[c.name]=have+q;n+=q}}
+    for(const c of uniq){if(n>=size)break;const have=byName[c.name]||0,q=Math.min((c.deck_limit||2)-have,size-n);if(q>0&&c.faction_code!=="neutral"){cards[c.code]=(cards[c.code]||0)+q;byName[c.name]=have+q;n+=q}}
+    if(cur!==d)return;
+    d.cards={};sig.forEach(k=>d.cards[k]=1);Object.assign(d.cards,cards);
+    if(!d.weak&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
+    d.note=String(r?.explicacion||"");
+    (d.log??=[]).push({t:Date.now(),txt:"Mazo óptimo creado por Claude",xp:0});
+    save(d);
+  }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
+  }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
+}
+function alert_(m){const u=$(".msgs");if(u)u.insertAdjacentHTML("afterbegin",`<li>${esc(m)}</li>`)}
 let HAND=null;
 function deckPile(){const p=[];for(const [k,q] of Object.entries(cur.cards))for(let i=0;i<q;i++)p.push(k);if(cur.weak)p.push(cur.weak);return p}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -556,6 +608,8 @@ document.addEventListener("click",async e=>{
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
+  const hs=t.closest("[data-hs]");if(hs){localStorage.setItem("ahlcg-hsort",hs.dataset.hs);return renderHome()}
+  if(t.id==="opt"){const has=check(cur).n>0;if(has&&!t.dataset.sure){t.dataset.sure=1;t.textContent="Pulsa otra vez: reemplaza las cartas actuales";return}return optimize()}
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
 });
 document.addEventListener("change",e=>{
@@ -576,6 +630,7 @@ fetch("cards.json").then(r=>r.json()).then(async data=>{
   BASIC=ALL.filter(c=>c.subtype_code==="basicweakness");
   decks=loadLocal();
   $("#status").textContent="";renderHome();
+  window.claude?.use?.("sample").then(s=>{SAMPLE=s;if(cur)renderSide()}).catch(()=>{});
   await initStore();
   if(!cur)renderHome();else{decks[cur.id]=cur;renderSide()}
 }).catch(()=>{$("#status").textContent="No se pudieron cargar las cartas (cards.json). Si lo abres en local, usa: python3 -m http.server -d web"});
