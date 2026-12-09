@@ -1,0 +1,129 @@
+/************** FACTIONS COLORS **************/
+.bg-faction a, .bg-faction span {
+
+}
+.bg-guardian {
+	background-color: #2b80c5 !important;
+	color: white !important;
+}
+.bg-survivor {
+	background-color: #cc3038 !important;
+	color: white !important;
+}
+.bg-seeker {
+	background-color: #ff8f3f !important;
+}
+.bg-mystic {
+	background-color: #5d5593 !important;
+	color: white !important;
+}
+.bg-rogue {
+	background-color: #107116 !important;
+	color: white !important;
+}
+.bg-neutral {
+	background-color: #808080 !important;
+	color: white !important;
+}
+.bg-dual {
+	background-color: #c0c000 !important;
+	color: white !important;
+}
+
+
+.faint-faction a, .faint-faction span {
+	color: inherit;
+}
+.faint-guardian {
+	background-color: rgba(43, 128, 237, 0.2) !important;
+}
+.faint-survivor {
+	background-color: rgba(204, 48, 56, 0.2) !important;
+}
+.faint-seeker {
+	background-color: rgba(255, 143, 63, 0.2) !important;
+}
+.faint-mystic {
+	background-color: rgba(123, 85, 197, 0.3) !important;
+}
+.faint-rogue {
+	background-color: rgba(16, 113, 22, 0.2) !important;
+}
+.faint-neutral {
+	background-color: rgba(128, 128, 128, 0.2) !important;
+}
+
+
+
+.fg-guardian {
+	color: #2b80c5 !important;
+}
+.fg-survivor {
+	color: #cc3038 !important;
+}
+.fg-seeker {
+	color: #ec8426 !important;
+}
+.fg-mystic {
+	color: #4331b9 !important;
+}
+.fg-rogue {
+	color: #107116 !important;
+}
+.fg-neutral {
+	color: #606060 !important;
+}
+.fg-dual {
+	color: #c0c000 !important;
+}
+
+
+.border-guardian {
+	border-color: #2b80c5 !important;
+}
+.border-survivor {
+	border-color: #cc3038 !important;
+}
+.border-seeker {
+	border-color: #ff8f3f !important;
+}
+.border-mystic {
+	border-color: #6d2aa9 !important;
+}
+.border-rogue {
+	border-color: #107116 !important;
+}
+.border-neutral {
+	border-color: #808080 !important;
+}
+.border-dual {
+	border-color: #c0c000 !important;
+}
+
+.icon-guardian, .icon-mystic, .icon-seeker, .icon-rogue, .icon-survivor {
+	background-image : url("/bundles/app/images/factions/guardian.png");
+	background-repeat : no-repeat;
+	width : 16px;
+	height : 16px;
+	display : inline-block;
+	vertical-align : top;
+	margin-top: 1px;
+}
+.icon-mystic {
+	background-image : url("/bundles/app/images/factions/mystic.png");
+}
+.icon-seeker {
+	background-image : url("/bundles/app/images/factions/seeker.png");
+}
+.icon-rogue {
+	background-image : url("/bundles/app/images/factions/rogue.png");
+}
+.icon-survivor {
+	background-image : url("/bundles/app/images/factions/survivor.png");
+	margin-top: -1px;
+}
+.icon-big {
+	background-position: 100%;
+	width: 32px;
+	height: 32px;
+}
