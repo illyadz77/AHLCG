@@ -43,6 +43,7 @@ main{padding-block:24px 64px}
 .inv i{opacity:.92}
 .inv small{display:block;opacity:.9;font-size:14px;margin-top:2px}
 .inv .stats{font-size:14px;text-align:right;white-space:nowrap}
+.sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .dk{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
 .dk::before{content:"";align-self:stretch;background:var(--c);margin:-12px 0}
@@ -156,7 +157,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
     <h2>Mis mazos</h2>
     <div class="decks" id="decks"></div>
     <div class="chap serif">Capítulo 2</div>
-    <h2 style="text-align:center;font-size:20px">Caja básica (2026) · elige un investigador para un mazo nuevo</h2>
+    <p style="text-align:center;color:var(--mute);margin:0 0 8px">Elige un investigador para crear un mazo nuevo</p>
     <div id="invs"></div>
   </section>
   <section id="vEd" hidden>
@@ -278,7 +279,9 @@ function renderHome(){
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
   $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
-  $("#invs").innerHTML=INV.map(i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<button class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small>${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats">Vol ${i.skill_willpower} · Int ${i.skill_intellect} · Com ${i.skill_combat} · Agi ${i.skill_agility}<br>Salud ${i.health} · Cordura ${i.sanity}</span></button>`}).join("");
+  const card=i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<button class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small>${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats">Vol ${i.skill_willpower} · Int ${i.skill_intellect} · Com ${i.skill_combat} · Agi ${i.skill_agility}<br>Salud ${i.health} · Cordura ${i.sanity}</span></button>`};
+  const grp=[["core_2026","Caja básica (2026)"],["inv","Mazos de investigador"]];
+  $("#invs").innerHTML=grp.map(([k,t])=>{const l=INV.filter(i=>k==="inv"?i.pack_code!=="core_2026":i.pack_code===k);return l.length?`<h3 class="sub">${t}</h3>`+l.map(card).join(""):""}).join("");
 }
 let pendingInv=null;
 function askName(code){

@@ -34,9 +34,10 @@ SCHEMA = ROOT / "db" / "schema.sql"
 
 EN = "https://arkhamdb.com"
 ES = "https://es.arkhamdb.com"
+AB = "https://cdn.arkham.build/optimized"  # imágenes de respaldo
 UA = "ahlcg-local-db/1.0 (+personal deckbuilding tool)"
 
-DEFAULT_PACKS = ["core_2026"]
+DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig"]
 
 # Colores de clase (aprox. los usados por arkham.build) para la interfaz
 FACTION_COLORS = {"guardian": "#2b80c5", "seeker": "#ec8426", "rogue": "#107116",
@@ -258,6 +259,12 @@ def build_db(packs: list[str], with_images: bool) -> None:
             if with_images:
                 row["image_file"] = get_image(row["imagesrc"], row["code"], False)
                 row["back_image_file"] = get_image(row["backimagesrc"], row["code"], True)
+                # ArkhamDB no tiene todas las imágenes: probar arkham.build
+                if not row["image_file"]:
+                    row["image_file"] = get_image(f"{AB}/{row['code']}.webp", row["code"], False)
+                if not row["back_image_file"] and (en.get("double_sided") or
+                                                   en.get("type_code") == "investigator"):
+                    row["back_image_file"] = get_image(f"{AB}/{row['code']}b.webp", row["code"], True)
             else:
                 for col, src, back in (("image_file", "imagesrc", False),
                                        ("back_image_file", "backimagesrc", True)):
@@ -299,7 +306,7 @@ def get_image(src: str | None, code: str, back: bool) -> str | None:
     if not dest.exists():
         IMAGES.mkdir(parents=True, exist_ok=True)
         try:
-            dest.write_bytes(fetch(EN + src, binary=True))
+            dest.write_bytes(fetch(src if src.startswith("http") else EN + src, binary=True))
             print(f"  imagen {name}")
             time.sleep(0.1)
         except urllib.error.HTTPError as e:
