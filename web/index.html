@@ -148,6 +148,37 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .mc .txt{font:17px/1.4 Amiri,Georgia,serif}.mc .txt h2{font-family:"Julius Sans One",sans-serif}
 .mc .fl{color:var(--mute);font-style:italic}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
+.tabs{margin-bottom:12px}
+.tabs button{font-weight:600}
+.xpb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.xpb div{background:color-mix(in srgb,var(--c) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--c) 30%,var(--rule));border-radius:10px;padding:8px 4px}
+.xpb b{display:block;font:26px/1.1 "Julius Sans One",sans-serif;font-variant-numeric:tabular-nums}
+.xpb small{color:var(--mute);font-size:13px}
+.xpb .pm{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.xpb .pm button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rule);background:var(--panel);font-weight:700}
+.buy{border:1px solid var(--acc);color:var(--acc);background:none;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.buy:disabled{opacity:.4;cursor:not-allowed}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:5px 10px;border-top:1px solid var(--rule);display:flex;gap:8px;justify-content:space-between}
+.log li:first-child{border-top:0}
+.log time{color:var(--mute);white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:20px}
+.brow{display:grid;grid-template-columns:7em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:5px 0;font-size:15px}
+.brow .b{height:20px;border-radius:4px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
+.brow .b i{display:block;height:100%;background:var(--bc,var(--c));border-radius:4px}
+.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.curve{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:22px}
+.curve div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-variant-numeric:tabular-nums}
+.curve i{display:block;width:100%;background:var(--c);border-radius:4px 4px 0 0;min-height:2px}
+.curve b{font-size:14px;margin-bottom:3px}.curve small{color:var(--mute);margin-top:4px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.hand button{border:3px solid transparent;border-radius:10px;padding:0;background:none;position:relative}
+.hand button[aria-pressed=true]{border-color:var(--bad)}
+.hand button[aria-pressed=true]::after{content:"Cambiar";position:absolute;inset:auto 6px 6px;background:var(--bad);color:#fff;border-radius:6px;font-size:13px;font-weight:700;padding:2px}
+.hand img{width:100%;display:block;border-radius:8px}
+.hand .wk{outline:3px solid #c49a2c;outline-offset:-3px}
 .foot{color:var(--mute);font-size:14px;margin-top:28px}
 @media(min-width:901px){.dl{max-height:480px;overflow-y:auto}}
 @media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
@@ -173,7 +204,10 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
     <div class="ed">
       <aside class="side" id="side"></aside>
       <div>
+        <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button></div>
+        <div id="pCards">
         <div class="filters">
+          <div class="seg" id="fTgt"></div>
           <input id="q" type="search" placeholder="Buscar por nombre, rasgo o texto" autocomplete="off">
           <div class="seg" id="fCls"></div>
           <div class="row2">
@@ -186,6 +220,9 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
           <thead><tr><th>Copias</th><th>Nombre</th><th class="n">Nivel</th><th class="n">Coste</th><th class="hide-s">Tipo</th><th class="hide-s">Clase</th></tr></thead>
           <tbody id="list"></tbody>
         </table></div>
+        </div>
+        <div id="pCharts" hidden></div>
+        <div id="pHand" hidden></div>
       </div>
     </div>
   </section>
@@ -195,6 +232,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
   <h2 style="margin:0" id="ntitle">Nuevo mazo</h2>
   <label class="lbl" for="nname" style="margin:0">Nombre del mazo</label>
   <input id="nname" maxlength="80" required>
+  <label class="chk" id="nstartL"><input type="checkbox" id="nstart" checked> Empezar con el mazo inicial del reglamento</label>
   <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
@@ -301,12 +339,24 @@ function askName(code){
   pendingInv=code;const inv=C[code];
   $("#ntitle").textContent=`Nuevo mazo de ${nm(inv)}`;
   $("#nname").value=`${nm(inv)} – Hermanos de las cenizas`;
+  $("#nstartL").hidden=!STARTER[code];
   $("#ndlg").showModal();$("#nname").select();
 }
-function newDeck(code,name){
+// Mazos iniciales del Reglamento Cap. 2 (págs. 25-29): números de colección; "n*2" = 2 copias
+const STARTER={
+ "12001":{list:"2 16 17 18 19 20 21 72 73 74 75 76 77 86*2 88*2 22 23 24 78 79 89*2 25 80 81 92*2 94*2 3",weak:"104"},
+ "12004":{list:"30 31 32 33 34 35 16 17 18 19 20 21 87*2 88*2 5 36 37 38 22 23 24 89*2 39 25 93*2 92*2 6",weak:"100"},
+ "12007":{list:"8 44 45 46 47 48 49 30 31 32 33 34 35 86*2 88*2 50 51 52 36 37 38 89*2 53 39 91*2 93*2 9",weak:"103"},
+ "12010":{list:"58 59 60 61 62 63 44 45 46 47 48 49 86*2 88*2 11 64 65 66 50 51 52 89*2 67 53 90*2 91*2 12",weak:"101"},
+ "12013":{list:"14 72 73 74 75 76 77 58 59 60 61 62 63 86*2 88*2 78 79 64 65 66 89*2 80 81 67 94*2 90*2 15",weak:"102"}};
+const pos2code=n=>String(12000+Number(n));
+function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},weak:null,updated:Date.now()};
+  const d={id,inv:code,name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
+  const st=starter&&STARTER[code];
+  if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
+    d.log.push({t:Date.now(),txt:"Mazo inicial del reglamento",xp:0})}
   decks[id]=d;save(d);openDeck(id);
 }
 
@@ -316,8 +366,9 @@ function openDeck(id){
   $("#vHome").hidden=true;$("#vEd").hidden=false;$("#home").hidden=false;
   document.body.style.setProperty("--c",`var(--${inv.faction_code})`);
   const allowed=new Set((inv.deck_options||[]).flatMap(o=>o.faction||[]));
-  F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;$("#q").value="";$("#fOk").checked=true;
-  renderFilters();renderSide();renderList();scrollTo(0,0);
+  F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;F.tgt="main";$("#q").value="";$("#fOk").checked=true;
+  cur.side??={};cur.log??=[];cur.xpEarned??=0;cur.xpSpent??=0;HAND=null;
+  showTab("cards");renderFilters();renderSide();renderList();scrollTo(0,0);
 }
 function renderSide(){
   const d=cur,inv=C[d.inv],r=check(d),sig=sigOf(inv);
@@ -330,7 +381,7 @@ function renderSide(){
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
-   <small>Capítulo 2 · ${esc(nm(inv))} (${r.xp} PX)</small></div>
+   <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados)</small></div>
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
      <div class="hs"><svg viewBox="0 0 40 40" role="img" aria-label="Salud ${inv.health}"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/><text x="20" y="27" text-anchor="middle">${inv.health}</text></svg><svg viewBox="0 0 40 40" role="img" aria-label="Cordura ${inv.sanity}"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/><text x="20" y="27" text-anchor="middle">${inv.sanity}</text></svg></div></div>
@@ -346,6 +397,7 @@ function renderSide(){
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
    <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
+   ${xpBlock(d)}
    <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
 }
 function seg(el,items,isOn,onClick,colored){
@@ -353,6 +405,7 @@ function seg(el,items,isOn,onClick,colored){
   el.onclick=e=>{const b=e.target.closest("button");if(b){onClick(b.dataset.k);renderFilters();renderList()}};
 }
 function renderFilters(){
+  seg($("#fTgt"),[["main","Añadir al mazo"],["side","Añadir a extras (mejoras)"]],k=>F.tgt===k,k=>{F.tgt=k;if(k==="side")F.lvl=""});
   seg($("#fCls"),Object.entries(CLS).filter(([k])=>k!=="mythos").map(([k,l])=>[k,(k==="neutral"?"":glyph(k)+" ")+l]),k=>F.cls.has(k),k=>F.cls.has(k)?F.cls.delete(k):F.cls.add(k),true);
   seg($("#fType"),[["","Todo"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"]],k=>F.type===k,k=>F.type=k);
   seg($("#fLvl"),[["","Todos"],["0","Nivel 0"],["1","Nivel 1-5"]],k=>F.lvl===k,k=>F.lvl=k);
@@ -366,13 +419,96 @@ function renderList(){
    .filter(c=>!F.ok||eligible(inv,c))
    .filter(c=>!q||[nm(c),c.name,c.traits_es,c.text_es].join(" ").toLowerCase().includes(q))
    .sort((a,b)=>nm(a).localeCompare(nm(b),"es"));
-  $("#list").innerHTML=rows.length?rows.map(c=>{const have=cur.cards[c.code]||0,lim=c.deck_limit||2,ok=eligible(inv,c);
+  const tgt=F.tgt==="side"?cur.side:cur.cards;
+  $("#list").innerHTML=rows.length?rows.map(c=>{const have=tgt[c.code]||0,lim=c.deck_limit||2,ok=eligible(inv,c);
     const qb=Array.from({length:lim+1},(_,i)=>`<button data-q="${i}" aria-pressed="${have===i}" aria-label="${i} copias">${i}</button>`).join("");
     const slot=c.slot?` · ${SLOTS[c.slot]||c.slot}`:"";const tr=c.traits_es?` <small style="color:var(--mute)">${esc(c.traits_es)}</small>`:"";
     return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
    :`<tr><td colspan="6" class="status">Ninguna carta coincide con los filtros.</td></tr>`;
 }
-function setQty(code,q){if(q>0)cur.cards[code]=q;else delete cur.cards[code];save(cur);renderSide();renderList()}
+function setQty(code,q){const t=F.tgt==="side"?cur.side:cur.cards;if(q>0)t[code]=q;else delete t[code];save(cur);renderSide();renderList();if(!$("#pCharts").hidden)renderCharts()}
+
+// ---------- experiencia, cartas extra y mejoras (Reglamento Cap. 2, p. 22)
+const avail=d=>(d.xpEarned||0)-(d.xpSpent||0);
+function buyCost(d,c){
+  const lower=Object.keys(d.cards).map(k=>C[k]).filter(o=>o&&o.name===c.name&&lvl(o)<lvl(c)).sort((a,b)=>lvl(b)-lvl(a))[0];
+  return lower?{xp:Math.max(1,lvl(c)-lvl(lower)),from:lower}:{xp:Math.max(1,lvl(c)),from:null};
+}
+function xpBlock(d){
+  const side=Object.entries(d.side||{}).map(([k,q])=>[C[k],q]).filter(x=>x[0]).sort((a,b)=>lvl(a[0])-lvl(b[0])||nm(a[0]).localeCompare(nm(b[0]),"es"));
+  const planned=side.reduce((s,[c,q])=>s+buyCost(d,c).xp*q,0);
+  const ex=side.map(([c,q])=>{const b=buyCost(d,c);return `<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"?"ink":c.faction_code})">${esc(nm(c))}</button> <small>(${lvl(c)})</small><br><small>${b.from?`mejora de ${esc(nm(b.from))} (${lvl(b.from)})`:"carta nueva"}</small></span><button class="buy" data-buy="${c.code}" ${avail(d)<b.xp?"disabled":""}>Comprar · ${b.xp} PX</button></div>`}).join("");
+  const log=(d.log||[]).slice().reverse().map(l=>`<li><span>${esc(l.txt)}${l.xp?` <b>${l.xp>0?"+":""}${l.xp} PX</b>`:""}</span><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</time></li>`).join("");
+  return `<div class="xpb"><div><small>PX ganados</small><b>${d.xpEarned||0}</b><span class="pm"><button data-xp="-1" aria-label="Restar 1 PX">−</button><button data-xp="1" aria-label="Sumar 1 PX">+</button></span></div><div><small>PX gastados</small><b>${d.xpSpent||0}</b></div><div><small>Disponibles</small><b>${avail(d)}</b></div></div>
+   <section class="grp"><h3>${GI.Habilidades}Cartas extra para mejorar<em title="PX necesarios">${planned} PX</em></h3>${ex||`<p class="status" style="padding:0 10px">Elige "Añadir a extras" en la lista de cartas para planificar las mejoras de la campaña.</p>`}</section>
+   ${log?`<section class="grp"><h3>${GI.Otras}Historial${(d.log||[]).some(l=>l.undo)?`<button class="buy" id="undo" style="margin-left:auto">Deshacer última</button>`:""}</h3><ul class="log">${log}</ul></section>`:""}`;
+}
+function buy(code){
+  const d=cur,c=C[code],b=buyCost(d,c);if(avail(d)<b.xp)return;
+  const undo={cards:{...d.cards},side:{...d.side},xpSpent:d.xpSpent||0};
+  d.cards[code]=(d.cards[code]||0)+1;
+  if(b.from){d.cards[b.from.code]--;if(d.cards[b.from.code]<=0)delete d.cards[b.from.code]}
+  d.side[code]--;if(d.side[code]<=0)delete d.side[code];
+  d.xpSpent=(d.xpSpent||0)+b.xp;
+  d.log.push({t:Date.now(),txt:b.from?`Mejora: ${nm(b.from)} → ${nm(c)} (${lvl(c)})`:`Compra: ${nm(c)} (${lvl(c)})`,xp:-b.xp,undo});
+  save(d);renderSide();renderList();
+}
+function undoLast(){
+  const d=cur,i=d.log.map(l=>!!l.undo).lastIndexOf(true);if(i<0)return;
+  const u=d.log[i].undo;d.cards=u.cards;d.side=u.side;d.xpSpent=u.xpSpent;d.log.splice(i,1);save(d);renderSide();renderList();
+}
+
+// ---------- pestañas: gráficas y mano de prueba
+function showTab(t){
+  for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-pressed",b.dataset.t===t);
+  $("#pCards").hidden=t!=="cards";$("#pCharts").hidden=t!=="charts";$("#pHand").hidden=t!=="hand";
+  if(t==="charts")renderCharts();if(t==="hand")renderHand();
+}
+const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
+function bars(rows,max){return rows.map(([l,v,col])=>`<div class="brow"${col?` style="--bc:${col}"`:""}><span>${l}</span><span class="b"><i style="width:${max?v/max*100:0}%"></i></span><span>${v}</span></div>`).join("")}
+function renderCharts(){
+  const m=mainCards(cur);const tot=m.reduce((s,x)=>s+x[1],0);
+  const cost={};for(const [c,q] of m)if(c.cost!=null&&c.type_code!=="skill"){const k=Math.min(c.cost,6);cost[k]=(cost[k]||0)+q}
+  const cmax=Math.max(1,...Object.values(cost));
+  const curve=[0,1,2,3,4,5,6].map(k=>`<div><b>${cost[k]||0}</b><i style="height:${(cost[k]||0)/cmax*100}%"></i><small>${k===6?"6+":k}</small></div>`).join("");
+  const paid=m.filter(([c])=>c.cost!=null&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
+  const sk=["willpower","intellect","combat","agility","wild"].map(k=>[`${skd(k)} ${SKN[k]||"Comodín"}`,m.reduce((s,[c,q])=>s+(c["skill_"+k]||0)*q,0),SKC[k]]);
+  const ty=["asset","event","skill"].map(k=>[TYPES[k],m.filter(([c])=>c.type_code===k).reduce((s,[,q])=>s+q,0)]);
+  const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
+  const cl=Object.entries(fc).map(([k,v])=>[CLS[k],v,`var(--${k})`]);
+  const lv={};for(const [c,q] of m)lv[lvl(c)]=(lv[lvl(c)]||0)+q;
+  $("#pCharts").innerHTML=tot?`<div class="charts">
+   <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Coste medio ${avg} recursos · apoyos y eventos</p><div class="curve">${curve}</div></div>
+   <div class="panel"><h3>Iconos de habilidad</h3>${bars(sk,Math.max(...sk.map(x=>x[1]),1))}</div>
+   <div class="panel"><h3>Tipos de carta</h3>${bars(ty,tot)}</div>
+   <div class="panel"><h3>Clases</h3>${bars(cl,tot)}<h3 style="margin-top:14px">Niveles</h3>${bars(Object.entries(lv).map(([k,v])=>[`Nivel ${k}`,v]),tot)}</div></div>
+   <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
+}
+let HAND=null;
+function deckPile(){const p=[];for(const [k,q] of Object.entries(cur.cards))for(let i=0;i<q;i++)p.push(k);if(cur.weak)p.push(cur.weak);return p}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newHand(){
+  const pile=shuffle(deckPile()),hand=[],aside=[];
+  while(hand.length<5&&pile.length){const k=pile.shift();if(isWeak(C[k]))aside.push(k);else hand.push(k)}
+  pile.push(...aside);shuffle(pile);
+  HAND={pile,hand,sel:new Set(),mull:false,aside};
+}
+function renderHand(){
+  if(!HAND)newHand();
+  const h=HAND;
+  $("#pHand").innerHTML=`<div class="panel"><h3>Mano inicial</h3>
+   <p class="status" style="margin:0">Robas 5 cartas; las Debilidades robadas en la mano inicial se apartan y se roba otra (reglamento). ${h.mull?"Ya has hecho el mulligan.":"Toca las cartas que quieras cambiar y pulsa Mulligan (una vez)."}</p>
+   ${h.aside.length?`<p class="status">Apartadas y barajadas de nuevo: ${h.aside.map(k=>esc(nm(C[k]))).join(", ")}</p>`:""}
+   <div class="hand">${h.hand.map((k,i)=>`<button data-h="${i}" aria-pressed="${h.sel.has(i)}" title="${esc(nm(C[k]))}"><img src="${esc(C[k].img)}" alt="${esc(nm(C[k]))}"></button>`).join("")}</div>
+   <div class="tools"><button class="btn pri" id="hNew">Nueva mano</button><button class="btn" id="hMul" ${h.mull?"disabled":""}>Mulligan${h.sel.size?` (${h.sel.size})`:""}</button><button class="btn" id="hDraw" ${h.pile.length?"":"disabled"}>Robar 1 carta</button></div>
+   <p class="status">Quedan ${h.pile.length} cartas en el mazo.</p></div>`;
+}
+function mulligan(){
+  const h=HAND;if(h.mull)return;
+  const back=[...h.sel].sort((a,b)=>b-a).map(i=>h.hand.splice(i,1)[0]);
+  while(h.hand.length<5&&h.pile.length){const k=h.pile.shift();if(isWeak(C[k])){h.aside.push(k);h.pile.push(k)}else h.hand.push(k)}
+  h.pile.push(...back);shuffle(h.pile);h.sel.clear();h.mull=true;renderHand();
+}
 
 function show(code){
   const c=C[code];if(!c)return;
@@ -407,6 +543,14 @@ document.addEventListener("click",async e=>{
   if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
   const lk=t.closest(".pt,.lk,img[data-c]");if(lk)return show(lk.dataset.c);
   if(t.id==="home")return renderHome();
+  const tb=t.closest("#tabs button");if(tb)return showTab(tb.dataset.t);
+  const xb=t.closest("[data-xp]");if(xb){cur.xpEarned=Math.max(0,(cur.xpEarned||0)+Number(xb.dataset.xp));const v=Number(xb.dataset.xp),L=cur.log[cur.log.length-1];if(L&&L.txt==="PX ganados"&&Date.now()-L.t<6e5){L.xp+=v;L.t=Date.now();if(!L.xp)cur.log.pop()}else cur.log.push({t:Date.now(),txt:"PX ganados",xp:v});save(cur);return renderSide()}
+  const bb=t.closest("[data-buy]");if(bb)return buy(bb.dataset.buy);
+  if(t.id==="undo")return undoLast();
+  const hb=t.closest("[data-h]");if(hb&&!HAND.mull){const i=+hb.dataset.h;HAND.sel.has(i)?HAND.sel.delete(i):HAND.sel.add(i);return renderHand()}
+  if(t.id==="hNew"){newHand();return renderHand()}
+  if(t.id==="hMul")return mulligan();
+  if(t.id==="hDraw"){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
@@ -420,7 +564,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="q"){F.q=e.target.value;renderList()}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
-$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n)});
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n,$("#nstart").checked)});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- arranque
