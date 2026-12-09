@@ -137,8 +137,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
 .sb{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center}.sb span{font-size:.7em;color:var(--acc)}.sb:hover{color:var(--acc)}
-#pv{position:fixed;z-index:50;width:240px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;display:none}
-#pv.w{width:340px}
+#pv{position:fixed;z-index:50;top:50%;transform:translateY(-50%);width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
+#pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}
 .dim{opacity:.45}
 .cls{color:var(--c);white-space:nowrap}
 .ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
@@ -571,20 +571,19 @@ function mulligan(){
   h.pile.push(...back);shuffle(h.pile);h.sel.clear();h.mull=true;renderHand();
 }
 
-function show(code){
-  const c=C[code];if(!c)return;
+function show(code){const c=C[code];if(!c)return;fillSheet($("#mc"),c);$("#dlg").showModal()}
+function fillSheet(el,c){
   const stats=[c.cost!=null&&`Coste ${c.cost===-2?"X":c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
   const icons=c.type_code==="investigator"?"":["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(skd(k))).join("");
   const wide=c.type_code==="investigator"||!!c.back;
-  $("#mc").className="mc"+(wide?" wide":"");
-  $("#mc").innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
+  el.className="mc"+(wide?" wide":"");
+  el.innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
    :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
    <p><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${CLS[c.faction_code]||""}</span></p>
    <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p>${stats}${icons?" · "+icons:""}</p>
    ${rich(c.text_es||"")}${c.back_text_es?`<hr>${rich(c.back_text_es)}`:""}${c.flavor_es?`<p class="fl">${esc(c.flavor_es)}</p>`:""}
    <p class="status">${esc(c.name)} · n.º ${c.position} · ${esc(c.code)}</p></div>`;
-  $("#dlg").showModal();
 }
 function deckText(d){
   const inv=C[d.inv],r=check(d),lines=[`${d.name}`,`Investigador: ${nm(inv)} (${inv.code})`,`${r.n}/${r.size} cartas${r.xp?`, ${r.xp} PX`:""}`,""];
@@ -631,16 +630,21 @@ document.addEventListener("input",e=>{
 $("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n,$("#nstart").checked)});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
-// ---------- vista previa al pasar el ratón (sólo con ratón)
-const pv=document.createElement("img");pv.id="pv";pv.alt="";document.body.appendChild(pv);
+// ---------- ficha grande al pasar el ratón (sólo con ratón)
+const pv=document.createElement("div");pv.id="pv";pv.setAttribute("aria-hidden","true");document.body.appendChild(pv);
 const hoverOk=matchMedia("(hover:hover) and (pointer:fine)");
+let pvT=null,pvK=null;
 function pvCode(t){const b=t.closest?.(".cn,.lk");if(!b)return null;return b.classList.contains("cn")?b.closest("tr")?.dataset.c:b.dataset.c}
-function pvPos(e){const w=pv.offsetWidth||240,h=pv.offsetHeight||335,m=16;let x=e.clientX+m,y=e.clientY-h/2;
-  if(x+w>innerWidth-8)x=e.clientX-w-m;y=Math.max(8,Math.min(y,innerHeight-h-8));pv.style.left=x+"px";pv.style.top=y+"px"}
-document.addEventListener("mouseover",e=>{if(!hoverOk.matches)return;const k=pvCode(e.target);if(!k||!C[k]?.img){pv.style.display="none";return}
-  const c=C[k];pv.className=c.type_code==="investigator"?"w":"";if(pv.dataset.c!==k){pv.src=c.img;pv.dataset.c=k}pv.style.display="block";pvPos(e)});
-document.addEventListener("mousemove",e=>{if(pv.style.display==="block")pvPos(e)});
-document.addEventListener("click",()=>{pv.style.display="none"},true);
+function pvHide(){clearTimeout(pvT);pvK=null;pv.style.display="none"}
+function pvPlace(x){const w=pv.offsetWidth,h=pv.offsetHeight;
+  pv.style.left=(x<innerWidth/2?Math.min(innerWidth-w-16,Math.max(x+24,innerWidth-w-16)):16)+"px";
+}
+document.addEventListener("mouseover",e=>{if(!hoverOk.matches||$("#dlg").open)return;const k=pvCode(e.target);
+  if(!k||!C[k]){pvHide();return}if(k===pvK)return;
+  clearTimeout(pvT);pvK=k;const x=e.clientX;
+  pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(x)},220)});
+document.addEventListener("click",pvHide,true);
+document.addEventListener("scroll",pvHide,true);
 // ---------- arranque
 fetch("cards.json").then(r=>r.json()).then(async data=>{
   ALL=data.cards;ALL.forEach(c=>C[c.code]=c);
