@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructor de mazos Arkham</title>
+<meta name="claude:search" content="Constructor de mazos para Arkham Horror: El juego de cartas con las cartas de la Caja básica 2026 en español. Eliges un investigador en franjas de colores por clase, añades cartas con botones 0-1-2, filtras por clase, tipo y nivel y el mazo se valida al momento. Parecido a ArkhamDB o arkham.build.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* VOICE everyday: a gaming tool, calm and dense, the cards are the colour
+   IDEA the investigator's deck box: class-coloured spines, the card list as a ledger
+   PICTURE the investigator card large on the left, the live count against 30 beside it
+   COLOUR near-white paper / night ink; the five class colours as flat bands; one sepia accent
+   TYPE Alegreya for names and titles, Alegreya Sans for text
+   LAYOUT laptop: deck column left (sticky), card ledger right; phone: deck summary, then ledger */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141318);--panel:light-dark(#ffffff,#1d1b22);--ink:light-dark(#1b1a1f,#ece8df);--mute:light-dark(#65616b,#a29ca8);--rule:light-dark(#e3ded3,#34313b);--acc:light-dark(#7a4b1c,#d9a96b);--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1e6b34,#7fd19a);
+--guardian:#2b80c5;--seeker:#ec8426;--rogue:#107116;--mystic:#4331b9;--survivor:#cc3038;--neutral:#606060;--mythos:#3a3a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:Alegreya,Georgia,serif;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+h1{font-size:clamp(28px,4vw,40px);margin:0}
+h2{font-size:24px;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+header{border-bottom:1px solid var(--rule);background:var(--panel)}
+header .wrap{display:flex;align-items:center;gap:16px;padding-block:14px;flex-wrap:wrap}
+header p{margin:0;color:var(--mute)}
+.back{border:1px solid var(--rule);background:none;border-radius:8px;padding:8px 14px;min-height:44px}
+main{padding-block:24px 64px}
+.status{color:var(--mute);margin:12px 0}
+/* investigator bands */
+.chap{display:flex;align-items:center;gap:14px;margin:28px 0 12px;color:var(--mute)}
+.chap::before,.chap::after{content:"";flex:1;border-top:1px solid var(--rule)}
+.inv{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:10px 18px 10px 10px;margin-bottom:8px;color:#fff;background:var(--c);box-shadow:inset 0 -3px 0 rgb(0 0 0/.18);transition:transform .15s}
+.inv:hover{transform:translateX(4px)}
+.por{width:72px;height:72px;border-radius:8px;background-size:330% auto;background-position:8% 45%;border:2px solid rgb(255 255 255/.7)}
+.inv b{font:700 22px/1.1 Alegreya,serif;display:block}
+.inv i{opacity:.92}
+.inv small{display:block;opacity:.9;font-size:14px;margin-top:2px}
+.inv .stats{font-size:14px;text-align:right;white-space:nowrap}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.dk{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
+.dk::before{content:"";align-self:stretch;background:var(--c);margin:-12px 0}
+.dk b{font:700 18px/1.2 Alegreya,serif;display:block}
+.dk small{color:var(--mute)}
+.empty{color:var(--mute);border:1px dashed var(--rule);border-radius:10px;padding:18px}
+/* editor */
+.ed{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.side .top{background:var(--c);padding:14px;color:#fff}
+.side .top img{width:100%;border-radius:8px;display:block;cursor:zoom-in}
+.side .body{padding:14px 16px 18px}
+#dname{width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px 12px;font:700 20px Alegreya,serif;min-height:44px}
+.meter{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px}
+.meter strong{font:700 40px/1 Alegreya,serif;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width .25s}
+.msgs{list-style:none;padding:0;margin:10px 0;font-size:15px}
+.msgs li{color:var(--bad)}
+.msgs li.ok{color:var(--ok)}
+.grp h3{font-size:16px;margin:16px 0 4px;color:var(--mute);border-bottom:1px solid var(--rule);padding-bottom:3px}
+.grp div{display:flex;gap:8px;padding:2px 0}
+.grp div span:first-child{font-variant-numeric:tabular-nums;width:2ch;text-align:right}
+.grp a{color:inherit;text-decoration:none;cursor:pointer}
+.grp a:hover{text-decoration:underline}
+.star{color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:44px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+.btn.del{color:var(--bad)}
+select.btn{padding-right:8px}
+/* filters + table */
+.filters{display:grid;gap:10px;margin-bottom:12px}
+#q{width:100%;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:10px 14px;min-height:44px;font-size:16px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{flex:1 1 auto;border:0;border-right:1px solid var(--rule);background:none;padding:8px 10px;min-height:42px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:color-mix(in srgb,var(--c,var(--acc)) 22%,transparent);font-weight:700}
+.row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row2 .seg{flex:1 1 260px}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:15px}
+.scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:1px solid var(--rule);padding:8px}
+td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qty{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.qty button{border:0;background:none;width:34px;height:34px;font-variant-numeric:tabular-nums}
+.qty button+button{border-left:1px solid var(--rule)}
+.qty button[aria-pressed=true]{background:var(--c);color:#fff;font-weight:700}
+.qty button[data-q="0"][aria-pressed=true]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;font-weight:400}
+.cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.cn:hover{text-decoration:underline}
+.dim{opacity:.45}
+.cls{color:var(--c);white-space:nowrap}
+.ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
+/* modal */
+dialog{border:0;border-radius:14px;padding:0;max-width:min(860px,94vw);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+.mc{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:20px}
+.mc img{width:100%;border-radius:10px}
+.mc .txt p{margin:.4em 0}
+.mc .fl{color:var(--mute);font-style:italic}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
+.foot{color:var(--mute);font-size:14px;margin-top:28px}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.side{position:static}.side .top img{max-width:340px;margin:auto}}
+@media(max-width:600px){.inv{grid-template-columns:56px minmax(0,1fr)}.por{width:56px;height:56px}.inv .stats{display:none}.mc{grid-template-columns:minmax(0,1fr)}.mc img{max-width:280px;margin:auto;display:block}.hide-s{display:none}td,th{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <button class="back" id="home" hidden>← Mazos</button>
+  <div><h1>Constructor de mazos</h1><p>Arkham Horror: El juego de cartas · Capítulo 2</p></div>
+</div></header>
+<main class="wrap">
+  <p class="status" id="status">Cargando cartas…</p>
+  <section id="vHome" hidden>
+    <h2>Mis mazos</h2>
+    <div class="decks" id="decks"></div>
+    <div class="chap serif">Capítulo 2</div>
+    <h2 style="text-align:center;font-size:20px">Caja básica (2026) · elige un investigador para un mazo nuevo</h2>
+    <div id="invs"></div>
+  </section>
+  <section id="vEd" hidden>
+    <div class="ed">
+      <aside class="side" id="side"></aside>
+      <div>
+        <div class="filters">
+          <input id="q" type="search" placeholder="Buscar por nombre, rasgo o texto" autocomplete="off">
+          <div class="seg" id="fCls"></div>
+          <div class="row2">
+            <div class="seg" id="fType"></div>
+            <div class="seg" id="fLvl"></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="fOk" checked> Sólo cartas que puede usar este investigador</label>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Copias</th><th>Nombre</th><th class="n">Nivel</th><th class="n">Coste</th><th class="hide-s">Tipo</th><th class="hide-s">Clase</th></tr></thead>
+          <tbody id="list"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+  <p class="foot">Datos: ArkhamDB (es.arkhamdb.com). Cartas © Fantasy Flight Games. Uso personal.</p>
+</main>
+<dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CLS={guardian:"Guardián",seeker:"Buscador",rogue:"Rebelde",mystic:"Místico",survivor:"Superviviente",neutral:"Neutral",mythos:"Mitos"};
+const TYPES={asset:"Apoyo",event:"Evento",skill:"Habilidad",treachery:"Traición",enemy:"Enemigo",investigator:"Investigador"};
+const SLOTS={Hand:"Mano","Hand x2":"Mano x2",Arcane:"Arcano","Arcane x2":"Arcano x2",Ally:"Aliado",Accessory:"Accesorio",Body:"Cuerpo",Head:"Cabeza",Tarot:"Tarot"};
+const ICONS={action:"acción",fast:"rápida",free:"libre",reaction:"reacción",willpower:"Vol",intellect:"Int",combat:"Com",agility:"Agi",wild:"?",skull:"cráneo",cultist:"sectario",tablet:"tablilla",elder_thing:"antiguo",elder_sign:"signo arcano",auto_fail:"fallo auto.",per_investigator:"por inv.",codex:"códice",bless:"bendición",curse:"maldición",frost:"escarcha",guardian:"Guardián",seeker:"Buscador",rogue:"Rebelde",mystic:"Místico",survivor:"Superviviente"};
+const KEY="ahlcg-decks-v1";
+let C={},ALL=[],INV=[],BASIC=[],decks={},cur=null,store=null;
+const F={cls:new Set(),type:"",lvl:"",q:"",ok:true};
+
+// texto de carta: escapa todo y vuelve a permitir <b>, <i>, <p>; iconos como etiquetas
+function rich(t){
+  let s=esc(t).replace(/&lt;(\/?)(b|i|p|em|strong)&gt;/g,"<$1$2>").replace(/&lt;\/?span[^&]*&gt;/g,"");
+  s=s.replace(/\[([a-z_]+)\]/g,(m,k)=>ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:m);
+  return s.split("\n").map(l=>`<p>${l}</p>`).join("");
+}
+const nm=c=>c.name_es||c.name;
+const lvl=c=>c.xp||0;
+const sigOf=inv=>Object.keys(inv.deck_requirements?.card||{});
+const isWeak=c=>c.subtype_code==="weakness"||c.subtype_code==="basicweakness";
+
+function optOk(o,c){
+  if(o.level&&(lvl(c)<o.level.min||lvl(c)>o.level.max))return false;
+  if(o.faction&&![c.faction_code,c.faction2_code].some(f=>o.faction.includes(f)))return false;
+  if(o.trait){const tr=(c.traits_es||"").toLowerCase();if(!o.trait.some(t=>tr.includes(t.toLowerCase())))return false}
+  if(o.type&&!o.type.includes(c.type_code))return false;
+  return !!(o.faction||o.trait||o.type);
+}
+function eligible(inv,c){
+  if(c.encounter_code||c.type_code==="investigator"||isWeak(c)||c.restrictions)return false;
+  return (inv.deck_options||[]).some(o=>!o.not&&optOk(o,c));
+}
+function check(d){
+  const inv=C[d.inv],size=inv.deck_requirements?.size||30,sig=sigOf(inv),errs=[];
+  let n=0,xp=0;const byName={};
+  for(const [code,q] of Object.entries(d.cards)){
+    const c=C[code];if(!c||sig.includes(code)||isWeak(c))continue;
+    if(!eligible(inv,c))errs.push(`${nm(c)} no está permitida para ${nm(inv)}`);
+    n+=q;xp+=lvl(c)*q;
+    const b=byName[c.name]??={q:0,lim:c.deck_limit||2,n:nm(c)};b.q+=q;
+  }
+  for(const b of Object.values(byName))if(b.q>b.lim)errs.push(`${b.n}: ${b.q} copias (máximo ${b.lim})`);
+  if(!d.weak)errs.push("Falta la Debilidad básica aleatoria");
+  if(n!==size)errs.push(n<size?`Faltan ${size-n} cartas`:`Sobran ${n-size} cartas`);
+  return {n,size,xp,errs};
+}
+
+// ---------- almacenamiento: base de datos del artefacto o, si no hay, este navegador
+async function initStore(){
+  try{
+    const use=window.claude?.use;if(!use)throw 0;
+    const [db,user]=await Promise.race([Promise.all([use("db"),use("user")]),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
+    if(!db||!user)throw 0;
+    const id=await user.id();const col=db.collection("data/users/"+id);
+    const snap=await col.get();const remote={};snap.docs.forEach(s=>{const v=s.data();if(v?.id)remote[v.id]={...v,cards:{...v.cards}}});
+    store={save:d=>col.doc(d.id).set(JSON.parse(JSON.stringify(d))),del:id=>col.doc(id).delete(),where:"tu cuenta de Claude"};
+    const local=loadLocal();
+    for(const d of Object.values(local))if(!remote[d.id]){remote[d.id]=d;store.save(d)}
+    decks=remote;
+  }catch(e){store=null}
+}
+function loadLocal(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}}
+let saveT=null;
+function save(d){
+  d.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(e){}
+  if(store){clearTimeout(saveT);saveT=setTimeout(()=>store.save(d).catch(()=>{}),400)}
+}
+
+// ---------- vista inicio
+function renderHome(){
+  $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
+  const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
+  $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
+   :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
+  $("#invs").innerHTML=INV.map(i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<button class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small>${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats">Vol ${i.skill_willpower} · Int ${i.skill_intellect} · Com ${i.skill_combat} · Agi ${i.skill_agility}<br>Salud ${i.health} · Cordura ${i.sanity}</span></button>`}).join("");
+}
+function newDeck(code){
+  const inv=C[code],id="d"+Date.now().toString(36);
+  const d={id,inv:code,name:`${nm(inv)} – Hermanos de las cenizas`,cards:{},weak:null,updated:Date.now()};
+  sigOf(inv).forEach(c=>d.cards[c]=1);
+  decks[id]=d;save(d);openDeck(id);
+}
+
+// ---------- editor
+function openDeck(id){
+  cur=decks[id];const inv=C[cur.inv];
+  $("#vHome").hidden=true;$("#vEd").hidden=false;$("#home").hidden=false;
+  document.body.style.setProperty("--c",`var(--${inv.faction_code})`);
+  const allowed=new Set((inv.deck_options||[]).flatMap(o=>o.faction||[]));
+  F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;$("#q").value="";$("#fOk").checked=true;
+  renderFilters();renderSide();renderList();scrollTo(0,0);
+}
+function renderSide(){
+  const d=cur,inv=C[d.inv],r=check(d),sig=sigOf(inv);
+  const groups={};
+  for(const [code,q] of Object.entries(d.cards)){const c=C[code];if(!c)continue;const g=isWeak(c)?"Debilidades":({asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]||"Otras");(groups[g]??=[]).push([c,q])}
+  if(d.weak&&C[d.weak])(groups.Debilidades??=[]).push([C[d.weak],1,true]);
+  const order=["Apoyos","Eventos","Habilidades","Otras","Debilidades"];
+  const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
+    return `<div class="grp"><h3>${g} (${tot})</h3>${rows.map(([c,q,w])=>`<div><span>${q}×</span><span><a data-c="${c.code}">${esc(nm(c))}</a>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span></div>`).join("")}</div>`}).join("");
+  $("#side").innerHTML=`<div class="top"><img src="${esc(inv.img)}" alt="${esc(nm(inv))}" data-c="${inv.code}"></div><div class="body">
+   <input id="dname" value="${esc(d.name)}" aria-label="Nombre del mazo">
+   <div class="meter"><strong>${r.n}</strong><span>de ${r.size} cartas${r.xp?` · ${r.xp} PX`:""}</span></div>
+   <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
+   <ul class="msgs">${r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
+   ${gl}
+   <div class="tools">
+     <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
+     <button class="btn" id="rnd">Al azar</button>
+     <button class="btn pri" id="copy">Copiar lista</button>
+     <button class="btn del" id="del">Borrar mazo</button>
+   </div>
+   <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
+}
+function seg(el,items,isOn,onClick,colored){
+  el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${isOn(k)}"${colored?` style="--c:var(--${k})"`:""}>${l}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(b){onClick(b.dataset.k);renderFilters();renderList()}};
+}
+function renderFilters(){
+  seg($("#fCls"),Object.entries(CLS).filter(([k])=>k!=="mythos"),k=>F.cls.has(k),k=>F.cls.has(k)?F.cls.delete(k):F.cls.add(k),true);
+  seg($("#fType"),[["","Todo"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"]],k=>F.type===k,k=>F.type=k);
+  seg($("#fLvl"),[["","Todos"],["0","Nivel 0"],["1","Nivel 1-5"]],k=>F.lvl===k,k=>F.lvl=k);
+}
+function renderList(){
+  const inv=C[cur.inv],q=F.q.toLowerCase();
+  const rows=ALL.filter(c=>c.type_code!=="investigator"&&!isWeak(c)&&!c.restrictions)
+   .filter(c=>F.cls.has(c.faction_code)||F.cls.has(c.faction2_code))
+   .filter(c=>!F.type||c.type_code===F.type)
+   .filter(c=>F.lvl===""||(F.lvl==="0"?lvl(c)===0:lvl(c)>0))
+   .filter(c=>!F.ok||eligible(inv,c))
+   .filter(c=>!q||[nm(c),c.name,c.traits_es,c.text_es].join(" ").toLowerCase().includes(q))
+   .sort((a,b)=>nm(a).localeCompare(nm(b),"es"));
+  $("#list").innerHTML=rows.length?rows.map(c=>{const have=cur.cards[c.code]||0,lim=c.deck_limit||2,ok=eligible(inv,c);
+    const qb=Array.from({length:lim+1},(_,i)=>`<button data-q="${i}" aria-pressed="${have===i}" aria-label="${i} copias">${i}</button>`).join("");
+    const slot=c.slot?` · ${SLOTS[c.slot]||c.slot}`:"";const tr=c.traits_es?` <small style="color:var(--mute)">${esc(c.traits_es)}</small>`:"";
+    return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
+   :`<tr><td colspan="6" class="status">Ninguna carta coincide con los filtros.</td></tr>`;
+}
+function setQty(code,q){if(q>0)cur.cards[code]=q;else delete cur.cards[code];save(cur);renderSide();renderList()}
+
+function show(code){
+  const c=C[code];if(!c)return;
+  const stats=[c.cost!=null&&`Coste ${c.cost}`,`Nivel ${lvl(c)}`,c.health&&`Salud ${c.health}`,c.sanity&&`Cordura ${c.sanity}`].filter(Boolean).join(" · ");
+  const icons=["willpower","intellect","combat","agility","wild"].flatMap(k=>Array(c["skill_"+k]||0).fill(`<span class="ic">${ICONS[k]}</span>`)).join("");
+  $("#mc").innerHTML=`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}">${c.back?`<img src="${esc(c.back)}" alt="Reverso" style="margin-top:10px">`:""}</div>
+   <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
+   <p><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · <span style="color:var(--${c.faction_code})">${CLS[c.faction_code]||""}</span></p>
+   <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p>${stats}${icons?" · "+icons:""}</p>
+   ${rich(c.text_es||"")}${c.back_text_es?`<hr>${rich(c.back_text_es)}`:""}${c.flavor_es?`<p class="fl">${esc(c.flavor_es)}</p>`:""}
+   <p class="status">${esc(c.name)} · n.º ${c.position} · ${esc(c.code)}</p></div>`;
+  $("#dlg").showModal();
+}
+function deckText(d){
+  const inv=C[d.inv],r=check(d),lines=[`${d.name}`,`Investigador: ${nm(inv)} (${inv.code})`,`${r.n}/${r.size} cartas${r.xp?`, ${r.xp} PX`:""}`,""];
+  const add=(c,q)=>lines.push(`${q}x ${nm(c)}${lvl(c)?` (${lvl(c)})`:""} [${c.code}]`);
+  Object.entries(d.cards).map(([k,q])=>[C[k],q]).sort((a,b)=>a[0].type_code.localeCompare(b[0].type_code)||nm(a[0]).localeCompare(nm(b[0]),"es")).forEach(([c,q])=>add(c,q));
+  if(d.weak)add(C[d.weak],1);
+  return lines.join("\n");
+}
+
+// ---------- eventos
+document.addEventListener("click",async e=>{
+  const t=e.target;
+  const inv=t.closest(".inv");if(inv)return newDeck(inv.dataset.i);
+  const dk=t.closest(".dk");if(dk)return openDeck(dk.dataset.d);
+  const qb=t.closest(".qty button");if(qb)return setQty(qb.closest("tr").dataset.c,+qb.dataset.q);
+  if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
+  if(t.matches("a[data-c],img[data-c]"))return show(t.dataset.c);
+  if(t.id==="home")return renderHome();
+  if(t.id==="dx")return $("#dlg").close();
+  if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
+  if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
+  if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="weak"){cur.weak=e.target.value||null;save(cur);renderSide()}
+  if(e.target.id==="fOk"){F.ok=e.target.checked;renderList()}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="q"){F.q=e.target.value;renderList()}
+  if(e.target.id==="dname"){cur.name=e.target.value;save(cur)}
+});
+$("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+
+// ---------- arranque
+fetch("cards.json").then(r=>r.json()).then(async data=>{
+  ALL=data.cards;ALL.forEach(c=>C[c.code]=c);
+  INV=ALL.filter(c=>c.type_code==="investigator").sort((a,b)=>a.position-b.position);
+  BASIC=ALL.filter(c=>c.subtype_code==="basicweakness");
+  decks=loadLocal();
+  $("#status").textContent="";renderHome();
+  await initStore();
+  if(!cur)renderHome();else{decks[cur.id]=cur;renderSide()}
+}).catch(()=>{$("#status").textContent="No se pudieron cargar las cartas (cards.json). Si lo abres en local, usa: python3 -m http.server -d web"});
+}
+</script>
+</body>
+</html>

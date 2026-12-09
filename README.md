@@ -14,6 +14,8 @@ campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
 | `db/schema.sql` | Esquema de la base de datos (cartas, productos, clases, mazos) |
 | `scripts/build_db.py` | Descarga datos e imágenes y reconstruye la base de datos |
 | `scripts/deckbuilder.py` | Utilidades de construcción de mazos por línea de comandos |
+| `scripts/export_web.py` | Exporta la BD a `web/cards.json` y miniaturas WebP en `web/img/` |
+| `web/` | Constructor de mazos visual (HTML, sin dependencias) |
 
 ## Uso
 
@@ -34,6 +36,18 @@ python3 scripts/deckbuilder.py nuevo "Daniela – Hermanos de las cenizas" 12001
 python3 scripts/deckbuilder.py poner 1 12020 2
 python3 scripts/deckbuilder.py ver 1
 ```
+
+## Constructor de mazos visual
+
+```bash
+python3 scripts/export_web.py          # tras reconstruir la BD (requiere Pillow)
+python3 -m http.server -d web 8000     # abre http://localhost:8000
+```
+
+Elige investigador (franjas por clase), añade cartas con los botones 0-1-2,
+filtra por clase, tipo, nivel o texto, elige la Debilidad básica y el mazo se
+valida al momento. En local los mazos se guardan en el navegador; publicado como
+artefacto de Claude se guardan en tu cuenta.
 
 ## Base de datos
 
