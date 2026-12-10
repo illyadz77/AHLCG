@@ -375,7 +375,6 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
     <div id="invs"></div>
     <div id="pickBar" class="pickbar"></div>
     </div>
-    <div id="hCamps" hidden></div>
     <div id="hCampa" hidden></div>
   </section>
   <section id="vEd" hidden>
@@ -520,16 +519,16 @@ function save(d){
 }
 
 // ---------- pestañas de carpeta
-const FTABS=[["home","","Inicio"],["lib","Biblioteca"],["decks","Mazos"],["campa","Campañas"],["camps","Cartas de encuentro"]];
+const FTABS=[["home","","Inicio"],["lib","Biblioteca"],["decks","Mazos"],["campa","Campañas"]];
 function renderTabs(){
   const n=$("#hTabs");n.hidden=false;const ed=!$("#vEd").hidden;
   n.innerHTML=FTABS.map(([k,l,al])=>{const on=ed?k==="decks":HT===k;return `<button data-ht="${k}" aria-pressed="${on}" ${on?'aria-current="page"':""} ${al?`aria-label="${al}" title="${al}"`:""} class="ft ft-${k}">${FICO[k]}${l?`<span>${l}</span>`:""}</button>`}).join("");
 }
 function setHT(k){
   HT=k;if(!$("#vEd").hidden){renderHome();return}
-  for(const [id,key] of [["#hHome","home"],["#hLib","lib"],["#hDecks","decks"],["#hCampa","campa"],["#hCamps","camps"]])$(id).hidden=k!==key;
+  for(const [id,key] of [["#hHome","home"],["#hLib","lib"],["#hDecks","decks"],["#hCampa","campa"]])$(id).hidden=k!==key;
   renderTabs();
-  if(k==="home")renderStart();if(k==="lib")renderLib();if(k==="campa")renderCampsHome();if(k==="camps"&&!$("#hCamps .camp"))openCamps();
+  if(k==="home")renderStart();if(k==="lib")renderLib();if(k==="campa")renderCampsHome();
 }
 // ---------- portada (pestaña de Cthulhu)
 const CLIP=`<svg class="clip" viewBox="0 0 90 120" aria-hidden="true"><g transform="rotate(8 45 60)"><rect x="22" y="30" width="54" height="78" rx="3" fill="#efe9d8" stroke="#b9ab86"/><text x="49" y="52" font-family="Special Elite,monospace" font-size="9" text-anchor="middle" fill="#5a4c33">ARKHAM</text><text x="49" y="63" font-family="Special Elite,monospace" font-size="6" text-anchor="middle" fill="#7a6a4a">CLAIM CHECK</text><line x1="28" y1="70" x2="70" y2="70" stroke="#c9bc98"/><text x="49" y="88" font-family="Special Elite,monospace" font-size="14" text-anchor="middle" fill="#3b3226">35023</text><circle cx="49" cy="38" r="3" fill="#cdbf9a" stroke="#9c8d68"/></g><path d="M40 8v52a9 9 0 0 0 18 0V16a6 6 0 0 0-12 0v40" fill="none" stroke="#a7643a" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -548,7 +547,7 @@ function renderStart(){
     </dl>
     <span class="stamp" aria-hidden="true">Confidencial</span>
    </div>
-   <div class="kp"><button data-ht="lib"><b>${players}</b><span>cartas de jugador en la biblioteca</span></button><button data-ht="decks"><b>${ds.length}</b><span>mazos</span></button><button data-ht="campa"><b>${cs.length}</b><span>campañas en curso</span></button><button data-ht="camps"><b>${(DATA.campaigns||[]).length}</b><span>campañas con cartas de encuentro</span></button></div>
+   <div class="kp"><button data-ht="lib"><b>${players}</b><span>cartas de jugador en la biblioteca</span></button><button data-ht="decks"><b>${ds.length}</b><span>mazos</span></button><button data-ht="campa"><b>${cs.length}</b><span>campañas en curso</span></button><button data-ht="lib" data-lk2="enc"><b>${ALL.filter(c=>c.encounter_code&&!c.linked_to_code).length}</b><span>cartas de encuentro en la biblioteca</span></button></div>
    ${ds.length?`<h3 class="sub">Últimos mazos</h3><div class="decks">${ds.slice(0,3).map(d=>{const inv=C[d.inv];return inv?`<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})"></span></button>`:""}).join("")}</div>`:""}
    ${cs.length?`<h3 class="sub">Campañas en curso</h3><div class="decks">${cs.slice(0,3).map(c=>`<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(GUIDE[c.camp]?.name||"")}</small></span></button>`).join("")}</div>`:""}
   </div>`;
@@ -648,21 +647,6 @@ function renderHome(){
 const ENCP={};
 function loadEnc(packs){return Promise.all([...new Set(packs)].filter(p=>p&&!ENCP[p]).map(p=>ENCP[p]=fetch(`enc/${p}.json`).then(r=>r.json()).then(m=>{
   for(const c of ALL)if(c.imgPack===p){c.img=m[c.code]||"";if(c.back===true)c.back=m[c.code+"b"]||""}}).catch(()=>{delete ENCP[p]})))}
-async function openCamps(){
-  if(!$("#hCamps").innerHTML)$("#hCamps").innerHTML=`<p class="status">Cargando cartas de encuentro…</p>`;
-  await loadEnc(ALL.filter(c=>c.imgPack).map(c=>c.imgPack));renderCamps();
-}
-function renderCamps(){
-  const byset={};for(const c of ALL)if(c.encounter_code&&!c.linked_to_code)(byset[c.encounter_code]??=[]).push(c);
-  for(const l of Object.values(byset))l.sort((a,b)=>(a.encounter_position||a.position)-(b.encounter_position||b.position));
-  const grid=(l,only)=>`<div class="egrid">${l.filter(c=>!only||only.includes(c.code)).map(c=>`<button type="button" class="lk ecard" data-c="${c.code}" aria-label="${esc(nm(c))}"><img loading="lazy" src="${esc(c.img||"")}" alt="">${(c.quantity||1)>1?`<b>×${c.quantity}</b>`:""}<span>${esc(nm(c))}</span></button>`).join("")}</div>`;
-  const used=new Set();
-  let h=(DATA.campaigns||[]).map(cp=>`<section class="camp"><h2>${esc(cp.name_es)}</h2>${cp.scenarios.map((sc,i)=>`<details class="scn"${i===0?" open":""}><summary>${eico(sc.code)}${i+1}. ${esc(sc.name_es)}<small>${sc.page?`guía, pág. ${sc.page} · `:""}${sc.sets.length} conjuntos</small></summary><div class="bd">${sc.sets.map(st=>{used.add(st.code);const l=byset[st.code]||[];const n=l.filter(c=>!st.cards||st.cards.includes(c.code)).reduce((s,c)=>s+(c.quantity||1),0);
-     return `<div class="eset"><h4>${eico(st.code)}${esc(SETS[st.code]||st.code)} <small>${l.length?`${n} cartas${st.cards?" (sólo algunas)":""}`:"no cargado"}</small></h4>${l.length?grid(l,st.cards):""}</div>`}).join("")}</div></details>`).join("")}</section>`).join("");
-  const rest=Object.keys(byset).filter(k=>!used.has(k));
-  if(rest.length)h+=`<section class="camp"><h2>Otros conjuntos de encuentros</h2><details class="scn"><summary>${rest.length} conjuntos</summary><div class="bd">${rest.map(k=>`<div class="eset"><h4>${eico(k)}${esc(SETS[k]||k)} <small>${byset[k].length} cartas</small></h4>${grid(byset[k])}</div>`).join("")}</div></details></section>`;
-  $("#hCamps").innerHTML=h||`<p class="empty">No hay cartas de encuentro cargadas.</p>`;
-}
 // fecha de creación: los mazos antiguos la llevan dentro del id ("d" + marca de tiempo en base 36)
 const createdOf=d=>d.created||(/^d[0-9a-z]+$/.test(d.id)?parseInt(d.id.slice(1),36):null);
 const fmtDT=t=>t?new Date(t).toLocaleString("es-ES",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
@@ -1019,7 +1003,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
-  const ht=t.closest("[data-ht]");if(ht)return setHT(ht.dataset.ht);
+  const ht=t.closest("[data-ht]");if(ht){if(ht.dataset.lk2){LIB.kind=ht.dataset.lk2;LIB.pack=""}else if(ht.dataset.ht==="lib"&&ht.closest(".kp"))LIB.kind="player";return setHT(ht.dataset.ht)}
   const ls=t.closest("[data-ls]");if(ls){const k=ls.dataset.ls;LIB.sort=LIB.sort.k===k?{k,dir:-LIB.sort.dir}:{k,dir:1};return libList()}
   const lkd=t.closest("[data-lk]");if(lkd){LIB.kind=lkd.dataset.lk;return renderLib()}
   const lch=t.closest("[data-lch]");if(lch){LIB.ch=+lch.dataset.lch;LIB.pack="";return renderLib()}

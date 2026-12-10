@@ -81,8 +81,11 @@ Funciones principales:
 - **Pestañas**: Cartas, Gráficas, Mano de prueba (con mulligan) y «Por qué este
   mazo» (notas editables: Introducción, Resumen con estrellas, Estrategia
   principal, Ruta de mejoras).
-- **Cartas de encuentro**: campañas, escenarios y conjuntos con su icono y sus
-  cartas (anverso y reverso).
+- **Aspecto de carpeta de expediente** con pestañas: portada (Cthulhu), Biblioteca,
+  Mazos y Campañas.
+- **Biblioteca**: solapas Capítulo 1 / Capítulo 2, cartas de jugador o de encuentro,
+  menú de sets por ciclo y tabla ordenable (N.º, Nombre, Clase, Coste, Tipo,
+  Iconos, Rasgos, Set).
 - **Mis campañas**: asistente para empezar una campaña (campaña, dificultad,
   mazos) y gestor por sesión: bolsa de caos, conjuntos de encuentros, pasos de
   preparación según la guía y el registro, resultado de cada escenario (PX al
