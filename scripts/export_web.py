@@ -8,6 +8,8 @@ Necesita Pillow para generar las miniaturas WebP (pip install pillow).
 """
 from __future__ import annotations
 
+import base64
+import io
 import json
 import sqlite3
 from pathlib import Path
@@ -20,6 +22,11 @@ WEB = ROOT / "web"
 IMG = WEB / "img"
 MAX_SIDE = 560  # px del lado mayor
 QUALITY = 78
+# El artefacto admite como mucho 512 ficheros: las cartas de encuentro de las
+# expansiones van empaquetadas en un JSON por producto (web/enc/<pack>.json,
+# código → imagen en data URI) en lugar de un .webp por cara.
+INDIVIDUAL_ENCOUNTER_PACKS = {"core_2026"}
+ENC = WEB / "enc"
 
 FIELDS = [
     "code", "pack_code", "position", "quantity", "type_code", "subtype_code",
@@ -45,20 +52,42 @@ def thumb(src: str | None, name: str) -> str | None:
     return f"img/{name}.webp"
 
 
+def thumb_uri(src: str | None) -> str | None:
+    if not src:
+        return None
+    im = Image.open(ROOT / src)
+    im.thumbnail((MAX_SIDE, MAX_SIDE))
+    buf = io.BytesIO()
+    im.convert("RGB").save(buf, "WEBP", quality=QUALITY, method=6)
+    return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def main() -> None:
     IMG.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
-    out = []
+    out, bundles = [], {}
     for r in con.execute("SELECT * FROM cards ORDER BY pack_code, position, code"):
         c = {k: r[k] for k in FIELDS if r[k] not in (None, "")}
         for k in JSON_FIELDS:
             if r[k]:
                 c[k] = json.loads(r[k])
-        c["img"] = thumb(r["image_file"], r["code"])
-        if r["back_image_file"]:
-            c["back"] = thumb(r["back_image_file"], r["code"] + "b")
+        if r["encounter_code"] and r["pack_code"] not in INDIVIDUAL_ENCOUNTER_PACKS:
+            b = bundles.setdefault(r["pack_code"], {})
+            b[r["code"]] = thumb_uri(r["image_file"])
+            if r["back_image_file"]:
+                b[r["code"] + "b"] = thumb_uri(r["back_image_file"])
+                c["back"] = True
+            c["imgPack"] = r["pack_code"]
+        else:
+            c["img"] = thumb(r["image_file"], r["code"])
+            if r["back_image_file"]:
+                c["back"] = thumb(r["back_image_file"], r["code"] + "b")
         out.append(c)
+    ENC.mkdir(exist_ok=True)
+    for pack, b in bundles.items():
+        (ENC / f"{pack}.json").write_text(json.dumps(b, separators=(",", ":")), encoding="utf-8")
+        print(f"  web/enc/{pack}.json: {len(b)} imágenes")
     factions = [dict(r) for r in con.execute("SELECT code,name_es,color FROM factions")]
     packs = [dict(r) for r in con.execute(
         "SELECT code,name,name_es FROM packs WHERE code IN (SELECT DISTINCT pack_code FROM cards)")]

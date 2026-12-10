@@ -363,6 +363,14 @@ function renderHome(){
    :[["Caja básica (2026)",i=>i.pack_code==="core_2026"],["Mazos de investigador",i=>i.pack_code!=="core_2026"]];
   $("#invs").innerHTML=grp.map(([t,f])=>{const l=INV.filter(f);return l.length?`<h3 class="sub">${t}</h3>`+l.map(card).join(""):""}).join("");
 }
+// imágenes de encuentro empaquetadas por producto (enc/<pack>.json)
+const ENCP={};
+function loadEnc(packs){return Promise.all([...new Set(packs)].filter(p=>p&&!ENCP[p]).map(p=>ENCP[p]=fetch(`enc/${p}.json`).then(r=>r.json()).then(m=>{
+  for(const c of ALL)if(c.imgPack===p){c.img=m[c.code]||"";if(c.back===true)c.back=m[c.code+"b"]||""}}).catch(()=>{delete ENCP[p]})))}
+async function openCamps(){
+  if(!$("#hCamps").innerHTML)$("#hCamps").innerHTML=`<p class="status">Cargando cartas de encuentro…</p>`;
+  await loadEnc(ALL.filter(c=>c.imgPack).map(c=>c.imgPack));renderCamps();
+}
 function renderCamps(){
   const byset={};for(const c of ALL)if(c.encounter_code&&!c.linked_to_code)(byset[c.encounter_code]??=[]).push(c);
   for(const l of Object.values(byset))l.sort((a,b)=>(a.encounter_position||a.position)-(b.encounter_position||b.position));
@@ -650,7 +658,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
-  const ht=t.closest("[data-ht]");if(ht){const k=ht.dataset.ht;HT=k;document.querySelectorAll("#hTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ht===k));$("#hDecks").hidden=k!=="decks";$("#hCamps").hidden=k!=="camps";if(k==="camps"&&!$("#hCamps").innerHTML)renderCamps();return}
+  const ht=t.closest("[data-ht]");if(ht){const k=ht.dataset.ht;HT=k;document.querySelectorAll("#hTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ht===k));$("#hDecks").hidden=k!=="decks";$("#hCamps").hidden=k!=="camps";if(k==="camps"&&!$("#hCamps .camp"))openCamps();return}
   const hs=t.closest("[data-hs]");if(hs){localStorage.setItem("ahlcg-hsort",hs.dataset.hs);return renderHome()}
   if(t.id==="opt"){const has=check(cur).n>0;if(has&&!t.dataset.sure){t.dataset.sure=1;t.textContent="Pulsa otra vez: reemplaza las cartas actuales";return}return optimize()}
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
