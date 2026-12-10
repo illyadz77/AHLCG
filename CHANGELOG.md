@@ -4,6 +4,11 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.5.1 — 10-dic-2026
+
+**Mazos**
+- Se quita la gráfica «Costes de las cartas», que repetía la curva de costes.
+
 ## 0.5.0 — 10-dic-2026
 
 **Mazos**

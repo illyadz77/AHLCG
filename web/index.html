@@ -290,8 +290,8 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .brow .ti svg{width:1.1em;height:1.1em;vertical-align:-.18em}.brow .nd{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--neutral);vertical-align:-.1em}.brow .fi{width:1.1em;height:1.1em}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.ch5{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"ic ap" "ic cu" "cl co"}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:300px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}.g-co{grid-area:co}
-@media(max-width:800px){.ch5{grid-template-columns:1fr;grid-template-areas:"ic" "ap" "cu" "cl" "co"}}
+.ch5{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"ic ap" "ic cu" "ic cl"}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:300px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}
+@media(max-width:800px){.ch5{grid-template-columns:1fr;grid-template-areas:"ic" "ap" "cu" "cl"}}
 .chsvg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}.chsvg .gl{stroke:var(--rule);stroke-width:1}.chsvg .ax{font:11px "Open Sans",sans-serif;fill:var(--mute)}.chsvg .vl{font:600 12px "Open Sans",sans-serif;fill:var(--ink)}
 .cax{margin-top:18px;padding-left:26px}.cplot{position:relative;height:300px;border-bottom:1px solid var(--mute)}
 .cplot .tk{position:absolute;left:0;right:0;border-top:1px solid var(--rule);height:0}.cplot .tk em{position:absolute;left:-26px;top:-8px;width:20px;text-align:right;font:11px "Open Sans",sans-serif;font-style:normal;color:var(--mute)}
@@ -384,7 +384,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 <body>
 <header><div class="wrap">
   <button class="back" id="home" hidden>← Mazos</button>
-  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.0</span></p></div>
+  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.1</span></p></div>
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
@@ -1000,9 +1000,7 @@ function renderCharts(){
   // 1. clases
   const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
   const cl=["guardian","seeker","rogue","mystic","survivor","neutral"].filter(k=>fc[k]).map(k=>[`${glyph(k)} ${CLS[k]}`,fc[k],`var(--${k})`]);
-  // 2 y 5. costes (apoyos y eventos; 6 = 6 o más)
-  const cost=[0,0,0,0,0,0,0];for(const [c,q] of m)if(c.cost!=null&&c.cost>=0&&c.type_code!=="skill")cost[Math.min(c.cost,6)]+=q;
-  const clab=["0","1","2","3","4","5","6+"];
+  // 2. curva de costes (apoyos y eventos)
   const cc=[];for(const [c,q] of m)if(c.cost!=null&&c.cost>=0&&c.type_code!=="skill")cc[c.cost]=(cc[c.cost]||0)+q;for(let i=0;i<cc.length;i++)cc[i]=cc[i]||0;if(!cc.length)cc.push(0);
   const paid=m.filter(([c])=>c.cost!=null&&c.cost>=0&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
   // 3. iconos de habilidad
@@ -1015,8 +1013,7 @@ function renderCharts(){
    <div class="panel g-ic"><h3>Iconos de habilidad</h3><p class="status" style="margin:0">Iconos que aportan las cartas del mazo</p>${colAxis(sk)}</div>
    <div class="panel g-ap"><h3>Tipos de apoyo</h3><p class="status" style="margin:0">Apoyos por ranura</p>${slots.length?colChart(slots):`<p class="empty">El mazo no lleva apoyos.</p>`}</div>
    <div class="panel g-cu"><h3>Curva de costes</h3><p class="status" style="margin:0">Apoyos y eventos · coste X no se cuenta · coste medio ${avg}</p>${svgLine(cc,cc.map((_,i)=>String(i)),{vlabels:false,igrid:true,ink:"#4f7fae"})}</div>
-   <div class="panel g-cl"><h3>Cartas por clase</h3>${bars(cl,tot)}</div>
-   <div class="panel g-co"><h3>Costes de las cartas</h3><p class="status" style="margin:0">Número de apoyos y eventos por coste</p>${svgLine(cost,clab)}</div></div>
+   <div class="panel g-cl"><h3>Cartas por clase</h3>${bars(cl,tot)}</div></div>
    <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
 }
 // ---------- mazo óptimo pedido a Claude (capacidad sample)
