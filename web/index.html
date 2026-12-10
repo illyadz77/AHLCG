@@ -23,8 +23,18 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root{color-scheme:light;--bg:#efe0b4;--panel:#fbf3d9;--ink:#2a2216;--mute:#6b5d44;--rule:#cdb684;--acc:#2015a0;--bad:#b3261e;--ok:#2e6b34;
- --manila:#ead4a0;--manila2:#e2c78a;--frame:#a9b4b3;--tw:"Special Elite","Courier Prime",ui-monospace,monospace}
-body{background:#d7d9d8 repeating-linear-gradient(45deg,rgb(255 255 255/.18) 0 2px,transparent 2px 6px)!important}
+ --manila:#f1e2b4;--manila2:#e8d29c;--frame:#a9b4b3;--tw:"Special Elite","Courier Prime",ui-monospace,monospace}
+/* fondo: papel amarillo sucio con manchas y cercos de café (pedido de Amaro) */
+html{background:#bf9d58;min-height:100%}
+body{min-height:100vh;background:
+  radial-gradient(circle at 88% 15%,rgb(110 66 18/.05) 0 61px,rgb(110 66 18/.34) 62px,rgb(110 66 18/.14) 64px,transparent 67px),
+  radial-gradient(circle at 87.4% 16.2%,transparent 58px,rgb(110 66 18/.16) 59px,transparent 62px),
+  radial-gradient(circle at 5% 70%,rgb(110 66 18/.05) 0 47px,rgb(110 66 18/.28) 48px,rgb(110 66 18/.1) 50px,transparent 53px),
+  radial-gradient(ellipse 300px 200px at 92% 18%,rgb(140 90 30/.12),transparent 70%),
+  radial-gradient(ellipse 360px 260px at 3% 70%,rgb(140 90 30/.14),transparent 70%),
+  radial-gradient(ellipse 55% 45% at 55% 105%,rgb(110 70 20/.22),transparent 70%),
+  radial-gradient(ellipse 60% 50% at 25% 10%,rgb(255 242 200/.45),transparent 70%),
+  linear-gradient(165deg,#dcc285 0%,#cfb06d 45%,#bf9d58 100%) fixed!important}
 header{background:transparent!important;color:var(--ink)!important}header .wrap p{color:var(--mute)!important}
 header h1{font-family:var(--tw);font-weight:400;letter-spacing:.02em;text-transform:uppercase}
 header .back{color:var(--ink)!important;border-color:var(--rule)!important;background:var(--panel)}
@@ -33,13 +43,13 @@ header .back{color:var(--ink)!important;border-color:var(--rule)!important;backg
   radial-gradient(ellipse at 92% 10%,rgb(150 105 40/.14),transparent 35%),
   radial-gradient(ellipse at 60% 55%,rgb(255 250 230/.35),transparent 60%),
   linear-gradient(180deg,var(--manila),var(--manila2));
- border:12px solid var(--frame);border-image:repeating-linear-gradient(135deg,#a3aead 0 3px,#b6bfbe 3px 9px,#9fa9a8 9px 11px) 12;
- border-radius:4px;box-shadow:0 10px 30px rgb(40 30 10/.3);padding:20px max(10px,1.4vw) 28px;margin-top:-2px}
+ border:1px solid #a8894c;border-radius:2px 10px 6px 6px;
+ box-shadow:0 1px 0 rgb(255 250 230/.5) inset,0 -3px 0 #c8ad6e inset,6px 8px 0 -2px #cdb072,7px 9px 0 -1px #a8894c,0 14px 30px rgb(60 40 10/.32);padding:20px max(10px,1.4vw) 28px;margin-top:-2px}
 .fbody h2,.fbody .sub{font-family:var(--tw);font-weight:400;text-transform:uppercase;letter-spacing:.04em}
 .rd{color:#b3261e}
 .ftabs{border-bottom:0!important;gap:6px!important;margin-top:4px!important;padding-left:8px;overflow:visible!important;flex-wrap:wrap}
-.ft{position:relative;background:linear-gradient(180deg,#dcc387,#cfb373)!important;border:1px solid #b39a5f!important;border-bottom:0!important;border-radius:12px 22px 0 0!important;color:#4a3d27!important;padding:8px 18px 8px 12px!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
-.ft span{font-family:var(--tw);font-weight:400;font-size:16px;background:#f6f1e3;border:1px solid #b9ab86;border-radius:3px;padding:1px 10px;box-shadow:inset 0 -2px 0 rgb(0 0 0/.06)}
+.ft{position:relative;background:linear-gradient(180deg,#e6d099,#dcc387)!important;border:1px solid #a8894c!important;border-bottom:0!important;border-radius:12px 22px 0 0!important;color:#4a3d27!important;padding:8px 18px 8px 12px!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
+.ft span{font-family:var(--tw);font-weight:700;font-size:19px;background:transparent;border:0;padding:1px 6px;letter-spacing:.02em;-webkit-text-stroke:.3px currentColor}
 .ft[aria-pressed=true]{background:var(--manila)!important;color:var(--ink)!important;z-index:1;padding-bottom:12px!important;margin-bottom:-2px}
 .ft:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fbody .panel,.fbody .dk,.fbody .kp button,.fbody .seg,.fbody .inv{background:rgb(251 244 220/.72)!important;border-color:var(--rule)!important}
