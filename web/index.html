@@ -182,6 +182,7 @@ main{padding-block:24px 64px}
 .dl::-webkit-scrollbar{width:10px}.dl::-webkit-scrollbar-thumb{background:var(--rule);border-radius:5px}
 .grp{border:1px solid color-mix(in srgb,var(--c) 30%,var(--rule));border-radius:10px;margin-top:12px;overflow:hidden;background:var(--panel)}
 .grp h3{display:flex;align-items:center;gap:8px;font-size:17px;margin:0;padding:7px 10px;background:color-mix(in srgb,var(--c) 14%,var(--panel));border-bottom:1px solid color-mix(in srgb,var(--c) 25%,var(--rule))}
+.grp .sh{display:flex;justify-content:space-between;align-items:center;font:14px var(--tw,inherit);text-transform:uppercase;letter-spacing:.03em;padding:5px 10px 3px;background:color-mix(in srgb,var(--c) 7%,var(--panel));border-top:1px solid var(--rule);color:var(--mute)}.grp .sh em{font-style:normal;font-size:13px}
 .grp h3 svg{width:22px;height:22px;flex:none;color:var(--c)}
 .grp h3 em{margin-left:auto;font-style:normal;font:700 15px "Open Sans",sans-serif;background:var(--c);color:#fff;border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
 .grp .r{display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 10px;border-top:1px solid var(--rule)}
@@ -421,6 +422,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CLS={guardian:"Guardián",seeker:"Buscador",rogue:"Rebelde",mystic:"Místico",survivor:"Superviviente",neutral:"Neutral",mythos:"Mitos"};
 const TYPES={asset:"Apoyo",event:"Evento",skill:"Habilidad",treachery:"Traición",enemy:"Enemigo",investigator:"Investigador",location:"Lugar",act:"Acto",agenda:"Plan",scenario:"Escenario",story:"Historia",key:"Llave"};
+const SLOT_ORDER=["Ally","Hand","Hand x2","Arcane","Arcane x2","Body","Head","Accessory","Tarot"];
+function slotGroups(rows){
+  const m=new Map();
+  for(const r of rows){const sl=r[0].slot||"";(m.get(sl)||m.set(sl,[]).get(sl)).push(r)}
+  const rank=sl=>sl?(SLOT_ORDER.indexOf(sl)+1||50):99;
+  return [...m.entries()].sort((a,b)=>rank(a[0])-rank(b[0])).map(([sl,rs])=>[sl?sl.split(/\.\s*/).map(x=>SLOTS[x.trim()]||x).join(" · "):"Otros apoyos",rs]);
+}
 const SLOTS={Hand:"Mano","Hand x2":"Mano x2",Arcane:"Arcano","Arcane x2":"Arcano x2",Ally:"Aliado",Accessory:"Accesorio",Body:"Cuerpo",Head:"Cabeza",Tarot:"Tarot"};
 const ICONS={action:"acción",fast:"rápida",free:"libre",reaction:"reacción",willpower:"Vol",intellect:"Int",combat:"Com",agility:"Agi",wild:"?",skull:"cráneo",cultist:"sectario",tablet:"tablilla",elder_thing:"antiguo",elder_sign:"signo arcano",auto_fail:"fallo auto.",per_investigator:"por inv.",codex:"códice",bless:"bendición",curse:"maldición",frost:"escarcha",guardian:"Guardián",seeker:"Buscador",rogue:"Rebelde",mystic:"Místico",survivor:"Superviviente"};
 const KEY="ahlcg-decks-v1";
@@ -705,8 +713,9 @@ function renderSide(){
   for(const [code,q] of Object.entries(d.cards)){const c=C[code];if(!c)continue;const g=isWeak(c)?"Debilidades":({asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]||"Otras");(groups[g]??=[]).push([c,q])}
   if(d.weak&&C[d.weak])(groups.Debilidades??=[]).push([C[d.weak],1,true]);
   const order=["Apoyos","Eventos","Habilidades","Otras","Debilidades"];
+  const rowF=([c,q,w])=>`<div class="r r4"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><span class="nv${lvl(c)?" up":""}">${lvl(c)}</span><span class="nv">${c.cost!=null?(c.cost===-2?"X":c.cost):"–"}</span></div>`;
   const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
-    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3><div class="r r4 rh"><span></span><span>Nombre</span><span>Nivel</span><span>Coste</span></div>${rows.map(([c,q,w])=>`<div class="r r4"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><span class="nv${lvl(c)?" up":""}">${lvl(c)}</span><span class="nv">${c.cost!=null?(c.cost===-2?"X":c.cost):"–"}</span></div>`).join("")}</section>`}).join("");
+    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3><div class="r r4 rh"><span></span><span>Nombre</span><span>Nivel</span><span>Coste</span></div>${g==="Apoyos"?slotGroups(rows).map(([sl,rs])=>`<div class="sh">${esc(sl)}<em>${rs.reduce((t,x)=>t+x[1],0)}</em></div>`+rs.map(rowF).join("")).join(""):rows.map(rowF).join("")}</section>`}).join("");
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh" style="--bk:url(${BACK(inv.faction_code)})"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
