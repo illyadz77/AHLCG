@@ -145,6 +145,7 @@ main{padding-block:24px 64px}
 .fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
 .decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
 .fh .cclon{display:block;font-size:.8em;margin-top:4px}.fh .cclon .lnk{color:inherit;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .dk{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
@@ -404,7 +405,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
     <div class="ed">
       <aside class="side" id="side"></aside>
       <div>
-        <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button><button data-t="why" aria-pressed="false">Por qué este mazo</button></div>
+        <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button><button data-t="why" aria-pressed="false">Notas sobre el mazo</button></div>
         <div id="pCards">
         <div class="filters">
           <div class="seg" id="fTgt"></div>
@@ -666,7 +667,7 @@ function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   setTimeout(()=>setHT(HT));
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?`<br>Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
+  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?`<br>Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
   const orig=list.filter(d=>!d.campaign),clones=list.filter(d=>d.campaign);
   $("#decks").innerHTML=list.length?(orig.map(dkb).join("")||`<p class="empty">No tienes mazos originales.</p>`)+(clones.length?`<h3 class="sub dsub">Mazos de campaña <small>clones que evolucionan en cada campaña; el original no se toca</small></h3>${clones.map(dkb).join("")}`:"")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
@@ -711,9 +712,27 @@ const STARTER={
  "12010":{list:"58 59 60 61 62 63 44 45 46 47 48 49 86*2 88*2 11 64 65 66 50 51 52 89*2 67 53 90*2 91*2 12",weak:"101"},
  "12013":{list:"14 72 73 74 75 76 77 58 59 60 61 62 63 86*2 88*2 78 79 64 65 66 89*2 80 81 67 94*2 90*2 15",weak:"102"}};
 const pos2code=n=>String(12000+Number(n));
+// ---------- control de versiones del mazo
+// base = foto del mazo al crear la versión; «Generar nueva versión» guarda los cambios como versión nueva
+// y devuelve esta a su foto.
+const snap=d=>({cards:{...d.cards},side:{...(d.side||{})},weak:d.weak||null,xpSpent:d.xpSpent||0,logN:(d.log||[]).length});
+const sig_=o=>JSON.stringify([Object.entries(o.cards).filter(([,q])=>q>0).sort(),Object.entries(o.side||{}).filter(([,q])=>q>0).sort(),o.weak||null,o.xpSpent||0]);
+const changed=d=>!!d.base&&sig_(d)!==sig_(d.base);
+const famOf=d=>d.family||d.id;
+function newVersion(d){
+  const fam=famOf(d),vmax=Math.max(...Object.values(decks).filter(x=>famOf(x)===fam).map(x=>x.version||1));
+  const now=Date.now(),id="d"+now.toString(36);
+  const n=JSON.parse(JSON.stringify(d));
+  Object.assign(n,{id,created:now,updated:now,family:fam,version:vmax+1,prev:d.id,prevVersion:d.version||1});
+  (n.log??=[]).push({t:now,txt:`Versión ${vmax+1} creada a partir de la versión ${d.version||1}`});
+  n.base=snap(n);
+  // la versión anterior vuelve a como estaba
+  const b=d.base;d.family=fam;d.cards={...b.cards};d.side={...b.side};d.weak=b.weak;d.xpSpent=b.xpSpent;d.log=(d.log||[]).slice(0,b.logN);
+  decks[id]=n;save(d);save(n);return n;
+}
 function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,created:Date.now(),name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
+  const d={id,inv:code,created:Date.now(),name:name||`${nm(inv)} – Hermanos de las cenizas`,version:1,family:id,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
   const st=starter===true||starter==="rules"?STARTER[code]:null;
   if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
@@ -721,7 +740,7 @@ function newDeck(code,name,starter){
   const ex=starter==="exp"?DATA.starters?.[code]:null;
   if(ex){Object.assign(d.cards,ex.slots);if(ex.random_weakness&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
     d.log.push({t:Date.now(),txt:"Mazo propuesto en su expansión",xp:0})}
-  decks[id]=d;save(d);openDeck(id);
+  d.base=snap(d);decks[id]=d;save(d);openDeck(id);return d;
 }
 
 // ---------- editor
@@ -731,7 +750,7 @@ function openDeck(id){
   document.body.style.setProperty("--c",`var(--${inv.faction_code})`);
   const allowed=new Set((inv.deck_options||[]).flatMap(o=>o.faction||[]));
   F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;F.tgt="main";$("#q").value="";$("#fOk").checked=true;
-  cur.side??={};cur.log??=[];if(!cur.created&&createdOf(cur)){cur.created=createdOf(cur);save(cur)}cur.xpEarned??=0;cur.xpSpent??=0;HAND=null;
+  cur.side??={};cur.log??=[];if(!cur.created&&createdOf(cur)){cur.created=createdOf(cur);save(cur)}cur.xpEarned??=0;cur.xpSpent??=0;cur.version??=1;if(!cur.base){cur.base=snap(cur);save(cur)}HAND=null;
   showTab("cards");renderFilters();renderSide();renderList();scrollTo(0,0);
 }
 function renderSide(){
@@ -746,7 +765,7 @@ function renderSide(){
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh" style="--bk:url(${BACK(inv.faction_code)})"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
-   <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados)</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span>${d.campaign?`<span class="cclon">Clon para la campaña <b>${esc(CAMPS[d.campaign]?.name||"(borrada)")}</b>${d.origin?` · original: ${decks[d.origin]?`<button class="lnk" data-dorig="${esc(d.origin)}">${esc(decks[d.origin].name)}</button>`:esc(d.originName||"borrado")}`:""}</span>`:""}</div>
+   <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados) · <b class="ver">v${d.version||1}</b>${changed(d)?` <em class="vchg">cambios sin versionar</em>`:""}</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span>${d.campaign?`<span class="cclon">Clon para la campaña <b>${esc(CAMPS[d.campaign]?.name||"(borrada)")}</b>${d.origin?` · original: ${decks[d.origin]?`<button class="lnk" data-dorig="${esc(d.origin)}">${esc(decks[d.origin].name)}</button>`:esc(d.originName||"borrado")}`:""}</span>`:""}</div>
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
      <div class="hs"><svg viewBox="0 0 40 40" role="img" aria-label="Salud ${inv.health}"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/><text x="20" y="27" text-anchor="middle">${inv.health}</text></svg><svg viewBox="0 0 40 40" role="img" aria-label="Cordura ${inv.sanity}"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/><text x="20" y="27" text-anchor="middle">${inv.sanity}</text></svg></div></div>
@@ -757,6 +776,7 @@ function renderSide(){
    ${OPTBUSY?`<p class="aibusy">✨ La IA está preparando el mazo… Tarda unos segundos.</p>`:""}<ul class="msgs">${OPTBUSY?"":r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
    <div class="tools">
      <button class="btn pri" id="copy">Copiar lista</button>
+     <button class="btn" id="newver" ${changed(d)?"":"disabled"} title="${changed(d)?`Guarda los cambios como versión nueva y deja la versión ${d.version||1} como estaba`:`Sin cambios desde que se creó la versión ${d.version||1}`}">Generar nueva versión</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
    <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
@@ -877,7 +897,7 @@ function renderWhy(){
   if(d.myNote){d.note=(d.note?d.note+"\n\n":"")+d.myNote;delete d.myNote;save(d)}  // antes había dos cuadros: se unen en uno
   const ai=(d.log||[]).some(l=>l.txt==="Mazo propuesto por IA");
   const fc=C[d.inv].faction_code,edit=WHYEDIT||!d.note;
-  $("#pWhy").innerHTML=`<section class="panel why"><div class="row-h"><h3>Por qué este mazo</h3>${d.note?`<button class="btn" id="whyEd">${edit?"👁 Ver notas":"✎ Editar notas"}</button>`:""}</div>
+  $("#pWhy").innerHTML=`<section class="panel why"><div class="row-h"><h3>Notas sobre el mazo</h3>${d.note?`<button class="btn" id="whyEd">${edit?"👁 Ver notas":"✎ Editar notas"}</button>`:""}</div>
    ${edit?`<p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus notas. Formato: «# Título» para secciones, «### Subtítulo», «- » para listas, **negrita**, «- Economía: ★★★☆☆» para valoraciones, filas «| a | b |» para tablas e iconos como [combat] o [elder_sign]. Se guarda solo.</p><textarea id="dNote" class="btn" rows="26" placeholder="# Introducción&#10;Por qué has elegido este investigador y estas cartas…">${esc(d.note||"")}</textarea>`
    :`<article class="guide" style="--c:var(--${fc})">${mdNote(d.note,fc)}</article>`}</section>`;
 }
@@ -991,7 +1011,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"1
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
-  }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!err&&d.note)showTab("why");else if(!$("#pWhy").hidden)renderWhy();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
+  }finally{OPTBUSY=false;if(d.aiInit){delete d.aiInit;if(!err){d.base=snap(d);save(d)}}if(cur===d){renderSide();renderList();if(!err&&d.note)showTab("why");else if(!$("#pWhy").hidden)renderWhy();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
 }
 function alert_(m){const u=$(".msgs");if(u)u.insertAdjacentHTML("afterbegin",`<li>${esc(m)}</li>`)}
 const BACKS=["guardian","seeker","rogue","mystic","survivor"];
@@ -1078,6 +1098,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="hDraw"||t.closest("#hPile")){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
+  if(t.id==="newver"&&changed(cur)){const n=newVersion(cur);openDeck(n.id);return}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
   const ht=t.closest("[data-ht]");if(ht){if(ht.dataset.lk2){LIB.kind=ht.dataset.lk2;LIB.pack=""}else if(ht.dataset.ht==="lib"&&ht.closest(".kp"))LIB.kind="player";return setHT(ht.dataset.ht)}
   const ls=t.closest("[data-ls]");if(ls){const k=ls.dataset.ls;LIB.sort=LIB.sort.k===k?{k,dir:-LIB.sort.dir}:{k,dir:1};return libList()}
@@ -1100,7 +1121,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="dNote"){cur.note=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
-$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){newDeck(pendingInv,n,pendingAI?"empty":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI)optimize()}});
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){const d=newDeck(pendingInv,n,pendingAI?"empty":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI){d.aiInit=true;optimize()}}});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- ficha grande al pasar el ratón (sólo con ratón)
@@ -1323,6 +1344,7 @@ function cloneDeck(src,c,fresh){
   Object.assign(d,{id,created:now,updated:now,campaign:c.id,origin:src.id,originName:src.name,name:`${src.name} · ${c.name}`});
   if(fresh){d.xpEarned=0;d.xpSpent=0;d.log=[{t:now,txt:`Clonado de «${src.name}» para la campaña ${c.name}`}]}
   else (d.log??=[]).push({t:now,txt:`Clonado de «${src.name}» para la campaña ${c.name}`});
+  d.family=id;d.version=1;d.base=snap(d);
   decks[id]=d;save(d);return id;
 }
 // Campañas creadas antes de los clones: se pasa cada mazo a un clon propio (conserva PX e historial).
