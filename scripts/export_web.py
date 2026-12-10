@@ -25,7 +25,10 @@ QUALITY = 78
 # El artefacto admite como mucho 512 ficheros: las cartas de encuentro de las
 # expansiones van empaquetadas en un JSON por producto (web/enc/<pack>.json,
 # código → imagen en data URI) en lugar de un .webp por cara.
+# Las cartas de jugador del resto de productos (p. ej. el Capítulo 1) van igual,
+# en web/enc/<pack>-p.json, que la web carga en segundo plano al arrancar.
 INDIVIDUAL_ENCOUNTER_PACKS = {"core_2026"}
+INDIVIDUAL_PLAYER_PACKS = {"core_2026", "tom", "car", "and", "mar", "mig"}
 ENC = WEB / "enc"
 
 FIELDS = [
@@ -89,13 +92,16 @@ def main() -> None:
         for k in JSON_FIELDS:
             if r[k]:
                 c[k] = json.loads(r[k])
-        if r["encounter_code"] and r["pack_code"] not in INDIVIDUAL_ENCOUNTER_PACKS:
-            b = bundles.setdefault(r["pack_code"], {})
+        enc = bool(r["encounter_code"])
+        if (enc and r["pack_code"] not in INDIVIDUAL_ENCOUNTER_PACKS) or (
+                not enc and r["pack_code"] not in INDIVIDUAL_PLAYER_PACKS):
+            key = r["pack_code"] if enc else r["pack_code"] + "-p"
+            b = bundles.setdefault(key, {})
             b[r["code"]] = thumb_uri(r["image_file"])
             if r["back_image_file"]:
                 b[r["code"] + "b"] = thumb_uri(r["back_image_file"])
                 c["back"] = True
-            c["imgPack"] = r["pack_code"]
+            c["imgPack"] = key
         else:
             c["img"] = thumb(r["image_file"], r["code"])
             if r["back_image_file"]:
@@ -141,7 +147,8 @@ def all_packs(con, icons: dict) -> list[dict]:
     arkham.build) para el menú de sets de la Biblioteca."""
     try:
         rows = [dict(r) for r in con.execute(
-            "SELECT code,id,name,chapter,cycle_position,position,total FROM api_packs ORDER BY id")]
+            "SELECT code,id,name,chapter,cycle_position,position,total,reprint_type,reprint_packs "
+            "FROM api_packs ORDER BY id")]
     except sqlite3.OperationalError:
         return []
     meta_path = ROOT / "data" / "raw" / "metadata_es_ab.json"
@@ -150,11 +157,21 @@ def all_packs(con, icons: dict) -> list[dict]:
     cyc = {c["code"]: c for c in meta.get("cycle", [])}
     counts = dict(con.execute("SELECT pack_code,count(*) FROM cards WHERE linked_to_code IS NULL "
                               "GROUP BY pack_code").fetchall())
+    enc_counts = dict(con.execute("SELECT pack_code,count(*) FROM cards WHERE linked_to_code IS NULL "
+                                  "AND encounter_code IS NOT NULL GROUP BY pack_code").fetchall())
     for r in rows:
         cc = abp.get(r["code"], {}).get("cycle_code")
         r["cycle"] = cc or "otros"
         r["cycle_name"] = (cyc.get(cc, {}).get("name") or cyc.get(cc, {}).get("real_name")) if cc else "Otros"
         r["cards"] = counts.get(r["code"], 0)
+        # Reediciones (p. ej. ptcp = cartas de jugador, ptcc = de encuentro de El camino a
+        # Carcosa): ArkhamDB deja las cartas con el código del producto original.
+        rp = json.loads(r.pop("reprint_packs") or "[]")
+        rt = r.pop("reprint_type")
+        if rt in ("player", "campaign") and rp:
+            r["reprint"] = {"type": rt, "packs": rp}
+            e = sum(enc_counts.get(x, 0) for x in rp)
+            r["cards"] = e if rt == "campaign" else sum(counts.get(x, 0) for x in rp) - e
         ic = r["code"] if r["code"] in icons else CYCLE_ICON.get(r["cycle"])
         if ic in icons:
             r["icon"] = icons[ic]
