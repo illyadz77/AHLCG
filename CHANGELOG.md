@@ -7,7 +7,8 @@ y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 ## 0.5.2 — 10-dic-2026
 
 **Mazos**
-- La pestaña Mazos se divide en tres secciones independientes: Mis mazos, Mazos de campaña y Crear mazo de investigador.
+- La pestaña Mazos se divide en tres secciones plegables e independientes: Mis mazos, Mazos de campaña y Crear investigador.
+- Las filas de mazo muestran la clase con su icono, el estado (válido, incompleto o no válido) en color y las habilidades, salud y cordura del investigador (cambios hechos desde el propio artefacto).
 
 ## 0.5.1 — 10-dic-2026
 
