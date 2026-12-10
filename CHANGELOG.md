@@ -4,6 +4,24 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.5.1 — 10-dic-2026
+
+**Mazos**
+- Las tarjetas de «Mis mazos», los mazos de campaña y la lista de campañas son ahora filas alargadas como las de los investigadores.
+- Se quita la gráfica «Costes de las cartas», que repetía la curva de costes.
+- Gráficas: iconos de habilidad a todo el ancho y, debajo, tipos de apoyo, curva de costes y cartas por clase en una fila.
+**Aspecto**
+- Fondo de papel amarillo sucio con manchas y cercos de café, en lugar del gris.
+- El marco de rayas gris pasa a ser una carpeta de archivador de cartulina con canto y sombra.
+- Pestañas Biblioteca, Mazos y Campañas con etiqueta sin fondo, texto más grande y en negrita.
+
+**Campañas**
+- Botón «Guía de campaña» en la pantalla de la campaña: abre el PDF de la guía en una ventana modal, en la página del escenario en curso, con zoom, salto de página y edición original o revisada cuando hay dos. Los PDF van en `web/guias/` (fuera de Git; se publican con el constructor).
+
+**Mazos**
+- La ficha emergente de una carta se abre justo encima de su nombre (o debajo si no cabe), sin tapar la fila.
+- Editor: columna izquierda con la ficha del mazo y, debajo, el resumen del mazo entero (sin barra de desplazamiento), las cartas extra para mejorar, la debilidad básica, la experiencia y el historial.
+
 ## 0.5.0 — 10-dic-2026
 
 **Mazos**

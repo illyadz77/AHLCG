@@ -23,8 +23,18 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root{color-scheme:light;--bg:#efe0b4;--panel:#fbf3d9;--ink:#2a2216;--mute:#6b5d44;--rule:#cdb684;--acc:#2015a0;--bad:#b3261e;--ok:#2e6b34;
- --manila:#ead4a0;--manila2:#e2c78a;--frame:#a9b4b3;--tw:"Special Elite","Courier Prime",ui-monospace,monospace}
-body{background:#d7d9d8 repeating-linear-gradient(45deg,rgb(255 255 255/.18) 0 2px,transparent 2px 6px)!important}
+ --manila:#f1e2b4;--manila2:#e8d29c;--frame:#a9b4b3;--tw:"Special Elite","Courier Prime",ui-monospace,monospace}
+/* fondo: papel amarillo sucio con manchas y cercos de café (pedido de Amaro) */
+html{background:#bf9d58;min-height:100%}
+body{min-height:100vh;background:
+  radial-gradient(circle at 88% 15%,rgb(110 66 18/.05) 0 61px,rgb(110 66 18/.34) 62px,rgb(110 66 18/.14) 64px,transparent 67px),
+  radial-gradient(circle at 87.4% 16.2%,transparent 58px,rgb(110 66 18/.16) 59px,transparent 62px),
+  radial-gradient(circle at 5% 70%,rgb(110 66 18/.05) 0 47px,rgb(110 66 18/.28) 48px,rgb(110 66 18/.1) 50px,transparent 53px),
+  radial-gradient(ellipse 300px 200px at 92% 18%,rgb(140 90 30/.12),transparent 70%),
+  radial-gradient(ellipse 360px 260px at 3% 70%,rgb(140 90 30/.14),transparent 70%),
+  radial-gradient(ellipse 55% 45% at 55% 105%,rgb(110 70 20/.22),transparent 70%),
+  radial-gradient(ellipse 60% 50% at 25% 10%,rgb(255 242 200/.45),transparent 70%),
+  linear-gradient(165deg,#dcc285 0%,#cfb06d 45%,#bf9d58 100%) fixed!important}
 header{background:transparent!important;color:var(--ink)!important}header .wrap p{color:var(--mute)!important}
 header h1{font-family:var(--tw);font-weight:400;letter-spacing:.02em;text-transform:uppercase}
 header .back{color:var(--ink)!important;border-color:var(--rule)!important;background:var(--panel)}
@@ -33,13 +43,13 @@ header .back{color:var(--ink)!important;border-color:var(--rule)!important;backg
   radial-gradient(ellipse at 92% 10%,rgb(150 105 40/.14),transparent 35%),
   radial-gradient(ellipse at 60% 55%,rgb(255 250 230/.35),transparent 60%),
   linear-gradient(180deg,var(--manila),var(--manila2));
- border:12px solid var(--frame);border-image:repeating-linear-gradient(135deg,#a3aead 0 3px,#b6bfbe 3px 9px,#9fa9a8 9px 11px) 12;
- border-radius:4px;box-shadow:0 10px 30px rgb(40 30 10/.3);padding:20px max(10px,1.4vw) 28px;margin-top:-2px}
+ border:1px solid #a8894c;border-radius:2px 10px 6px 6px;
+ box-shadow:0 1px 0 rgb(255 250 230/.5) inset,0 -3px 0 #c8ad6e inset,6px 8px 0 -2px #cdb072,7px 9px 0 -1px #a8894c,0 14px 30px rgb(60 40 10/.32);padding:20px max(10px,1.4vw) 28px;margin-top:-2px}
 .fbody h2,.fbody .sub{font-family:var(--tw);font-weight:400;text-transform:uppercase;letter-spacing:.04em}
 .rd{color:#b3261e}
 .ftabs{border-bottom:0!important;gap:6px!important;margin-top:4px!important;padding-left:8px;overflow:visible!important;flex-wrap:wrap}
-.ft{position:relative;background:linear-gradient(180deg,#dcc387,#cfb373)!important;border:1px solid #b39a5f!important;border-bottom:0!important;border-radius:12px 22px 0 0!important;color:#4a3d27!important;padding:8px 18px 8px 12px!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
-.ft span{font-family:var(--tw);font-weight:400;font-size:16px;background:#f6f1e3;border:1px solid #b9ab86;border-radius:3px;padding:1px 10px;box-shadow:inset 0 -2px 0 rgb(0 0 0/.06)}
+.ft{position:relative;background:linear-gradient(180deg,#e6d099,#dcc387)!important;border:1px solid #a8894c!important;border-bottom:0!important;border-radius:12px 22px 0 0!important;color:#4a3d27!important;padding:8px 18px 8px 12px!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
+.ft span{font-family:var(--tw);font-weight:700;font-size:19px;background:transparent;border:0;padding:1px 6px;letter-spacing:.02em;-webkit-text-stroke:.3px currentColor}
 .ft[aria-pressed=true]{background:var(--manila)!important;color:var(--ink)!important;z-index:1;padding-bottom:12px!important;margin-bottom:-2px}
 .ft:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fbody .panel,.fbody .dk,.fbody .kp button,.fbody .seg,.fbody .inv{background:rgb(251 244 220/.72)!important;border-color:var(--rule)!important}
@@ -144,15 +154,17 @@ main{padding-block:24px 64px}
 .fbody .inv .stats .sr{color:var(--ink)}.fbody .inv .stats .dia,.fbody .inv .stats .si{filter:none}.fbody .inv .stats .dia .ai{color:#fff}
 .fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
-.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.decks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .tchips{display:flex;flex-wrap:wrap;gap:6px}.tchips.sm{margin-top:6px}.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--acc)) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--c,var(--acc)) 45%,transparent);color:var(--ink)}.tagb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}.tagb[aria-pressed=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}.tgrp{margin:6px 0}.tgrp small{display:block;color:var(--mute);margin-bottom:4px}.tagbox{margin:12px 0;padding:10px 12px;border:1px dashed var(--rule);border-radius:10px}.tagbox .row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#ntags{max-height:40vh;overflow:auto}
 .draw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.draw .status{flex-basis:100%;margin:4px 0 0}.dres{flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.dtk{display:flex;flex-direction:column;align-items:center;gap:4px;animation:pop .35s ease-out}.dtk .tkn{transform:scale(1.9);margin:14px}.dtk small{font-size:12px;color:var(--mute)}.dhist{flex-basis:100%;margin:2px 0 0}.dhist .tkn{transform:scale(.8)}@keyframes pop{from{transform:scale(.4) rotate(-20deg);opacity:0}}@media (prefers-reduced-motion:reduce){.dtk{animation:none}}
 .btn.sm{font-size:13px;padding:5px 10px;min-height:0}.ip .btn.sm{margin-top:8px}.fh #backCamp{display:block;margin-top:8px}
 .ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
 .decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
 .fh .cclon{display:block;font-size:.8em;margin-top:4px}.fh .cclon .lnk{color:inherit;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
-.dk{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
-.dk::before{content:"";align-self:stretch;background:var(--c);margin:-12px 0}
+.dk{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;background:var(--panel);border:1px solid var(--rule);border-left:8px solid var(--c,var(--acc))!important;border-radius:10px;padding:8px 14px 8px 8px;text-align:left;overflow:hidden;cursor:pointer}
+.dk>.por{order:-1;width:56px;height:56px;border-color:var(--c)}.dk>.bkm{position:static;width:30px;height:42px}
+.dk.cdk{grid-template-columns:minmax(0,1fr) auto;padding-left:14px}.dk .tchips.sm{display:inline-flex;margin:0 0 0 8px;vertical-align:middle}
+.dk b{color:color-mix(in srgb,var(--c,var(--ink)) 78%,#000)}
 .dk b{font:700 18px/1.2 "Julius Sans One",sans-serif;display:block}
 .dk small{color:var(--mute)}
 .empty{color:var(--mute);border:1px dashed var(--rule);border-radius:10px;padding:18px}
@@ -237,8 +249,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
 .sb{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center}.sb span{font-size:.7em;color:var(--acc)}.sb:hover{color:var(--acc)}
-#pv{position:fixed;z-index:50;top:50%;transform:translateY(-50%);width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
-#pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}
+.gdlg{width:min(1100px,96vw);height:94vh;max-height:94vh;overflow:hidden;padding:0}.gdlg[open]{display:flex;flex-direction:column}
+.gbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule);background:var(--panel)}.gbar>b{font:20px var(--tw);margin-right:auto}
+.gzoom{display:inline-flex;align-items:center;gap:6px}.gzoom span{min-width:3.5em;text-align:center}.gpg input{width:5em}
+.gbody{flex:1;overflow:auto;background:#5b5348;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.gp{background:#fff;box-shadow:0 2px 10px rgb(0 0 0/.4);position:relative;flex:none}.gp canvas{display:block;width:100%;height:100%}.gp .gpn{position:absolute;right:6px;bottom:4px;font-size:12px;color:#777}
+.gbody .status{color:#f3eedf}
+#pv{position:fixed;z-index:50;width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
+#pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}#pv img{max-height:calc(var(--pvh,100vh) - 44px);width:auto;max-width:100%;object-fit:contain}
 .dim{opacity:.45}
 .cls{color:var(--c);white-space:nowrap}
 .ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
@@ -259,7 +277,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .pile span{position:absolute;inset:auto 8px 8px;background:rgb(0 0 0/.7);color:#fff;border-radius:6px;font-weight:700;padding:2px;text-align:center}
 .pile:disabled{opacity:.4;cursor:default}
 .handrow{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.handrow .hand{flex:1;margin:0}
-.dk>.bkm{position:absolute;right:6px;bottom:6px;width:24px;height:34px;border:1px solid #fff8}.bkms{display:flex;gap:6px;padding-right:4px}.bkm{width:34px;height:48px;border-radius:4px;background-size:cover;background-position:center;box-shadow:0 1px 3px #0005}
+.bkms{display:flex;gap:6px;padding-right:4px}.bkm{width:34px;height:48px;border-radius:4px;background-size:cover;background-position:center;box-shadow:0 1px 3px #0005}
 .sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .sides figure{margin:0}.mc.wide img{max-width:none!important}.sides figcaption{font-size:14px;color:var(--mute);margin-top:4px;text-align:center}
 .mc .txt p{margin:.4em 0}
@@ -290,8 +308,8 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .brow .ti svg{width:1.1em;height:1.1em;vertical-align:-.18em}.brow .nd{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--neutral);vertical-align:-.1em}.brow .fi{width:1.1em;height:1.1em}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.ch5{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"ic ap" "ic cu" "cl co"}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:300px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}.g-co{grid-area:co}
-@media(max-width:800px){.ch5{grid-template-columns:1fr;grid-template-areas:"ic" "ap" "cu" "cl" "co"}}
+.ch5{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"ic ic ic" "ap cu cl";align-items:stretch}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:220px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}
+@media(max-width:800px){.ch5{grid-template-columns:1fr;grid-template-areas:"ic" "ap" "cu" "cl"}}
 .chsvg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}.chsvg .gl{stroke:var(--rule);stroke-width:1}.chsvg .ax{font:11px "Open Sans",sans-serif;fill:var(--mute)}.chsvg .vl{font:600 12px "Open Sans",sans-serif;fill:var(--ink)}
 .cax{margin-top:18px;padding-left:26px}.cplot{position:relative;height:300px;border-bottom:1px solid var(--mute)}
 .cplot .tk{position:absolute;left:0;right:0;border-top:1px solid var(--rule);height:0}.cplot .tk em{position:absolute;left:-26px;top:-8px;width:20px;text-align:right;font:11px "Open Sans",sans-serif;font-style:normal;color:var(--mute)}
@@ -314,7 +332,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .hand img{width:100%;display:block;border-radius:8px}
 .hand .wk{outline:3px solid #c49a2c;outline-offset:-3px}
 .foot{color:var(--mute);font-size:14px;margin-top:28px}
-@media(min-width:901px){.dl{max-height:480px;overflow-y:auto}}
+.lcol{display:grid;gap:16px;min-width:0}.edlow{display:grid;gap:16px}.edlow .panel{margin:0}.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}.lh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}.lh small{font-size:13px;color:var(--mute)}@media(max-width:900px){.lrow,.lrow3{grid-template-columns:1fr}}
 @media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fb{grid-template-columns:minmax(0,1fr) 96px}.pt{width:96px}.hs svg{width:40px;height:40px}.sk span{font-size:20px}.inv{grid-template-columns:22px 56px minmax(0,1fr)}.por{width:56px;height:56px}.inv .stats{display:none}.mc{grid-template-columns:minmax(0,1fr)}.mc img{max-width:280px;margin:auto;display:block}.hide-s{display:none}td,th{padding:6px 4px}}
 /* campañas */
@@ -384,7 +402,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 <body>
 <header><div class="wrap">
   <button class="back" id="home" hidden>← Mazos</button>
-  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.0</span></p></div>
+  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.1</span></p></div>
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
@@ -406,7 +424,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   </section>
   <section id="vEd" hidden>
     <div class="ed">
-      <aside class="side" id="side"></aside>
+      <div class="lcol"><aside class="side" id="side"></aside><div id="edLow" class="edlow"></div></div>
       <div>
         <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button><button data-t="why" aria-pressed="false">Notas sobre el mazo</button></div>
         <div id="pCards">
@@ -442,6 +460,10 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   <fieldset id="ntagsF" class="nmodes"><legend class="lbl">Etiquetas de arquetipo <small>(opcional; pasa el ratón por encima para ver qué es cada una)</small></legend><div id="ntags"></div></fieldset>
   <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
+<dialog id="gdlg" class="gdlg" aria-label="Guía de campaña"><div class="gbar"><b id="gTitle">Guía de campaña</b><select id="gEd" class="btn" aria-label="Edición"></select>
+ <span class="gzoom"><button class="btn" data-gz="-1" aria-label="Reducir">−</button><span id="gZ">100%</span><button class="btn" data-gz="1" aria-label="Ampliar">+</button></span>
+ <label class="gpg">Página <input id="gPg" type="number" class="btn" min="1" value="1"> de <span id="gN">–</span></label><button class="btn pri" id="gx">Cerrar</button></div>
+ <div id="gBody" class="gbody"></div></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
 <script>
 {
@@ -711,7 +733,7 @@ function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   setTimeout(()=>setHT(HT));
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?`<br>Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}<br>Creado el ${fmtDT(createdOf(d))}</small>${d.tags?.length?`<span class="tchips sm">${tagChips(d.tags)}</span>`:""}</span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
+  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?` · Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""} · Creado el ${fmtDT(createdOf(d))}</small>${d.tags?.length?`<span class="tchips sm">${tagChips(d.tags)}</span>`:""}</span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
   const orig=list.filter(d=>!d.campaign),clones=list.filter(d=>d.campaign);
   $("#decks").innerHTML=list.length?(orig.map(dkb).join("")||`<p class="empty">No tienes mazos originales.</p>`)+(clones.length?`<h3 class="sub dsub">Mazos de campaña <small>clones que evolucionan en cada campaña; el original no se toca</small></h3>${clones.map(dkb).join("")}`:"")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
@@ -833,13 +855,17 @@ function renderSide(){
      <button class="btn" id="newver" ${changed(d)?"":"disabled"} title="${changed(d)?`Guarda los cambios como versión nueva y deja la versión ${d.version||1} como estaba`:`Sin cambios desde que se creó la versión ${d.version||1}`}">Generar nueva versión</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
-   <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
-   ${xpBlock(d)}
-   <section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
+   </div>`;
+  // franja inferior (pedido de Amaro): resumen desplegado + extras a su derecha; debajo PX, historial y debilidad básica
+  const X=xpParts(d);
+  $("#edLow").innerHTML=`<div class="panel lsum"><h3 class="lh">Resumen del mazo <small>${r.n} de ${r.size}</small></h3><div class="dl" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div></div>
+   <div class="panel">${X.ex}</div>
+   <div class="panel"><section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${basicFor(inv).map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
-   </div></section>
-   <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
+   </div></section></div>
+   <div class="panel"><h3 class="lh">Experiencia</h3>${X.nums}</div>
+   <div class="panel">${X.log||`<section class="grp"><h3>${GI.Otras}Historial</h3><p class="status" style="padding:0 10px">Sin movimientos todavía.</p></section>`}</div>`;
 }
 function seg(el,items,isOn,onClick,colored){
   el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${isOn(k)}"${colored?` style="--c:var(--${k})"`:""}>${l}</button>`).join("");
@@ -881,14 +907,14 @@ function buyCost(d,c){
   const lower=Object.keys(d.cards).map(k=>C[k]).filter(o=>o&&o.name===c.name&&lvl(o)<lvl(c)).sort((a,b)=>lvl(b)-lvl(a))[0];
   return lower?{xp:Math.max(1,lvl(c)-lvl(lower)),from:lower}:{xp:Math.max(1,lvl(c)),from:null};
 }
-function xpBlock(d){
+function xpParts(d){
   const side=Object.entries(d.side||{}).map(([k,q])=>[C[k],q]).filter(x=>x[0]).sort((a,b)=>lvl(a[0])-lvl(b[0])||nm(a[0]).localeCompare(nm(b[0]),"es"));
   const planned=side.reduce((s,[c,q])=>s+buyCost(d,c).xp*q,0);
   const ex=side.map(([c,q])=>{const b=buyCost(d,c);return `<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"?"ink":c.faction_code})">${esc(nm(c))}</button> <small>(${lvl(c)})</small><br><small>${b.from?`mejora de ${esc(nm(b.from))} (${lvl(b.from)})`:"carta nueva"}</small></span><button class="buy" data-buy="${c.code}" ${avail(d)<b.xp?"disabled":""}>Comprar · ${b.xp} PX</button></div>`}).join("");
   const log=(d.log||[]).slice().reverse().map(l=>`<li><span>${esc(l.txt)}${l.xp?` <b>${l.xp>0?"+":""}${l.xp} PX</b>`:""}</span><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</time></li>`).join("");
-  return `<div class="xpb"><div><small>PX ganados</small><b>${d.xpEarned||0}</b><span class="pm"><button data-xp="-1" aria-label="Restar 1 PX">−</button><button data-xp="1" aria-label="Sumar 1 PX">+</button></span></div><div><small>PX gastados</small><b>${d.xpSpent||0}</b></div><div><small>Disponibles</small><b>${avail(d)}</b></div></div>
-   <section class="grp"><h3>${GI.Habilidades}Cartas extra para mejorar<em title="PX necesarios">${planned} PX</em></h3>${ex||`<p class="status" style="padding:0 10px">Elige "Añadir a extras" en la lista de cartas para planificar las mejoras de la campaña.</p>`}</section>
-   ${log?`<section class="grp"><h3>${GI.Otras}Historial${(d.log||[]).some(l=>l.undo)?`<button class="buy" id="undo" style="margin-left:auto">Deshacer última</button>`:""}</h3><ul class="log">${log}</ul></section>`:""}`;
+  return {nums:`<div class="xpb"><div><small>PX ganados</small><b>${d.xpEarned||0}</b><span class="pm"><button data-xp="-1" aria-label="Restar 1 PX">−</button><button data-xp="1" aria-label="Sumar 1 PX">+</button></span></div><div><small>PX gastados</small><b>${d.xpSpent||0}</b></div><div><small>Disponibles</small><b>${avail(d)}</b></div></div>`,
+   ex:`<section class="grp"><h3>${GI.Habilidades}Cartas extra para mejorar<em title="PX necesarios">${planned} PX</em></h3>${ex||`<p class="status" style="padding:0 10px">Elige "Añadir a extras" en la lista de cartas para planificar las mejoras de la campaña.</p>`}</section>`,
+   log:log?`<section class="grp"><h3>${GI.Otras}Historial${(d.log||[]).some(l=>l.undo)?`<button class="buy" id="undo" style="margin-left:auto">Deshacer última</button>`:""}</h3><ul class="log">${log}</ul></section>`:""};
 }
 function buy(code){
   const d=cur,c=C[code],b=buyCost(d,c);if(avail(d)<b.xp)return;
@@ -1000,9 +1026,7 @@ function renderCharts(){
   // 1. clases
   const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
   const cl=["guardian","seeker","rogue","mystic","survivor","neutral"].filter(k=>fc[k]).map(k=>[`${glyph(k)} ${CLS[k]}`,fc[k],`var(--${k})`]);
-  // 2 y 5. costes (apoyos y eventos; 6 = 6 o más)
-  const cost=[0,0,0,0,0,0,0];for(const [c,q] of m)if(c.cost!=null&&c.cost>=0&&c.type_code!=="skill")cost[Math.min(c.cost,6)]+=q;
-  const clab=["0","1","2","3","4","5","6+"];
+  // 2. curva de costes (apoyos y eventos)
   const cc=[];for(const [c,q] of m)if(c.cost!=null&&c.cost>=0&&c.type_code!=="skill")cc[c.cost]=(cc[c.cost]||0)+q;for(let i=0;i<cc.length;i++)cc[i]=cc[i]||0;if(!cc.length)cc.push(0);
   const paid=m.filter(([c])=>c.cost!=null&&c.cost>=0&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
   // 3. iconos de habilidad
@@ -1015,8 +1039,7 @@ function renderCharts(){
    <div class="panel g-ic"><h3>Iconos de habilidad</h3><p class="status" style="margin:0">Iconos que aportan las cartas del mazo</p>${colAxis(sk)}</div>
    <div class="panel g-ap"><h3>Tipos de apoyo</h3><p class="status" style="margin:0">Apoyos por ranura</p>${slots.length?colChart(slots):`<p class="empty">El mazo no lleva apoyos.</p>`}</div>
    <div class="panel g-cu"><h3>Curva de costes</h3><p class="status" style="margin:0">Apoyos y eventos · coste X no se cuenta · coste medio ${avg}</p>${svgLine(cc,cc.map((_,i)=>String(i)),{vlabels:false,igrid:true,ink:"#4f7fae"})}</div>
-   <div class="panel g-cl"><h3>Cartas por clase</h3>${bars(cl,tot)}</div>
-   <div class="panel g-co"><h3>Costes de las cartas</h3><p class="status" style="margin:0">Número de apoyos y eventos por coste</p>${svgLine(cost,clab)}</div></div>
+   <div class="panel g-cl"><h3>Cartas por clase</h3>${bars(cl,tot)}</div></div>
    <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
 }
 // ---------- mazo óptimo pedido a Claude (capacidad sample)
@@ -1195,15 +1218,49 @@ const hoverOk=matchMedia("(hover:hover) and (pointer:fine)");
 let pvT=null,pvK=null;
 function pvCode(t){const b=t.closest?.(".cn,.lk");if(!b)return null;return b.classList.contains("cn")?b.closest("tr")?.dataset.c:b.dataset.c}
 function pvHide(){clearTimeout(pvT);pvK=null;pv.style.display="none"}
-function pvPlace(x){const w=pv.offsetWidth,h=pv.offsetHeight;
-  pv.style.left=(x<innerWidth/2?Math.min(innerWidth-w-16,Math.max(x+24,innerWidth-w-16)):16)+"px";
-}
+// la ficha emergente se coloca justo encima del nombre de la carta (pedido de Amaro); si no cabe, debajo
+function pvPlace(el){const r=el.getBoundingClientRect(),w=pv.offsetWidth,g=8,up=r.top-g-8,dn=innerHeight-r.bottom-g-8;
+  pv.style.left=Math.max(16,Math.min(innerWidth-w-16,r.left))+"px";
+  const top=up>=300||up>=dn,mh=Math.max(160,top?up:dn);pv.style.maxHeight=mh+"px";pv.style.setProperty("--pvh",mh+"px");const h=pv.offsetHeight;
+  pv.style.top=(top?r.top-g-h:r.bottom+g)+"px"}
 document.addEventListener("mouseover",e=>{if(!hoverOk.matches||$("#dlg").open)return;const k=pvCode(e.target);
   if(!k||!C[k]){pvHide();return}if(k===pvK)return;
-  clearTimeout(pvT);pvK=k;const x=e.clientX;
-  pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(x)},220)});
+  clearTimeout(pvT);pvK=k;const el=e.target.closest(".cn,.lk");
+  pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(el);const im=pv.querySelectorAll("img");im.forEach(i=>i.complete||i.addEventListener("load",()=>pvK===k&&pvPlace(el),{once:true}))},220)});
 document.addEventListener("click",pvHide,true);
 document.addEventListener("scroll",pvHide,true);
+// ---------- guía de campaña en PDF (ventana modal, pdf.js desde cdnjs; los PDF van en guias/)
+const GPDF={core_ch2:[["guias/hermanos-de-las-cenizas.pdf","Guía de campaña"]],cob:[["guias/vastagos-de-la-sangre.pdf","Guía de campaña"]],
+ notz:[["guias/noche-revisada.pdf","Edición revisada"],["guias/noche-original.pdf","Edición original"]],
+ ptc:[["guias/carcosa-revisada.pdf","Edición revisada"],["guias/carcosa-original.pdf","Edición original"]]};
+let PDFJS=null;const G={doc:null,url:"",zoom:1,io:null,tok:0};
+const loadScript=u=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=u;t.onload=ok;t.onerror=()=>ko(new Error("No se pudo cargar "+u));document.head.appendChild(t)});
+async function pdfLib(){if(PDFJS)return PDFJS;const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  await loadScript(B+"pdf.min.js");await loadScript(B+"pdf.worker.min.js");PDFJS=window.pdfjsLib;PDFJS.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";return PDFJS}
+function openGuide(camp,page){const L=GPDF[camp];if(!L)return;const d=$("#gdlg");
+  $("#gTitle").textContent=GUIDE[camp]?.name?`Guía · ${GUIDE[camp].name}`:"Guía de campaña";
+  $("#gEd").innerHTML=L.map(([u,n])=>`<option value="${esc(u)}">${esc(n)}</option>`).join("");$("#gEd").hidden=L.length<2;
+  let pref=L[0][0];try{const v=localStorage.getItem("ahlcg-guia-"+camp);if(v&&L.some(x=>x[0]===v))pref=v}catch(e){}
+  $("#gEd").value=pref;$("#gEd").dataset.camp=camp;d.showModal();loadGuide(pref,page||1)}
+async function loadGuide(url,page){const body=$("#gBody"),tok=++G.tok;body.innerHTML=`<p class="status">Cargando la guía…</p>`;
+  try{const lib=await pdfLib();if(G.url!==url||!G.doc){G.doc?.destroy?.();G.doc=null;
+      const task=lib.getDocument({url,isEvalSupported:false});task.onProgress=p=>{if(tok===G.tok&&p.total)body.innerHTML=`<p class="status">Cargando la guía… ${Math.round(p.loaded/p.total*100)} %</p>`};
+      G.doc=await task.promise;G.url=url}
+    if(tok!==G.tok)return;buildPages(page)}
+  catch(e){if(tok===G.tok)body.innerHTML=`<p class="status">No se pudo abrir la guía (${esc(e.message||String(e))}).</p>`}}
+async function buildPages(page){const body=$("#gBody"),doc=G.doc,n=doc.numPages,p1=await doc.getPage(1),v1=p1.getViewport({scale:1});
+  const W=Math.max(200,(body.clientWidth-30)*G.zoom),sc=W/v1.width;G.sc=sc;$("#gN").textContent=n;$("#gZ").textContent=Math.round(G.zoom*100)+"%";
+  body.innerHTML=Array.from({length:n},(_,i)=>`<div class="gp" data-gp="${i+1}" style="width:${Math.round(W)}px;height:${Math.round(v1.height*sc)}px"><span class="gpn">${i+1}</span></div>`).join("");
+  G.io?.disconnect();G.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)renderPage(e.target)}),{root:body,rootMargin:"800px 0px"});
+  body.querySelectorAll(".gp").forEach(el=>G.io.observe(el));gotoPage(page)}
+async function renderPage(el){if(el.dataset.done==String(G.sc))return;el.dataset.done=G.sc;const pg=await G.doc.getPage(+el.dataset.gp),v=pg.getViewport({scale:G.sc}),dpr=Math.min(2,devicePixelRatio||1);
+  const cv=document.createElement("canvas");cv.width=Math.round(v.width*dpr);cv.height=Math.round(v.height*dpr);el.style.height=Math.round(v.height)+"px";
+  await pg.render({canvasContext:cv.getContext("2d"),viewport:pg.getViewport({scale:G.sc*dpr})}).promise;el.querySelector("canvas")?.remove();el.prepend(cv)}
+function gotoPage(p){const el=$(`#gBody [data-gp="${Math.max(1,Math.min(G.doc?.numPages||1,p))}"]`);if(el){$("#gBody").scrollTop=el.offsetTop-$("#gBody").offsetTop-8;$("#gPg").value=el.dataset.gp}}
+$("#gBody").addEventListener("scroll",()=>{const b=$("#gBody"),y=b.scrollTop+b.clientHeight/3;let k=1;b.querySelectorAll(".gp").forEach(el=>{if(el.offsetTop-b.offsetTop<=y)k=+el.dataset.gp});if(document.activeElement!==$("#gPg"))$("#gPg").value=k});
+$("#gPg").addEventListener("change",e=>gotoPage(+e.target.value||1));
+$("#gEd").addEventListener("change",e=>{try{localStorage.setItem("ahlcg-guia-"+e.target.dataset.camp,e.target.value)}catch(x){}loadGuide(e.target.value,+$("#gPg").value||1)});
+$("#gdlg").addEventListener("click",e=>{const z=e.target.closest("[data-gz]");if(z&&G.doc){const p=+$("#gPg").value||1;G.zoom=Math.max(.5,Math.min(3,G.zoom*(z.dataset.gz>0?1.2:1/1.2)));buildPages(p)}if(e.target.id==="gx")$("#gdlg").close()});
 // ---------- asistente y gestor de campañas
 // Datos de preparación transcritos de las guías de campaña (págs. indicadas).
 // cond: "easy","standard","hard","expert" (o varias separadas por espacio), "p12" (1-2 jugadores), "p34" (3-4 jugadores).
@@ -1654,7 +1711,7 @@ function renderCampsHome(){
   const el=$("#hCampa");if(ccur)return renderCamp();if(cWiz)return renderWiz();
   const list=Object.values(CAMPS).sort((a,b)=>b.updated-a.updated);
   el.innerHTML=`<div class="cwrap"><div class="row-h"><h2>Mis campañas</h2><button class="btn pri" data-cw="new">+ Nueva campaña</button></div>
-   ${list.length?`<div class="decks">${list.map(c=>{const g=GUIDE[c.camp],s=cSteps(g)[c.idx];return `<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.map(id=>esc(nm(C[decks[id]?.inv]||{name:"?"}))).join(", ")}<br>${c.done?"Campaña terminada":`Siguiente: ${esc(s?.name||"fin")}`} · ${c.log.length} sesiones</small></span><span class="bkms">${c.decks.map(id=>C[decks[id]?.inv]).filter(Boolean).map(i=>`<span class="bkm" style="background-image:url(${BACK(i.faction_code)})" title="${esc(nm(i))}"></span>`).join("")}</span></button>`}).join("")}</div>`
+   ${list.length?`<div class="decks">${list.map(c=>{const g=GUIDE[c.camp],s=cSteps(g)[c.idx];return `<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.map(id=>esc(nm(C[decks[id]?.inv]||{name:"?"}))).join(", ")} · ${c.done?"Campaña terminada":`Siguiente: ${esc(s?.name||"fin")}`} · ${c.log.length} sesiones</small></span><span class="bkms">${c.decks.map(id=>C[decks[id]?.inv]).filter(Boolean).map(i=>`<span class="bkm" style="background-image:url(${BACK(i.faction_code)})" title="${esc(nm(i))}"></span>`).join("")}</span></button>`}).join("")}</div>`
    :`<p class="empty">Todavía no tienes campañas. Pulsa «Nueva campaña» y el asistente te guiará paso a paso.</p>`}</div>`;
 }
 function renderWiz(){
@@ -1769,7 +1826,7 @@ function renderCamp(){
   else if(c.done||c.idx>=list.length)main=`<div class="panel"><h3>Campaña terminada</h3><p>Revisa el registro de campaña con las sesiones jugadas.</p></div>`;
   else main=c.showRes?resultForm(c):setupHTML(c);
   const log=c.log.slice().reverse().map(l=>`<li><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</time> <span>${esc(l.txt)}</span>${l.res?`<small><i>${esc(l.res)}</i></small>`:""}${l.detail?`<small>${esc(l.detail)}</small>`:""}</li>`).join("");
-  el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button><div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
+  el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button>${GPDF[c.camp]?`<button class="btn pri" data-cguide="1" title="Abre la guía de campaña en PDF">📖 Guía de campaña</button>`:""}<div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
    ${tl}<div class="cgrid"><div>${main}</div><aside><div class="panel"><h3>Investigadores</h3>${invPanel(c)}</div>
    <div class="panel"><h3>Bolsa de caos</h3>${drawHTML(c)}<p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
    ${g.tallies?`<div class="panel"><h3>Marcas</h3><div class="bagedit sm tal">${g.tallies.map(x=>`<span title="${esc(x.help||"")}">${esc(x.name)} <button class="btn" data-ctal="${x.k}" data-d="-1">−</button><b>${(c.tally||{})[x.k]||0}</b><button class="btn" data-ctal="${x.k}" data-d="1">+</button></span>`).join("")}</div></div>`:""}
@@ -1800,6 +1857,7 @@ function campClick(t){
   const cv=t.closest("[data-cvar]");if(cv){const i=+cv.dataset.cvar;if(i<0)delete c.variant[s.code];else{c.variant[s.code]=i;c.log.push({t:Date.now(),txt:`${s.name}: ${s.variants[i].name}`})}saveCamp(c);renderCamp();return true}
   if(t.closest("[data-cpre]")){const pp=(s.pre||[]).filter(p=>condOk(p.cond,c));for(const p of pp)for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${pp.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
   const dw=t.closest("[data-cdraw]");if(dw){drawTok(c,dw.dataset.cdraw==="new");renderCamp();return true}
+  if(t.closest("[data-cguide]")){const st=cSteps(g)[c.idx];openGuide(c.camp,c.idx<0?(g.prologue?.page||1):st?.page||1);return true}
   const ct=t.closest("[data-ctal]");if(ct){const k=ct.dataset.ctal;(c.tally??={})[k]=Math.max(0,(c.tally[k]||0)+ +ct.dataset.d);saveCamp(c);renderCamp();return true}
   const co=t.closest("[data-copt]");if(co&&s?.opts){const o=s.opts[+co.dataset.copt],bd=[];
     c.notes.push(...(o.notes||[]));
