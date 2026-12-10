@@ -71,6 +71,23 @@ button{cursor:pointer}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 16px}.kp button{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px;text-align:center;cursor:pointer}.kp b{display:block;font-size:28px}.kp span{color:var(--mute);font-size:14px}
 .start .decks{text-align:left}
 .lfil{display:grid;gap:8px;margin-bottom:8px}.lfil input{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);min-height:42px}
+.ctabs{display:flex;gap:4px;margin:-6px 0 16px;border-bottom:2px solid #b39a5f}
+.ctabs button{font:18px var(--tw);background:#d8bf85;border:1px solid #b39a5f;border-bottom:0;border-radius:8px 14px 0 0;padding:6px 18px;color:#4a3d27;cursor:pointer;min-height:42px}
+.ctabs button[aria-pressed=true]{background:#f6f1e3;color:var(--ink);margin-bottom:-2px;padding-bottom:8px}
+.lcols{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:20px;align-items:start}
+.lside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;background:rgb(251 244 220/.6);border:1px solid var(--rule);border-radius:6px;padding:10px}
+.lside .ei{width:18px;height:18px;flex:none}.lside .nop{display:inline-grid;place-items:center;font-size:11px;color:var(--mute)}
+.lall,.lpk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:5px;padding:7px 8px;font:inherit;color:inherit;cursor:pointer;min-height:40px}
+.lall{font-weight:700;background:rgb(0 0 0/.05)}.lall svg{width:20px;height:20px}
+.lall small,.lpk small{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.lall[aria-pressed=true],.lpk[aria-pressed=true]{background:#f6f1e3;box-shadow:inset 3px 0 0 #b3261e}
+.lpk{padding-left:22px;font-size:15px}.lpk.off{color:var(--mute)}
+.lsets{font:16px var(--tw);text-transform:uppercase;margin:12px 6px 4px}
+.lside details{border-top:1px solid var(--rule)}.lside summary{display:flex;align-items:center;gap:8px;padding:8px 6px;cursor:pointer;list-style:none}
+.lside summary::-webkit-details-marker{display:none}.lside summary::after{content:"▸";margin-left:auto;color:var(--mute)}.lside details[open]>summary::after{content:"▾"}
+#lT{display:flex;align-items:center;gap:8px;margin:6px 0 0}#lT .ei{width:24px;height:24px}
+@media(max-width:800px){.lcols{grid-template-columns:1fr}.lside{position:static;max-height:none}}
+.lgrid>.empty,.lgrid>.status{grid-column:1/-1}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.lgrid figure{margin:0}.lgrid img{width:100%;border-radius:8px;cursor:pointer;display:block}.lgrid figcaption{font-size:13px;text-align:center;margin-top:4px}
 header{background:#415d43;color:#fff}
 header p{color:rgb(255 255 255/.8)!important}
@@ -526,31 +543,55 @@ function renderStart(){
    ${cs.length?`<h3 class="sub">Campañas en curso</h3><div class="decks">${cs.slice(0,3).map(c=>`<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(GUIDE[c.camp]?.name||"")}</small></span></button>`).join("")}</div>`:""}
   </div>`;
 }
-// ---------- biblioteca de cartas de jugador
-const LIB={cls:"",type:"",lvl:"",q:""};
+// ---------- biblioteca: solapas de capítulo, menú de sets (ciclo > producto) y cartas
+const LIB={ch:2,pack:"",cls:"",type:"",lvl:"",q:"",open:new Set()};
+const pico=p=>p&&p.icon?`<svg class="ei" viewBox="${p.icon.vb}" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="${p.icon.d}"/></svg>`:`<span class="ei nop" aria-hidden="true">◆</span>`;
+function libCycles(ch){
+  const m=new Map();
+  for(const p of (DATA.allpacks||[]).filter(p=>p.chapter===ch).sort((a,b)=>a.id-b.id)){
+    if(!m.has(p.cycle))m.set(p.cycle,{code:p.cycle,name:p.cycle_name||p.cycle,pos:p.cycle_position,packs:[]});const c=m.get(p.cycle);c.pos=Math.min(c.pos,p.cycle_position);c.packs.push(p)}
+  // ciclos en el orden de ArkhamDB (cycle_position); dentro de cada ciclo, sets por id
+  return [...m.values()].sort((a,b)=>a.pos-b.pos);
+}
 function renderLib(){
   const el=$("#hLib");
   if(!el.querySelector(".lfil")){
-    el.innerHTML=`<h2>Biblioteca</h2><div class="lfil">
+    el.innerHTML=`<div class="ctabs" role="group" aria-label="Capítulo">${[1,2].map(n=>`<button data-lch="${n}">Capítulo ${n}</button>`).join("")}</div>
+    <div class="lcols"><aside class="lside" aria-label="Sets"></aside><div class="lmain"><div class="lfil">
      <div class="seg" id="lCls">${[["","Todas"],...["guardian","seeker","rogue","mystic","survivor","neutral"].map(k=>[k,glyph(k)+" "+CLS[k]])].map(([k,l])=>`<button data-lc="${k}" aria-pressed="${LIB.cls===k}">${l}</button>`).join("")}</div>
-     <div class="seg" id="lTy">${[["","Todos"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"],["investigator","Investigadores"],["weak","Debilidades"]].map(([k,l])=>`<button data-lt="${k}" aria-pressed="${LIB.type===k}">${l}</button>`).join("")}</div>
+     <div class="seg" id="lTy">${[["","Todos"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"],["investigator","Investigadores"],["weak","Debilidades"],["enc","Encuentro"]].map(([k,l])=>`<button data-lt="${k}" aria-pressed="${LIB.type===k}">${l}</button>`).join("")}</div>
      <div class="seg" id="lLv">${[["","Todos los niveles"],["0","Nivel 0"],["up","Nivel 1–5"]].map(([k,l])=>`<button data-ll="${k}" aria-pressed="${LIB.lvl===k}">${l}</button>`).join("")}</div>
      <input type="search" id="lQ" placeholder="Buscar por nombre, rasgo o texto" aria-label="Buscar en la biblioteca">
-    </div><p class="status" id="lN"></p><div class="lgrid" id="lG"></div>`;
+    </div><h2 id="lT"></h2><p class="status" id="lN"></p><div class="lgrid" id="lG"></div></div></div>`;
     $("#lQ").addEventListener("input",e=>{LIB.q=e.target.value;libList()});
+    el.addEventListener("toggle",e=>{const d=e.target;if(d.dataset?.cy)d.open?LIB.open.add(d.dataset.cy):LIB.open.delete(d.dataset.cy)},true);
   }
+  el.querySelectorAll("[data-lch]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.lch===LIB.ch));
+  const cy=libCycles(LIB.ch);
+  if(LIB.ch===2&&!LIB.open.size)cy.forEach(c=>LIB.open.add(c.code));
+  const n=cy.reduce((s,c)=>s+c.packs.reduce((t,p)=>t+p.cards,0),0);
+  el.querySelector(".lside").innerHTML=`<button class="lall" data-lp="" aria-pressed="${!LIB.pack}">${FICO.decks}<span>Todas las cartas</span><small>${n}</small></button>
+   <h3 class="lsets">Sets</h3>${cy.map(c=>`<details data-cy="${esc(c.code)}" ${LIB.open.has(c.code)||c.packs.some(p=>p.code===LIB.pack)?"open":""}><summary>${pico(c.packs.find(p=>p.icon))}<b>${esc(c.name)}</b></summary>
+    ${c.packs.map(p=>`<button class="lpk${p.cards?"":" off"}" data-lp="${esc(p.code)}" aria-pressed="${LIB.pack===p.code}" title="${esc(p.name)} · id ${p.id}">${pico(p)}<span>${esc(p.name)}</span><small>${p.cards?p.cards:"no cargado"}</small></button>`).join("")}</details>`).join("")||`<p class="status">No hay sets de este capítulo.</p>`}`;
   libList();
 }
-function libList(){
+async function libList(){
+  const pk=(DATA.allpacks||[]).find(p=>p.code===LIB.pack);
+  const chOf=Object.fromEntries((DATA.allpacks||[]).map(p=>[p.code,p.chapter]));
+  $("#lT").innerHTML=pk?`${pico(pk)} ${esc(pk.name)}`:`Todas las cartas · Capítulo ${LIB.ch}`;
+  if(pk&&!pk.cards){$("#lN").textContent="";$("#lG").innerHTML=`<p class="empty">Este set no está cargado en la base de datos. Puedes cargarlo desde la interfaz de mantenimiento (<code>python3 scripts/admin_db.py</code>) y exportarlo a la web.</p>`;return}
   const q=LIB.q.trim().toLowerCase();
-  const l=ALL.filter(c=>!c.encounter_code&&!c.linked_to_code
+  const l=ALL.filter(c=>!c.linked_to_code&&(pk?c.pack_code===pk.code:chOf[c.pack_code]===LIB.ch)
     &&(!LIB.cls||c.faction_code===LIB.cls||c.faction2_code===LIB.cls)
-    &&(!LIB.type||(LIB.type==="weak"?isWeak(c):c.type_code===LIB.type&&!isWeak(c)))
-    &&(!LIB.lvl||c.type_code==="investigator"||(LIB.lvl==="0"?!(c.xp>0):c.xp>0))
+    &&(!LIB.type||(LIB.type==="enc"?!!c.encounter_code:LIB.type==="weak"?isWeak(c):c.type_code===LIB.type&&!isWeak(c)&&!c.encounter_code))
+    &&(!LIB.lvl||c.type_code==="investigator"||(!c.encounter_code&&(LIB.lvl==="0"?!(c.xp>0):c.xp>0)))
     &&(!q||[nm(c),c.name,c.traits_es,c.text_es].some(t=>(t||"").toLowerCase().includes(q))))
-   .sort((a,b)=>a.code.localeCompare(b.code));
+   .sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
   $("#lN").textContent=`${l.length} cartas`;
-  $("#lG").innerHTML=l.map(c=>`<figure><img src="${esc(c.img)}" alt="${esc(nm(c))}" loading="lazy" data-c="${c.code}"><figcaption>${esc(nm(c))}${c.xp?` <small>(${c.xp})</small>`:""}</figcaption></figure>`).join("");
+  if(!l.length&&!pk){$("#lG").innerHTML=`<p class="empty">${LIB.ch===1?"No hay cartas del Capítulo 1 en la base de datos. Elige un set del menú para ver qué contiene o cárgalo desde la interfaz de mantenimiento.":"Ninguna carta coincide con los filtros."}</p>`;return}
+  const need=l.filter(c=>c.imgPack&&!c.img).map(c=>c.imgPack);
+  if(need.length){$("#lG").innerHTML=`<p class="status">Cargando imágenes…</p>`;await loadEnc(need)}
+  $("#lG").innerHTML=l.map(c=>`<figure><img src="${esc(c.img)}" alt="${esc(nm(c))}" loading="lazy" data-c="${c.code}"${c.type_code==="location"||c.type_code==="act"||c.type_code==="agenda"||c.type_code==="investigator"?' class="hz"':""}><figcaption>${esc(nm(c))}${c.xp?` <small>(${c.xp})</small>`:""}</figcaption></figure>`).join("");
 }
 // ---------- vista inicio
 function renderHome(){
@@ -943,6 +984,8 @@ document.addEventListener("click",async e=>{
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
   const ht=t.closest("[data-ht]");if(ht)return setHT(ht.dataset.ht);
+  const lch=t.closest("[data-lch]");if(lch){LIB.ch=+lch.dataset.lch;LIB.pack="";return renderLib()}
+  const lp=t.closest("[data-lp]");if(lp){LIB.pack=lp.dataset.lp;$("#hLib").querySelectorAll("[data-lp]").forEach(b=>b.setAttribute("aria-pressed",b===lp));return libList()}
   const lb=t.closest("[data-lc],[data-lt],[data-ll]");if(lb){const k=lb.dataset.lc!=null?"cls":lb.dataset.lt!=null?"type":"lvl";LIB[k]=lb.dataset.lc??lb.dataset.lt??lb.dataset.ll;lb.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===lb));return libList()}
   const hs=t.closest("[data-hs]");if(hs){localStorage.setItem("ahlcg-hsort",hs.dataset.hs);return renderHome()}
   if(t.id==="opt"){const has=check(cur).n>0;if(has&&!t.dataset.sure){t.dataset.sure=1;t.textContent="Pulsa otra vez: reemplaza las cartas actuales";return}return optimize()}

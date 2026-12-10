@@ -127,13 +127,45 @@ def main() -> None:
                                        "ORDER BY position", (s["code"],))]
             sc.append(dict(code=s["code"], name_es=s["name_es"], page=s["guide_page"], sets=es))
         camps.append(dict(code=c["code"], name_es=c["name_es"], scenarios=sc))
-    data = {"packs": packs, "factions": factions, "sets": sets, "campaigns": camps,
+    data = {"packs": packs, "allpacks": all_packs(con, icons), "factions": factions, "sets": sets, "campaigns": camps,
             "starters": starter_decks({c["code"] for c in out}), "cards": out}
     (WEB / "cards.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
                                     encoding="utf-8")
     size = sum(f.stat().st_size for f in IMG.glob("*.webp"))
     print(f"{len(out)} cartas → web/cards.json; {len(list(IMG.glob('*.webp')))} imágenes "
           f"({size/1e6:.1f} MB) en web/img/")
+
+
+def all_packs(con, icons: dict) -> list[dict]:
+    """Todos los productos de ArkhamDB (tabla api_packs) con su ciclo (metadatos de
+    arkham.build) para el menú de sets de la Biblioteca."""
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT code,id,name,chapter,cycle_position,position,total FROM api_packs ORDER BY id")]
+    except sqlite3.OperationalError:
+        return []
+    meta_path = ROOT / "data" / "raw" / "metadata_es_ab.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    abp = {p["code"]: p for p in meta.get("pack", [])}
+    cyc = {c["code"]: c for c in meta.get("cycle", [])}
+    counts = dict(con.execute("SELECT pack_code,count(*) FROM cards WHERE linked_to_code IS NULL "
+                              "GROUP BY pack_code").fetchall())
+    for r in rows:
+        cc = abp.get(r["code"], {}).get("cycle_code")
+        r["cycle"] = cc or "otros"
+        r["cycle_name"] = (cyc.get(cc, {}).get("name") or cyc.get(cc, {}).get("real_name")) if cc else "Otros"
+        r["cards"] = counts.get(r["code"], 0)
+        ic = r["code"] if r["code"] in icons else CYCLE_ICON.get(r["cycle"])
+        if ic in icons:
+            r["icon"] = icons[ic]
+    return rows
+
+
+# Icono de cada ciclo (para los productos que no tienen uno propio)
+CYCLE_ICON = {"core": "core", "dwl": "dunwich", "ptc": "carcosa", "tfa": "the_forgotten_age",
+              "tcu": "the_circle_undone", "tde": "dream", "tic": "tic", "eoe": "eoe", "tsk": "tsk",
+              "fhv": "fhvc", "tdc": "tdcc", "core_ch2": "core_2026", "return": "return_cult",
+              "parallel": "parallel"}
 
 
 if __name__ == "__main__":
