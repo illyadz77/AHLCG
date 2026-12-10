@@ -7,6 +7,7 @@ y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 ## 0.5.1 — 10-dic-2026
 
 **Mazos**
+- Las tarjetas de «Mis mazos», los mazos de campaña y la lista de campañas son ahora filas alargadas como las de los investigadores.
 - Se quita la gráfica «Costes de las cartas», que repetía la curva de costes.
 - Gráficas: iconos de habilidad a todo el ancho y, debajo, tipos de apoyo, curva de costes y cartas por clase en una fila.
 **Aspecto**
