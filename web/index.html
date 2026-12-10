@@ -277,6 +277,12 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .brow .ti svg{width:1.1em;height:1.1em;vertical-align:-.18em}.brow .nd{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--neutral);vertical-align:-.1em}.brow .fi{width:1.1em;height:1.1em}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.chsvg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}.chsvg .gl{stroke:var(--rule);stroke-width:1}.chsvg .ax{font:11px "Open Sans",sans-serif;fill:var(--mute)}.chsvg .vl{font:600 12px "Open Sans",sans-serif;fill:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;height:200px;margin-top:8px;align-items:end}
+.col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-variant-numeric:tabular-nums}
+.col b{font-size:14px}.col .cb{flex:1;width:min(100%,46px);display:flex;align-items:flex-end;border-bottom:1px solid var(--rule)}
+.col .cb i{display:block;width:100%;min-height:2px;background:#7a4b23;border-radius:4px 4px 0 0}
+.col .cl{margin-top:6px;font-size:12px;text-align:center;line-height:1.2;min-height:28px;display:flex;align-items:flex-start;justify-content:center}
 .curve{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:22px}
 .curve div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-variant-numeric:tabular-nums}
 .curve i{display:block;width:100%;background:var(--c);border-radius:4px 4px 0 0;min-height:2px}
@@ -856,23 +862,52 @@ function renderWhy(){
 }
 const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
 function bars(rows,max){return rows.map(([l,v,col])=>`<div class="brow"${col?` style="--bc:${col}"`:""}><span>${l}</span><span class="b"><i style="width:${max?v/max*100:0}%"></i></span><span>${v}</span></div>`).join("")}
+// gráficas en SVG: línea (con o sin puntos, recta o suavizada) y columnas
+const CH_INK="#7a4b23";
+function svgLine(vals,labels,{smooth=false,dots=true,area=false,unit="cartas"}={}){
+  const W=340,H=180,L=28,R=10,T=18,B=26,mx=Math.max(1,...vals),n=vals.length;
+  const X=i=>L+(W-L-R)*(n>1?i/(n-1):.5),Y=v=>T+(H-T-B)*(1-v/mx);
+  const pts=vals.map((v,i)=>[X(i),Y(v)]);
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<n;i++){
+    if(!smooth){d+=`L${pts[i][0]},${pts[i][1]}`;continue}
+    const p0=pts[i-2]||pts[i-1],p1=pts[i-1],p2=pts[i],p3=pts[i+1]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6,Math.min(Y(0),p1[1]+(p2[1]-p0[1])/6)],c2=[p2[0]-(p3[0]-p1[0])/6,Math.min(Y(0),p2[1]-(p3[1]-p1[1])/6)];
+    d+=`C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`}
+  const grid=[0,.5,1].map(f=>{const v=Math.round(mx*f),y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl"/><text x="${L-6}" y="${y+4}" class="ax" text-anchor="end">${v}</text>`}).join("");
+  const xl=labels.map((l,i)=>`<text x="${X(i)}" y="${H-8}" class="ax" text-anchor="middle">${l}</text>`).join("");
+  const hit=vals.map((v,i)=>`<rect x="${X(i)-(W-L-R)/(2*(n-1||1))}" y="${T}" width="${(W-L-R)/(n-1||1)}" height="${H-T-B}" fill="transparent"><title>Coste ${labels[i]}: ${v} ${unit}</title></rect>`).join("");
+  return `<svg class="chsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${vals.map((v,i)=>`coste ${labels[i]}: ${v}`).join(", ")}">${grid}
+   ${area?`<path d="${d}L${pts[n-1][0]},${Y(0)}L${pts[0][0]},${Y(0)}Z" fill="${CH_INK}" fill-opacity=".14"/>`:""}
+   <path d="${d}" fill="none" stroke="${CH_INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+   ${dots?pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="${CH_INK}" stroke="#fbf3d9" stroke-width="2"/>${vals[i]?`<text x="${x}" y="${y-9}" class="vl" text-anchor="middle">${vals[i]}</text>`:""}`).join(""):""}
+   ${xl}${hit}</svg>`;
+}
+function colChart(rows){ // rows: [etiquetaHTML, valor, color?, titulo]
+  const mx=Math.max(1,...rows.map(r=>r[1]));
+  return `<div class="cols" style="--n:${rows.length}">${rows.map(([l,v,col,t])=>`<div class="col" title="${esc(t)}: ${v}"><b>${v}</b><span class="cb"><i style="height:${v/mx*100}%;${col?`background:${col}`:""}"></i></span><span class="cl">${l}</span></div>`).join("")}</div>`;
+}
 function renderCharts(){
   const m=mainCards(cur);const tot=m.reduce((s,x)=>s+x[1],0);
-  const cost={};for(const [c,q] of m)if(c.cost!=null&&c.type_code!=="skill"){const k=Math.min(c.cost,6);cost[k]=(cost[k]||0)+q}
-  const cmax=Math.max(1,...Object.values(cost));
-  const curve=[0,1,2,3,4,5,6].map(k=>`<div><b>${cost[k]||0}</b><i style="height:${(cost[k]||0)/cmax*100}%"></i><small>${k===6?"6+":k}</small></div>`).join("");
-  const paid=m.filter(([c])=>c.cost!=null&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
-  const sk=["willpower","intellect","combat","agility","wild"].map(k=>[`${skd(k)} ${SKN[k]||"Comodín"}`,m.reduce((s,[c,q])=>s+(c["skill_"+k]||0)*q,0),SKC[k]]);
-  const TI={asset:"Apoyos",event:"Eventos",skill:"Habilidades"};
-  const ty=["asset","event","skill"].map(k=>[`<span class="ti" style="color:var(--c)">${GI[TI[k]]}</span> ${TYPES[k]}`,m.filter(([c])=>c.type_code===k).reduce((s,[,q])=>s+q,0)]);
+  // 1. clases
   const fc={};for(const [c,q] of m)fc[c.faction_code]=(fc[c.faction_code]||0)+q;
-  const cl=Object.entries(fc).map(([k,v])=>[`${glyph(k)} ${CLS[k]}`,v,`var(--${k})`]);
-  const lv={};for(const [c,q] of m)lv[lvl(c)]=(lv[lvl(c)]||0)+q;
+  const cl=["guardian","seeker","rogue","mystic","survivor","neutral"].filter(k=>fc[k]).map(k=>[`${glyph(k)} ${CLS[k]}`,fc[k],`var(--${k})`]);
+  // 2 y 5. costes (apoyos y eventos; 6 = 6 o más)
+  const cost=[0,0,0,0,0,0,0];for(const [c,q] of m)if(c.cost!=null&&c.cost>=0&&c.type_code!=="skill")cost[Math.min(c.cost,6)]+=q;
+  const clab=["0","1","2","3","4","5","6+"];
+  const paid=m.filter(([c])=>c.cost!=null&&c.cost>=0&&c.type_code!=="skill");const avg=paid.length?(paid.reduce((s,[c,q])=>s+c.cost*q,0)/paid.reduce((s,[,q])=>s+q,0)).toFixed(1):"0";
+  // 3. iconos de habilidad
+  const sk=["willpower","intellect","combat","agility","wild"].map(k=>[skd(k),m.reduce((s,[c,q])=>s+(c["skill_"+k]||0)*q,0),SKC[k],SKN[k]||"Comodín"]);
+  // 4. tipos de apoyo (ranuras)
+  const sl=new Map();for(const [c,q] of m)if(c.type_code==="asset"){const k=c.slot||"";sl.set(k,(sl.get(k)||0)+q)}
+  const rank=k=>k?(SLOT_ORDER.indexOf(k)+1||50):99;
+  const slots=[...sl.entries()].sort((a,b)=>rank(a[0])-rank(b[0])).map(([k,v])=>{const lab=k?k.split(/\.\s*/).map(x=>SLOTS[x.trim()]||x).join(" · "):"Otros";return [esc(lab),v,null,lab]});
   $("#pCharts").innerHTML=tot?`<div class="charts">
-   <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Coste medio ${avg} recursos · apoyos y eventos</p><div class="curve">${curve}</div></div>
-   <div class="panel"><h3>Iconos de habilidad</h3>${bars(sk,Math.max(...sk.map(x=>x[1]),1))}</div>
-   <div class="panel"><h3>Tipos de carta</h3>${bars(ty,tot)}</div>
-   <div class="panel"><h3>Clases</h3>${bars(cl,tot)}<h3 style="margin-top:14px">Niveles</h3>${bars(Object.entries(lv).map(([k,v])=>[`Nivel ${k}`,v]),tot)}</div></div>
+   <div class="panel"><h3>Cartas por clase</h3>${bars(cl,tot)}</div>
+   <div class="panel"><h3>Costes de las cartas</h3><p class="status" style="margin:0">Número de apoyos y eventos por coste</p>${svgLine(cost,clab)}</div>
+   <div class="panel"><h3>Iconos de habilidad</h3><p class="status" style="margin:0">Iconos que aportan las cartas del mazo</p>${colChart(sk)}</div>
+   <div class="panel"><h3>Tipos de apoyo</h3><p class="status" style="margin:0">Apoyos por ranura</p>${slots.length?colChart(slots):`<p class="empty">El mazo no lleva apoyos.</p>`}</div>
+   <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Coste medio ${avg} recursos · apoyos y eventos</p>${svgLine(cost,clab,{smooth:true,dots:false,area:true})}</div></div>
    <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
 }
 // ---------- mazo óptimo pedido a Claude (capacidad sample)
