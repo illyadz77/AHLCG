@@ -50,6 +50,27 @@ filtra por clase, tipo, nivel o texto, elige la Debilidad básica y el mazo se
 valida al momento. En local los mazos se guardan en el navegador; publicado como
 artefacto de Claude se guardan en tu cuenta.
 
+Funciones principales:
+
+- **Portada**: investigadores ordenables por expansión o clase, con botón de
+  selección y dos formas de crear mazo: manual (mazo inicial del reglamento,
+  mazo propuesto en su expansión o vacío) o **por IA** (Claude propone las 30
+  cartas, un plan de mejoras con PX y unas notas con formato de guía).
+- **Editor**: tabla ordenable (copias, nombre, nivel, coste, tipo, clase), ficha
+  grande al pasar el ratón, resumen por tipo con nivel y coste, «Añadir a
+  extras (mejoras)» y compra con PX (cartas nuevas y mejoras), historial y
+  deshacer, Debilidad básica, fecha de creación.
+- **Pestañas**: Cartas, Gráficas, Mano de prueba (con mulligan) y «Por qué este
+  mazo» (notas editables: Introducción, Resumen con estrellas, Estrategia
+  principal, Ruta de mejoras).
+- **Cartas de encuentro**: campañas, escenarios y conjuntos con su icono y sus
+  cartas (anverso y reverso).
+- **Mis campañas**: asistente para empezar una campaña (campaña, dificultad,
+  mazos) y gestor por sesión: bolsa de caos, conjuntos de encuentros, pasos de
+  preparación según la guía y el registro, resultado de cada escenario (PX al
+  mazo, traumas, notas). Guías cargadas: Hermanos de las cenizas y Vástagos de
+  la sangre (texto íntegro en `docs/campanas/`).
+
 ## Base de datos
 
 * `cards`: una fila por carta (o cara enlazada). Columnas en inglés sin sufijo
