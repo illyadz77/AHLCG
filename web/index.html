@@ -404,7 +404,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 <body>
 <header><div class="wrap">
   <button class="back" id="home" hidden>← Mazos</button>
-  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.3</span></p></div>
+  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.6.0</span></p></div>
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
@@ -598,20 +598,35 @@ function check(d){
   return {n,size,xp,errs};
 }
 
-// ---------- almacenamiento: base de datos del artefacto o, si no hay, este navegador
+// ---------- almacenamiento: base de datos del artefacto, servidor propio (Docker) o, si no hay, este navegador
+async function claudeBackend(){
+  const use=window.claude?.use;if(!use)throw 0;
+  const [db,user]=await Promise.race([Promise.all([use("db"),use("user")]),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
+  if(!db||!user)throw 0;
+  const id=await user.id();const col=db.collection("data/users/"+id);
+  return {all:async()=>(await col.get()).docs.map(s=>s.data()),save:d=>col.doc(d.id).set(JSON.parse(JSON.stringify(d))),del:id=>col.doc(id).delete(),where:"tu cuenta de Claude"};
+}
+// servidor del contenedor Docker (docker/server.py): GET/PUT/DELETE api/store
+async function serverBackend(){
+  const r=await fetch("api/store",{cache:"no-store"});if(!r.ok||!(r.headers.get("content-type")||"").includes("json"))throw 0;
+  const first=await r.json();if(!Array.isArray(first))throw 0;let once=first;
+  const ok=x=>{if(!x.ok)throw new Error(x.status);return x};
+  return {all:async()=>{if(once){const v=once;once=null;return v}return (await fetch("api/store",{cache:"no-store"}).then(ok)).json()},
+   save:d=>fetch("api/store/"+encodeURIComponent(d.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(ok),
+   del:id=>fetch("api/store/"+encodeURIComponent(id),{method:"DELETE"}).then(ok),where:"el servidor"};
+}
 async function initStore(){
+  let be=null;
+  try{be=await claudeBackend()}catch(e){try{be=await serverBackend()}catch(e2){}}
+  if(!be){store=null;return}
   try{
-    const use=window.claude?.use;if(!use)throw 0;
-    const [db,user]=await Promise.race([Promise.all([use("db"),use("user")]),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
-    if(!db||!user)throw 0;
-    const id=await user.id();const col=db.collection("data/users/"+id);
-    const snap=await col.get();const remote={};// copia profunda: los datos que devuelve la base de datos pueden venir congelados (no editables)
-    const rc={};snap.docs.forEach(s=>{const v=s.data();if(!v?.id)return;const o=JSON.parse(JSON.stringify(v));if(o.kind==="campaign")rc[o.id]=o;else{o.cards??={};remote[o.id]=o}});
-    store={save:d=>col.doc(d.id).set(JSON.parse(JSON.stringify(d))),del:id=>col.doc(id).delete(),where:"tu cuenta de Claude"};
+    const docs=await be.all();const remote={};// copia profunda: los datos que devuelve la base de datos pueden venir congelados (no editables)
+    const rc={};docs.forEach(v=>{if(!v?.id)return;const o=JSON.parse(JSON.stringify(v));if(o.kind==="campaign")rc[o.id]=o;else{o.cards??={};remote[o.id]=o}});
+    store={save:be.save,del:be.del,where:be.where};
     const local=loadLocal();
-    for(const d of Object.values(local))if(!remote[d.id]){remote[d.id]=d;store.save(d)}
+    for(const d of Object.values(local))if(!remote[d.id]){remote[d.id]=d;store.save(d).catch(()=>{})}
     decks=remote;
-    for(const c of Object.values(CAMPS))if(!rc[c.id]){rc[c.id]=c;store.save(c)}
+    for(const c of Object.values(CAMPS))if(!rc[c.id]){rc[c.id]=c;store.save(c).catch(()=>{})}
     CAMPS=rc;try{localStorage.setItem(KEYC,JSON.stringify(CAMPS))}catch(e){}
   }catch(e){store=null}
 }
