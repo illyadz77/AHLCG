@@ -4,6 +4,23 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.5.0 — 10-dic-2026
+
+**Mazos**
+- Nombre por defecto «Investigador - default|manual|IA vN».
+- Aviso cuando un mazo propuesto de la expansión está incompleto.
+- Etiquetas de arquetipo (función, motor y formato) al crear y editar mazos; la IA también las propone y se ven en la lista.
+
+**Base de datos**
+- Cargadas la caja básica del Capítulo 1 (`core`) y la caja básica revisada (`rcore`).
+
+**Campañas**
+- Guías íntegras de La noche de la fanática y El camino a Carcosa (original y revisada) en `docs/campanas/`.
+- La noche de la fanática y El camino a Carcosa se pueden iniciar en el asistente.
+- Panel de marcas de campaña (Dudas, Convicciones y Persiguiendo al Extranjero) que deciden pasos de la preparación.
+- Interludios con elección: cada opción anota notas, marcas, PX y cambios de la bolsa.
+- Las resoluciones pueden fijar fichas de la bolsa y omitir el interludio siguiente.
+
 ## 0.4.0 — 10-dic-2026
 
 **Aplicación**

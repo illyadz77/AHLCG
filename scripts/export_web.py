@@ -58,7 +58,10 @@ def starter_decks(codes):
         if inv not in codes:
             continue
         slots = {k: v for k, v in s["slots"].items() if k != "01000" and k in codes}
+        miss = sum(v for k, v in s["slots"].items() if k != "01000" and k not in codes)
         res[inv] = {"name": s.get("name"), "slots": slots, "random_weakness": "01000" in s["slots"]}
+        if miss:  # cartas de productos que no están cargados en la BD
+            res[inv]["missing"] = miss
     return res
 
 def thumb(src: str | None, name: str) -> str | None:

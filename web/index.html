@@ -145,6 +145,7 @@ main{padding-block:24px 64px}
 .fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}.tchips.sm{margin-top:6px}.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--acc)) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--c,var(--acc)) 45%,transparent);color:var(--ink)}.tagb{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}.tagb[aria-pressed=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}.tgrp{margin:6px 0}.tgrp small{display:block;color:var(--mute);margin-bottom:4px}.tagbox{margin:12px 0;padding:10px 12px;border:1px dashed var(--rule);border-radius:10px}.tagbox .row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#ntags{max-height:40vh;overflow:auto}
 .draw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.draw .status{flex-basis:100%;margin:4px 0 0}.dres{flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.dtk{display:flex;flex-direction:column;align-items:center;gap:4px;animation:pop .35s ease-out}.dtk .tkn{transform:scale(1.9);margin:14px}.dtk small{font-size:12px;color:var(--mute)}.dhist{flex-basis:100%;margin:2px 0 0}.dhist .tkn{transform:scale(.8)}@keyframes pop{from{transform:scale(.4) rotate(-20deg);opacity:0}}@media (prefers-reduced-motion:reduce){.dtk{animation:none}}
 .btn.sm{font-size:13px;padding:5px 10px;min-height:0}.ip .btn.sm{margin-top:8px}.fh #backCamp{display:block;margin-top:8px}
 .ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
@@ -383,7 +384,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 <body>
 <header><div class="wrap">
   <button class="back" id="home" hidden>← Mazos</button>
-  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.4.0</span></p></div>
+  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.0</span></p></div>
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
@@ -438,6 +439,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   <label class="lbl" for="nname" style="margin:0">Nombre del mazo</label>
   <input id="nname" maxlength="80" required>
   <fieldset id="nmodes" class="nmodes"><legend class="lbl">¿Con qué cartas empiezas?</legend><div id="nmodeL"></div></fieldset>
+  <fieldset id="ntagsF" class="nmodes"><legend class="lbl">Etiquetas de arquetipo <small>(opcional; pasa el ratón por encima para ver qué es cada una)</small></legend><div id="ntags"></div></fieldset>
   <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
@@ -512,7 +514,40 @@ let CHP={};
 const chOfC=c=>CHP[c?.pack_code]||2;
 const basicFor=inv=>BASIC.filter(c=>chOfC(c)===chOfC(inv));
 const rndWeak=inv=>{const b=basicFor(inv);return b.length?b[Math.floor(Math.random()*b.length)].code:null};
-const defName=inv=>`${nm(inv)} – ${chOfC(inv)===2?"Hermanos de las cenizas":((DATA.allpacks||[]).find(p=>p.code===inv.pack_code)?.cycle_name||"Capítulo "+chOfC(inv))}`;
+// ---------- etiquetas de arquetipo (tabla de Amaro, memoria del proyecto: arquetipos-mazo)
+const ARCH=[
+ ["Función en el grupo",[
+  ["luchador","Luchador","Mata enemigos con fiabilidad. Es más especialista que el agro, que busca además ritmo y daño alto.","Guardián, Superviviente"],
+  ["buscapistas","Buscapistas","Se dedica casi solo a descubrir pistas y a avanzar el acto.","Buscador, Rebelde"],
+  ["evasor","Evasor","No mata: evade, mueve y controla la posición. A menudo también recoge pistas o va soltando enemigos para el luchador.","Rebelde, Superviviente"],
+  ["tanque","Tanque","Absorbe daño y horror (aliados, armaduras, curación) y atrae a los enemigos (Represalia, Cazador hacia él).","Guardián, Superviviente"],
+  ["flex","Flex secundario","Cubre la carencia del grupo, normalmente un luchador que también saca alguna pista o al revés.","Cualquiera, según el investigador"],
+  ["control_encuentros","Control de encuentros","Cancela traiciones, reduce la perdición y manipula el mazo de encuentros o de Mitos.","Místico, Guardián"],
+  ["control_perdicion","Control de perdición o agenda","Retira o frena la perdición para ganar turnos.","Místico, Buscador"]]],
+ ["Motor o forma de jugar",[
+  ["motor","Economía / motor","Las primeras rondas monta recursos y robo de cartas, y después rinde muy alto. Lento al principio, fuerte en partidas largas."],
+  ["combo","Combo","Busca una interacción concreta de dos o tres cartas que rompe el escenario."],
+  ["gran_jugada","Una gran jugada","Acumula recursos o cartas para un turno explosivo, como limpiar una localización o matar a un jefe."],
+  ["mano_grande","Mano grande / compromiso","Gana las pruebas sumando iconos de habilidad desde la mano en vez de usar apoyos."],
+  ["sobrepasar","Sobrepasar el resultado","Se beneficia de superar las pruebas por mucho margen."],
+  ["fallar","Fallar para ganar","Saca provecho de fallar las pruebas. Típico del Superviviente."],
+  ["bolsa","Bolsa de fichas","Manipula la bolsa del caos con fichas de Bendición, Maldición o sellado."],
+  ["aliados","Aliados","Varios aliados en juego que actúan y además absorben daño."],
+  ["eventos","Eventos / sin apoyos","Pocos apoyos fijos. Juega muchos eventos con un coste bajo de preparación."],
+  ["movilidad","Movilidad","Reduce los movimientos del grupo, se teletransporta o abre el mapa."],
+  ["descarte","Descarte / exilio","Saca valor de las cartas descartadas o del cementerio."]]],
+ ["Formato de partida",[
+  ["solo","Autosuficiente","Hace de todo con un solo investigador. En solitario, el flex extremo es casi obligatorio."],
+  ["minmax","Especialista multijugador","Pensado para 3 o 4 jugadores; renuncia a todo lo que no sea su función."],
+  ["tematico","Temático","Se elige la narrativa por encima de la eficiencia."],
+  ["progresion","Campaña con progresión","El mazo inicial es flojo, pero está pensado para mejorar con las cartas de nivel alto."]]]];
+const ARCHK=Object.fromEntries(ARCH.flatMap(([g,l])=>l.map(([k,n,d,c])=>[k,{n,d,c,g}])));
+const tagChips=tags=>(tags||[]).filter(k=>ARCHK[k]).map(k=>`<span class="tag" title="${esc(ARCHK[k].d)}">${esc(ARCHK[k].n)}</span>`).join("");
+const tagPicker=(sel,attr)=>ARCH.map(([g,l])=>`<div class="tgrp"><small>${g}</small><div class="tchips">${l.map(([k,n,d,c])=>`<button type="button" class="tagb" ${attr}="${k}" aria-pressed="${sel.has(k)}" title="${esc(d+(c?` Clases típicas: ${c}.`:""))}">${esc(n)}</button>`).join("")}</div></div>`).join("");
+let PENDTAGS=new Set(),TAGEDIT=false;
+// Nombre por defecto (regla de Amaro): «Investigador - default|manual|IA vN»
+const MODEN={rules:"default",exp:"default",empty:"manual",ai:"IA"};
+const defName=(inv,mode="empty",v=1)=>`${nm(inv)} - ${MODEN[mode]||"manual"} v${v}`;
 function eligible(inv,c){
   if(c.encounter_code||c.type_code==="investigator"||isWeak(c)||c.restrictions)return false;
   if(chOfC(c)!==chOfC(inv))return false;
@@ -676,7 +711,7 @@ function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   setTimeout(()=>setHT(HT));
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?`<br>Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
+  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?`<br>Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}<br>Creado el ${fmtDT(createdOf(d))}</small>${d.tags?.length?`<span class="tchips sm">${tagChips(d.tags)}</span>`:""}</span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
   const orig=list.filter(d=>!d.campaign),clones=list.filter(d=>d.campaign);
   $("#decks").innerHTML=list.length?(orig.map(dkb).join("")||`<p class="empty">No tienes mazos originales.</p>`)+(clones.length?`<h3 class="sub dsub">Mazos de campaña <small>clones que evolucionan en cada campaña; el original no se toca</small></h3>${clones.map(dkb).join("")}`:"")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
@@ -709,13 +744,14 @@ function renderPick(){
 function askName(code,ai){
   pendingInv=code;pendingAI=!!ai;const inv=C[code];
   $("#ntitle").textContent=ai?`✨ Mazo por IA de ${nm(inv)}`:`Nuevo mazo de ${nm(inv)}`;
-  $("#nname").value=defName(inv);
   $("#nmodes").hidden=!!ai;
   const st=DATA.starters?.[code],pk=DATA.packs?.find(p=>p.code===inv.pack_code);
   const modes=[STARTER[code]&&["rules","Mazo inicial del reglamento","El mazo base de la caja básica (Reglamento, págs. 25-29), con su Debilidad concreta."],
-    !STARTER[code]&&st&&["exp","Mazo propuesto en su expansión",`El mazo estándar del mazo de investigador «${pk?.name_es||inv.pack_code}», listo para jugar. La Debilidad básica se elige al azar.`],
+    !STARTER[code]&&st&&["exp","Mazo propuesto en su expansión",`El mazo estándar del mazo de investigador «${pk?.name_es||inv.pack_code}», listo para jugar. La Debilidad básica se elige al azar.${st.missing?` ⚠ Incompleto: faltan ${st.missing} cartas de productos que no están cargados en la base de datos.`:""}`],
     ["empty","Mazo vacío: lo construyo yo","Sólo las cartas características; tú eliges el resto."]].filter(Boolean);
   $("#nmodeL").innerHTML=modes.map(([k,t,s],i)=>`<label class="nm"><input type="radio" name="nmode" value="${k}" ${i===0?"checked":""}><span><b>${t}</b><small>${esc(s)}</small></span></label>`).join("");
+  PENDTAGS=new Set();$("#ntags").innerHTML=tagPicker(PENDTAGS,"data-ntag");$("#ntagsF").hidden=!!ai;
+  $("#nname").value=defName(inv,ai?"ai":modes[0][0]);$("#nname").dataset.auto=$("#nname").value;
   $("#ndlg").showModal();$("#nname").select();
 }
 // Mazos iniciales del Reglamento Cap. 2 (págs. 25-29): números de colección; "n*2" = 2 copias
@@ -738,6 +774,7 @@ function newVersion(d){
   const now=Date.now(),id="d"+now.toString(36);
   const n=JSON.parse(JSON.stringify(d));
   Object.assign(n,{id,created:now,updated:now,family:fam,version:vmax+1,prev:d.id,prevVersion:d.version||1});
+  if(/ v\d+$/.test(n.name))n.name=n.name.replace(/ v\d+$/,` v${vmax+1}`);
   (n.log??=[]).push({t:now,txt:`Versión ${vmax+1} creada a partir de la versión ${d.version||1}`});
   n.base=snap(n);
   // la versión anterior vuelve a como estaba
@@ -746,7 +783,7 @@ function newVersion(d){
 }
 function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,created:Date.now(),name:name||defName(inv),version:1,family:id,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
+  const d={id,inv:code,created:Date.now(),name:name||defName(inv,starter===true?"rules":starter),version:1,family:id,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
   const st=starter===true||starter==="rules"?STARTER[code]:null;
   if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
@@ -789,6 +826,8 @@ function renderSide(){
    <div class="body">
       <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
    ${OPTBUSY?`<p class="aibusy">✨ La IA está preparando el mazo… Tarda unos segundos.</p>`:""}<ul class="msgs">${OPTBUSY?"":r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
+   <div class="tagbox"><div class="row-h"><b>Etiquetas</b><button class="lnk" id="tagEd">${TAGEDIT?"Hecho":"✎ Editar"}</button></div>
+    ${TAGEDIT?tagPicker(new Set(d.tags||[]),"data-dtag"):`<div class="tchips">${tagChips(d.tags)||`<span class="status">Sin etiquetas. Pulsa «Editar» para indicar su arquetipo.</span>`}</div>`}</div>
    <div class="tools">
      <button class="btn pri" id="copy">Copiar lista</button>
      <button class="btn" id="newver" ${changed(d)?"":"disabled"} title="${changed(d)?`Guarda los cambios como versión nueva y deja la versión ${d.version||1} como estaba`:`Sin cambios desde que se creó la versión ${d.version||1}`}">Generar nueva versión</button>
@@ -1011,7 +1050,7 @@ PLAN DE MEJORAS: elige además entre 5 y 10 cartas de esa segunda lista que enca
 `:""}
 NOTAS DEL MAZO (siempre en español, estilo guía de mazo de ArkhamDB): explica los motivos, bases, principios y mecánicas que justifican la configuración. En "estrategia" usa varias secciones "### Subtítulo" (por ejemplo: Plan de juego, Sinergias clave, Gestión de enemigos, Pistas, Economía y robo, Puntos débiles, Mulligan) con listas de viñetas "- " y **negritas** para los nombres de cartas; puedes usar iconos del juego escritos así: [willpower] [intellect] [combat] [agility] [wild] [action] [reaction] [fast] [elder_sign] [skull] [auto_fail].
 
-Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"12099","n":1,"motivo":"una frase: qué aporta y qué carta sustituye"}],"introduccion":"2-4 frases: quién es el investigador, su papel en el grupo y la idea del mazo","valoracion":{"dificultad":3,"enemigos":4,"pistas":2,"encuentros":3,"supervivencia":4,"economia":3,"robo":2},"estrategia":"texto con ### secciones y listas como se indica"}. La valoración va de 1 a 5 estrellas (dificultad: 1 = fácil de jugar). La suma de n en "cartas" debe ser ${size}.`;
+Responde SOLO con JSON: {"etiquetas":["clave de arquetipo, de 1 a 3, elegidas de: ${Object.entries(ARCHK).map(([k,v])=>k+" ("+v.n+")").join(", ")}"],"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"12099","n":1,"motivo":"una frase: qué aporta y qué carta sustituye"}],"introduccion":"2-4 frases: quién es el investigador, su papel en el grupo y la idea del mazo","valoracion":{"dificultad":3,"enemigos":4,"pistas":2,"encuentros":3,"supervivencia":4,"economia":3,"robo":2},"estrategia":"texto con ### secciones y listas como se indica"}. La valoración va de 1 a 5 estrellas (dificultad: 1 = fácil de jugar). La suma de n en "cartas" debe ser ${size}.`;
   OPTBUSY=true;renderSide();let err=null;
   try{
     const r=await SAMPLE.json(prompt,{modelTier:"complex"});
@@ -1025,6 +1064,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"1
     const okU=new Map(upUniq.map(c=>[c.code,c])),side={},plan=[];
     for(const it of (r?.mejoras||[])){const c=okU.get(String(it.code));if(!c||side[c.code])continue;side[c.code]=Math.max(1,Math.min(Number(it.n)||1,c.deck_limit||2));plan.push(`• ${side[c.code]}× ${nm(c)} (nivel ${lvl(c)})${it.motivo?`: ${String(it.motivo).trim()}`:""}`)}
     d.side=side;
+    if(Array.isArray(r?.etiquetas)){const tg=r.etiquetas.map(String).filter(k=>ARCHK[k]);if(tg.length)d.tags=[...new Set([...(d.tags||[]),...tg])]}
     if(!d.weak)d.weak=rndWeak(C[d.inv]);
     {const prev=(d.note||"").trim(),ex=aiNote(d,r);d.note=ex+(prev?`\n\n# Notas anteriores\n${prev}`:"")}
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
@@ -1117,6 +1157,9 @@ document.addEventListener("click",async e=>{
   if(t.id==="hDraw"||t.closest("#hPile")){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=rndWeak(C[cur.inv]);save(cur);return renderSide()}
+  const nt=t.closest("[data-ntag]");if(nt){const k=nt.dataset.ntag;PENDTAGS.has(k)?PENDTAGS.delete(k):PENDTAGS.add(k);nt.setAttribute("aria-pressed",PENDTAGS.has(k));return}
+  if(t.id==="tagEd"){TAGEDIT=!TAGEDIT;return renderSide()}
+  const dt=t.closest("[data-dtag]");if(dt&&cur){const k=dt.dataset.dtag,s=new Set(cur.tags||[]);s.has(k)?s.delete(k):s.add(k);cur.tags=[...s];save(cur);return renderSide()}
   if(t.id==="whyTpl"){cur.note=NOTE_TPL();save(cur);WHYEDIT=false;return renderWhy()}
   if(t.id==="newver"&&changed(cur)){const n=newVersion(cur);openDeck(n.id);return}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
@@ -1132,8 +1175,9 @@ document.addEventListener("click",async e=>{
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
 });
 document.addEventListener("change",e=>{
+  if(e.target.name==="nmode"&&pendingInv){const n=$("#nname");if(n.value===n.dataset.auto){n.value=defName(C[pendingInv],e.target.value);n.dataset.auto=n.value}return}
   if(e.target.name==="pinv"){SELINV=e.target.value;renderPick();return}
-  if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n");document.querySelectorAll(".crb").forEach(i=>i.value=r.bag?.[i.dataset.tok]||0)}}
+  if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n");document.querySelectorAll(".crb").forEach(i=>{const k=i.dataset.tok;i.value=r.bagSet&&k in r.bagSet?r.bagSet[k]-(ccur.bag[k]||0):r.bag?.[k]||0});document.querySelectorAll(".crtal").forEach(i=>i.value=r.tally?.[i.dataset.tal]||0)}}
   if(e.target.id==="weak"){cur.weak=e.target.value||null;save(cur);renderSide()}
   if(e.target.id==="fOk"){F.ok=e.target.checked;renderList()}
 });
@@ -1142,7 +1186,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="dNote"){cur.note=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
-$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){const d=newDeck(pendingInv,n,pendingAI?"ai":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI){d.aiInit=true;optimize()}}});
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){const d=newDeck(pendingInv,n,pendingAI?"ai":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(PENDTAGS.size&&!pendingAI){d.tags=[...PENDTAGS];save(d);renderSide()}if(pendingAI){d.aiInit=true;optimize()}}});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- ficha grande al pasar el ratón (sólo con ratón)
@@ -1332,8 +1376,232 @@ const GUIDE={
      {name:"Resolución 1",help:"Derrotaron a Elokoss y a los Hermanos de las cenizas. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de la carta de recompensa Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores derrotaron a Elokoss y a los Hermanos de las cenizas."]},
      {name:"Resolución 2",help:"Detuvieron el glorioso renacimiento de Elokoss. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores detuvieron el glorioso renacimiento de Elokoss."]},
      {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]},
-  // Pendiente: falta la guía de campaña de Amaro (no se descarga de internet)
-  ptc:{name:"El camino a Carcosa",pending:true,scenarios:[]},
+  // Pendiente de transcribir: guías original y revisada en docs/campanas/el-camino-a-carcosa/
+  // El camino a Carcosa (guía de campaña revisada, texto íntegro en docs/campanas/). Fichas: las de las resoluciones
+  // «Retira todas las fichas de Sectario, Tablilla y Ser antiguo; añade…» se aplican como valores exactos (bagSet).
+  ptc:{name:"El camino a Carcosa",guide:"Guía de campaña El camino a Carcosa (edición revisada)",
+   bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,skull,auto_fail,elder_sign"),
+         standard:bagOf("+1,0,0,-1,-1,-1,-2,-2,-3,-4,skull,skull,skull,auto_fail,elder_sign"),
+         hard:bagOf("0,0,0,-1,-1,-2,-2,-3,-3,-4,-5,skull,skull,skull,auto_fail,elder_sign"),
+         expert:bagOf("0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-6,-8,skull,skull,skull,auto_fail,elder_sign")},
+   tallies:[{k:"doubt",name:"Dudas",help:"Marca una Duda cuando la guía lo indique"},{k:"conv",name:"Convicciones",help:"Marca una Convicción cuando la guía lo indique"},{k:"stranger",name:"Persiguiendo al Extranjero",help:"Una marca cada vez que El hombre de la máscara pálida es derrotado durante una partida"}],
+   rules:["Campaña del Capítulo 1: usa investigadores y cartas del Capítulo 1.",
+    "Dudas y Convicciones (guía, pág. 2): márcalas en el panel «Marcas» cuando la guía lo diga; deciden versiones de actos y de algunos encuentros más adelante.",
+    "Persiguiendo al Extranjero: durante toda la campaña, haz una marca cada vez que El hombre de la máscara pálida sea derrotado durante una partida (panel «Marcas»).",
+    "El hombre de la máscara pálida: si el investigador que la lleva abandona la campaña por cualquier motivo, elige otro investigador para que la añada a su mazo.",
+    "Palabra clave Oculta y cartas de Historia: consulta «Reglas adicionales y aclaraciones» (guía, pág. 2).",
+    "Experiencia: una carta nueva cuesta su nivel (mínimo 1); mejorar una carta cuesta la diferencia de niveles."],
+   prologue:{page:3,text:"Lee el Prólogo (guía, pág. 3). Elegid investigadores, cread los mazos y elegid la dificultad: la bolsa de caos inicial sólo lleva Calaveras, Fallo automático y Símbolo arcano; las fichas de Sectario, Tablilla y Ser antiguo llegan con las resoluciones.",
+    steps:[{t:"Si un investigador eligió a Lola Hayes, ese jugador lee en voz alta el Prólogo de Lola (pág. 3)."}]},
+   scenarios:[
+    {code:"curtain_call",name:"Se cierra el telón",n:"I",page:4,
+     variants:[{sets:[["curtain_call"],["evil_portents"],["delusions"],["hauntings"],["cult_of_the_yellow_sign"],["striking_fear"],["rats"]],
+      steps:[
+       {t:"Deja aparte, fuera del juego: El hombre de la máscara pálida, Emisario real, todas las copias de Puerta del vestíbulo y todas las copias de Puerta de bastidores."},
+       {t:"Pon en juego Teatro, Vestíbulo, Palcos y Bastidores. Cada investigador comienza la partida en el Teatro (Lola Hayes, si está, comienza en los Bastidores)."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["La policía sospecha de los investigadores."],
+     res:[
+      {name:"Sin resolución (todos derrotados)",help:"Anota que el Extranjero sabe lo que intentan hacer los investigadores. Añade la Debilidad El hombre de la máscara pálida al mazo del investigador jefe (no cuenta para el tamaño de mazo). Haz 2 marcas en «Persiguiendo al Extranjero». PX: Victoria X.",tally:{stranger:2},notes:["El Extranjero sabe lo que intentan hacer los investigadores."]},
+      {name:"Resolución 1 (avisar a la policía)",help:"Anota que los investigadores trataron de avisar a la policía y marca una Convicción. Si habéis «robado en la taquilla», anota que la policía sospecha de los investigadores (botón de abajo). Anota que el Extranjero sabe lo que intentan hacer; el investigador jefe añade El hombre de la máscara pálida. Haz una marca en «Persiguiendo al Extranjero» por cada vez que El hombre de la máscara pálida fue derrotado en este escenario (ponlo a mano). PX: Victoria X.",tally:{conv:1},notes:["Los investigadores trataron de avisar a la policía.","El Extranjero sabe lo que intentan hacer los investigadores."]},
+      {name:"Resolución 2 (no acudir a la policía)",help:"Anota que los investigadores eligieron no acudir a la policía y marca una Duda. Anota que el Extranjero sabe lo que intentan hacer; el investigador jefe añade El hombre de la máscara pálida. Haz 2 marcas en «Persiguiendo al Extranjero». PX: Victoria X.",tally:{doubt:1,stranger:2},notes:["Los investigadores eligieron no acudir a la policía.","El Extranjero sabe lo que intentan hacer los investigadores."]}]},
+    {code:"the_last_king",name:"El Último Rey",n:"II",page:7,
+     variants:[{sets:[["the_last_king"],["hasturs_gift"],["decay"],["stranger"],["ancient_evils"]],
+      steps:[
+       {t:"Pon en juego los 6 Lugares (Recibidor, Patio, Sala de estar, Salón de baile, Comedor y Galería). Cada investigador comienza la partida en el Recibidor."},
+       {t:"Baraja las 5 cartas de Apoyo Transeúnte (Constance Dumaine, Jordan Perry, Ishimaru Haruko, Sebastien Moreau y Ashleigh Clarke) y coloca 1 al azar en cada Lugar excepto el Recibidor. Pon sobre cada una 1 pista más 1 pista adicional por investigador. No mires su otro lado."},
+       {t:"Pon aparte el Enemigo Dianne Devine, fuera del juego."},
+       {t:"Coloca las 5 cartas de Historia «Realidad repulsiva» bajo la carta de referencia de escenario, sin mirar su otro lado."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["VIP interrogados: Constance Dumaine","VIP interrogados: Jordan Perry","VIP interrogados: Ishimaru Haruko","VIP interrogados: Sebastien Moreau","VIP interrogados: Ashleigh Clarke","VIP muertos: Constance Dumaine","VIP muertos: Jordan Perry","VIP muertos: Ishimaru Haruko","VIP muertos: Sebastien Moreau","VIP muertos: Ashleigh Clarke"],
+     res:[
+      {name:"Resolución 1 (o sin resolución si alguien desistió)",help:"Anota en «VIP interrogados» a cada personaje «interrogado» y en «VIP muertos» cada Enemigo Poseído de la zona de victoria (botones de abajo). PX: Victoria X + 1 PX por cada 2 pistas que quedaran en el mazo de Acto, repartidos lo más equitativamente posible (súmalos a mano). Pasa al Interludio I.",notes:[]},
+      {name:"Resolución 2 (o sin resolución, todos derrotados)",help:"Anota los «VIP interrogados» y en «VIP muertos» cada Enemigo Poseído de la zona de victoria. PX: Victoria X + 1 PX por cada 2 pistas del mazo de Acto (repartidos). Bolsa: retira todas las fichas de Sectario, Tablilla y Ser antiguo y añade 1 de cada. Se omite el Interludio I.",bagSet:{cultist:1,tablet:1,elder_thing:1},skip:true,notes:[]},
+      {name:"Resolución 3",help:"Habéis olvidado la fiesta: los «VIP interrogados» se anotan y se tachan (no los añadas). Anota en «VIP muertos» cada Enemigo Lunático de la zona de victoria. PX: Victoria X + 1 PX por cada 2 pistas del mazo de Acto (repartidos). Bolsa: retira todas las fichas de Sectario, Tablilla y Ser antiguo y añade 1 de cada. Se omite el Interludio I.",bagSet:{cultist:1,tablet:1,elder_thing:1},skip:true,notes:[]}]},
+    {interlude:true,name:"Interludio I: La sombra de la realidad",page:9,text:"Lee el interludio (guía, pág. 9). Los investigadores deben decidir:",
+     opts:[
+      {name:"Volver dentro y seguir investigando",help:"La sombra de la realidad 1: anota que los investigadores se colaron en una reunión secreta y marca una Duda. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Ser antiguo.",notes:["Los investigadores se colaron en una reunión secreta."],tally:{doubt:1},bagSet:{cultist:0,tablet:0,elder_thing:2}},
+      {name:"Bloquear la puerta y huir",help:"La sombra de la realidad 2: anota que los investigadores huyeron de la fiesta. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas.",notes:["Los investigadores huyeron de la fiesta."],bagSet:{cultist:0,tablet:2,elder_thing:0}},
+      {name:"Acabar con ellos",help:"La sombra de la realidad 3: anota que los investigadores mataron a los monstruos de la fiesta y marca una Convicción. Los 5 VIP pasan a «VIP muertos». Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios.",notes:["Los investigadores mataron a los monstruos de la fiesta.","VIP muertos: Constance Dumaine","VIP muertos: Jordan Perry","VIP muertos: Ishimaru Haruko","VIP muertos: Sebastien Moreau","VIP muertos: Ashleigh Clarke"],tally:{conv:1},bagSet:{cultist:2,tablet:0,elder_thing:0}}]},
+    {code:"echoes_of_the_past",name:"Ecos del pasado",n:"III",page:10,
+     variants:[{sets:[["echoes_of_the_past"],["cult_of_the_yellow_sign"],["delusions"],["arkham",null,false,"Sólo las 5 Traiciones: 2× Pista falsa y 3× Sombra acechante"],["locked_doors"],["pentagram"]],
+      steps:[
+       {t:"Si Sebastien Moreau aparece en «VIP interrogados», lee la Información de Sebastien: tras poner en juego el Vestíbulo de entrada, coloca 1 pista sobre él.",note:"interrogados: Sebastien"},
+       {t:"Elige al azar 1 Lugar «Sociedad Histórica» Planta baja, 1 Primer piso y 1 Segundo piso y retíralos de la partida sin mirar su lado revelado."},
+       {t:"Pon en juego el Vestíbulo de entrada, ambas copias de Pasillos tranquilos y los 6 Lugares «Sociedad Histórica» restantes. Cada investigador comienza en el Vestíbulo de entrada."},
+       {t:"Pon aparte, fuera del juego: Biblioteca oculta, Juramentado poseído, Sr. Peabody, El Manto Andrajoso y Broche de ónice negro."},
+       {t:"Con 2 jugadores: busca 1 Buscador de Carcosa y hazlo aparecer en un Lugar «Sociedad Histórica» Segundo piso.",cond:"p2"},
+       {t:"Con 3 jugadores: busca 2 Buscadores de Carcosa y hazlos aparecer en Lugares «Sociedad Histórica» Segundo piso distintos.",cond:"p3"},
+       {t:"Con 4 jugadores: busca 3 Buscadores de Carcosa y hazlos aparecer en Lugares «Sociedad Histórica» Primer o Segundo piso distintos.",cond:"p4"},
+       {t:"Si los investigadores huyeron de la fiesta: cada investigador puede realizar 1 acción adicional durante su primer turno.",note:"huyeron de la fiesta"},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["VIP muertos: Sebastien Moreau"],
+     res:[
+      {name:"Resolución 1 (broche)",help:"Anota que los investigadores se llevaron el broche de ónice y marca una Convicción. Un investigador incluye la Debilidad Broche de ónice negro en su mazo durante el resto de la campaña (no cuenta para el tamaño). Si Sebastien Moreau (Histeria salvaje) está en la zona de victoria, anótalo en «VIP muertos». PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios.",tally:{conv:1},bagSet:{cultist:2,tablet:0,elder_thing:0},notes:["Los investigadores se llevaron el broche de ónice."]},
+      {name:"Resolución 2",help:"Anota que los investigadores dejaron el broche de ónice y marca una Duda. Si Sebastien Moreau (Histeria salvaje) está en la zona de victoria, anótalo en «VIP muertos». PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas.",tally:{doubt:1},bagSet:{cultist:0,tablet:2,elder_thing:0},notes:["Los investigadores dejaron el broche de ónice."]},
+      {name:"Resolución 3",help:"Anota que los investigadores destruyeron al juramentado. Un investigador cualquiera puede añadir El Manto Andrajoso a su mazo (cuenta para el tamaño). Sebastien a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas.",bagSet:{cultist:0,tablet:2,elder_thing:0},notes:["Los investigadores destruyeron al juramentado."]},
+      {name:"Resolución 4 (o sin resolución)",help:"Anota que los seguidores del signo encontraron el camino. PX: Victoria X + 1 de bonificación. Sebastien a «VIP muertos» si está en la zona de victoria. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 1 de cada.",xp:1,bagSet:{cultist:1,tablet:1,elder_thing:1},notes:["Los seguidores del signo encontraron el camino."]}]},
+    {code:"the_unspeakable_oath",name:"El juramento inconfesable",n:"IV",page:13,
+     pre:[{t:"Añade una ficha −2 a la bolsa durante el resto de la campaña (Fácil).",cond:"easy",bag:{"-2":1}},{t:"Añade una ficha −3 a la bolsa durante el resto de la campaña (Normal).",cond:"standard",bag:{"-3":1}},{t:"Añade una ficha −4 a la bolsa durante el resto de la campaña (Difícil).",cond:"hard",bag:{"-4":1}},{t:"Añade una ficha −5 a la bolsa durante el resto de la campaña (Experto).",cond:"expert",bag:{"-5":1}}],
+     variants:[{sets:[["the_unspeakable_oath"],["hasturs_gift"],["inhabitants_of_carcosa"],["delusions"],["decay"],["agents_of_hastur"]],
+      steps:[
+       {t:"Si los seguidores del signo encontraron el camino, lee la Introducción 1; si no, la Introducción 2. Después, la Introducción 3 (pág. 13).",note:"seguidores del signo encontraron el camino"},
+       {t:"Si Constance Dumaine aparece en «VIP interrogados», lee la Información de Constance: cada investigador coloca la primera carta de su mazo boca abajo en su zona de juego como un Apoyo Coraje de coste 0, sin iconos y con 2 de cordura.",note:"interrogados: Constance"},
+       {t:"Pon aparte en un montón los 7 Enemigos Monstruo y, en otro montón, los 7 Enemigos Poseído de los conjuntos reunidos."},
+       {t:"Elige al azar 1 copia de Pasillos del manicomio (Ala de pacientes este) y 1 de (Ala de pacientes oeste) y retíralas. Pon en juego los Pasillos del manicomio restantes; cada investigador comienza en unos Pasillos del manicomio de su elección."},
+       {t:"Pon aparte, fuera del juego, Daniel Chesterfield y todas las copias de Aislamiento de pacientes."},
+       {t:"Pon en juego Comedor, Cocina, Patio, Jardín, Enfermería y Pasillo del sótano."},
+       {t:"Añade la ficha de dificultad a la bolsa (botón de arriba «Aplicar a la bolsa»)."},
+       {t:"Si los investigadores se llevaron el broche de ónice, usa el Acto 2 «Los realmente graves» (v. I); si no, la v. II. Retira la otra versión.",note:"se llevaron el broche"},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["VIP muertos: Constance Dumaine"],
+     res:[
+      {name:"Resolución 1 (o sin resolución)",help:"Antes: cada investigador derrotado lee «Investigador derrotado» y se vuelve loco (márcalo en Estado). Anota que el Rey se cobró sus víctimas. Si no quedan investigadores suficientes, la campaña termina; si no, cada jugador con un investigador loco elige otro. Si llevabais el broche, elige un nuevo portador. Constance Dumaine (Sociable de más) a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios. Se omite el Interludio II.",bagSet:{cultist:2,tablet:0,elder_thing:0},skip:true,notes:["El Rey se cobró sus víctimas."]},
+      {name:"Resolución 2",help:"Antes: cada investigador derrotado lee «Investigador derrotado» y se vuelve loco. Anota que los investigadores fueron atacados al huir del manicomio; cada investigador sufre 1 trauma físico. Constance a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas. Pasa al Interludio II.",p:1,bagSet:{cultist:0,tablet:2,elder_thing:0},notes:["Los investigadores fueron atacados al huir del manicomio."]},
+      {name:"Resolución 3",help:"Antes: cada investigador derrotado lee «Investigador derrotado» y se vuelve loco. Anota que los investigadores escaparon del manicomio. Constance a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Seres antiguos. Pasa al Interludio II.",bagSet:{cultist:0,tablet:0,elder_thing:2},notes:["Los investigadores escaparon del manicomio."]}]},
+    {interlude:true,name:"Interludio II: Alma perdida",page:16,text:"Lee el interludio (guía, pág. 16): «Daniel sobrevivió» si un investigador desistió con la versión Apoyo de Daniel Chesterfield bajo su control; «Daniel fue poseído» si su versión Enemigo estaba en juego al terminar; si no, «Daniel no sobrevivió». Después, los investigadores deben decidir:",
+     opts:[
+      {name:"Daniel sobrevivió · Ignorar la advertencia",help:"+2 PX a cada investigador (Daniel sobrevivió). Anota que los investigadores ignoraron la advertencia de Daniel y marca dos Dudas.",xp:2,tally:{doubt:2},notes:["Los investigadores ignoraron la advertencia de Daniel."]},
+      {name:"Daniel sobrevivió · Hacer caso de la advertencia",help:"+2 PX (Daniel sobrevivió) +1 PX (advertencia) a cada investigador. Anota que los investigadores hicieron caso de la advertencia de Daniel y marca dos Convicciones. Desde ahora, quien pronuncie «HASTUR» durante un escenario o su preparación recibe 1 de horror.",xp:3,tally:{conv:2},notes:["Los investigadores hicieron caso de la advertencia de Daniel."]},
+      {name:"Daniel no sobrevivió o fue poseído · Ignorar",help:"Anota que los investigadores ignoraron la advertencia de Daniel y marca dos Dudas.",tally:{doubt:2},notes:["Los investigadores ignoraron la advertencia de Daniel."]},
+      {name:"Daniel no sobrevivió o fue poseído · Hacer caso",help:"+1 PX a cada investigador. Anota que los investigadores hicieron caso de la advertencia de Daniel y marca dos Convicciones. Desde ahora, quien pronuncie «HASTUR» durante un escenario o su preparación recibe 1 de horror.",xp:1,tally:{conv:2},notes:["Los investigadores hicieron caso de la advertencia de Daniel."]}]},
+    {code:"a_phantom_of_truth",name:"El Fantasma de la Verdad",n:"V",page:17,
+     variants:[{sets:[["a_phantom_of_truth"],["evil_portents"],["byakhee"],["stranger"],["agents_of_hastur"],["arkham",null,false,"Sólo las 5 Traiciones: 2× Pista falsa y 3× Sombra acechante"]],
+      steps:[
+       {t:"Si el Rey se cobró sus víctimas, lee la Introducción 1; si no, la Introducción 2. Después sigue los Sueños (págs. 17-18): pueden marcar Dudas o Convicciones (panel «Marcas») y dar la Debilidad «Alma perdida».",note:"Rey se cobró sus víctimas"},
+       {t:"Si Jordan Perry aparece en «VIP interrogados», lee la Información de Jordan: cada investigador comienza con 3 recursos adicionales y en Montparnasse en lugar de en la Gare d'Orsay.",note:"interrogados: Jordan"},
+       {t:"Dudas ≥ Convicciones: retira las 2 copias de Soles gemelos y las 3 de Sombra acechante, y usa el Acto 1 «La conspiración parisina» (v. I).",cond:"dge"},
+       {t:"Más Convicciones que Dudas: retira las 2 copias de Surgen estrellas negras y las de Pista falsa, y usa el Acto 1 «La conspiración parisina» (v. II).",cond:"cgt"},
+       {t:"Elige al azar 1 de los 2 Lugares Montmartre, 1 de los 2 Opéra Garnier y 1 de los 2 Le Marais y ponlos en juego; retira las otras versiones."},
+       {t:"Pon en juego Montparnasse, Gare d'Orsay, Grand Guignol, Canal Saint-Martin, Cementerio Père-Lachaise, Notre-Dame y Jardines de Luxemburgo. Cada investigador comienza en la Gare d'Orsay."},
+       {t:"Pon aparte, fuera del juego, el Enemigo de doble cara El organista y las copias que queden de la Debilidad «Alma perdida»."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["VIP muertos: Jordan Perry"],
+     res:[
+      {name:"Sin resolución",help:"Anota que los investigadores escaparon de la mirada del Fantasma. Jordan Perry (Una presencia imponente) a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Seres antiguos.",bagSet:{cultist:0,tablet:0,elder_thing:2},notes:["Los investigadores escaparon de la mirada del Fantasma."]},
+      {name:"Resolución 1",help:"Anota que los investigadores encontraron la casa de Nigel. Jordan a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios.",bagSet:{cultist:2,tablet:0,elder_thing:0},notes:["Los investigadores encontraron la casa de Nigel."]},
+      {name:"Resolución 2",help:"Anota que los investigadores encontraron a Nigel Engram. Cada investigador sufre 1 trauma mental y obtiene 2 PX de bonificación. Jordan a «VIP muertos» si está en la zona de victoria. PX: Victoria X + 2. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas.",xp:2,m:1,bagSet:{cultist:0,tablet:2,elder_thing:0},notes:["Los investigadores encontraron a Nigel Engram."]},
+      {name:"Resolución 3",help:"Anota que los investigadores no lograron encontrar a Nigel. Jordan a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Seres antiguos.",bagSet:{cultist:0,tablet:0,elder_thing:2},notes:["Los investigadores no lograron encontrar a Nigel."]}]},
+    {code:"the_pallid_mask",name:"La máscara pálida",n:"VI",page:22,
+     variants:[{sets:[["the_pallid_mask"],["ghouls"],["hauntings"],["chilling_cold"]],
+      steps:[
+       {t:"Si los investigadores encontraron la casa de Nigel o encontraron a Nigel Engram, lee la Introducción 2 y anota que entraron en las catacumbas por su cuenta. Si no, lee la Introducción 1 y anota que despertaron en las catacumbas (añade la nota en el registro).",note:"la casa de Nigel|a Nigel Engram"},
+       {t:"Si Ishimaru Haruko aparece en «VIP interrogados», lee la Información de Haruko: los investigadores abrieron un pasadizo secreto.",note:"interrogados: Ishimaru"},
+       {t:"Busca la Tumba de sombras y el Pasadizo bloqueado (lados revelados de Lugares Catacumbas) y ponlos aparte."},
+       {t:"Si despertaron en las catacumbas: pon en juego un Lugar Catacumbas aleatorio (no esos dos) como «Lugar inicial», con una ficha de Recursos encima.",note:"despertaron en las catacumbas"},
+       {t:"Si entraron en las catacumbas por su cuenta: pon en juego La puerta al Infierno como «Lugar inicial», con una ficha de Recursos encima.",note:"por su cuenta"},
+       {t:"Mazo de Catacumbas: baraja la Tumba de sombras y el Pasadizo bloqueado con otros 3 Lugares Catacumbas (las 5 cartas de abajo) y coloca encima los demás en orden aleatorio, todos por el lado Catacumbas."},
+       {t:"Cada investigador comienza en el Lugar inicial. Si abristeis un pasadizo secreto, elige un Lugar Catacumbas adyacente y revélalo."},
+       {t:"El afectado por El hombre de la máscara pálida la busca en su mazo y la pone aparte, fuera del juego."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros. Reglas de adyacencia de las catacumbas: guía, pág. 23."}]}],
+     noteOpts:["Los investigadores despertaron en las catacumbas.","Los investigadores entraron en las catacumbas por su cuenta.","VIP muertos: Ishimaru Haruko","Leyó el segundo acto: [investigador]"],
+     res:[
+      {name:"Sin resolución (todos derrotados)",help:"Anota que los investigadores conocen la ubicación del portal. Cada investigador decide si lee el segundo acto de El Rey de Amarillo (al menos 1 debe hacerlo): anota sus nombres; cada lector añade una Debilidad básica aleatoria Locura o Pacto (no cuenta para el tamaño) y obtiene 2 PX adicionales (súmalos sólo en su fila). Haruko (Sólo piel y huesos) a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Seres antiguos.",bagSet:{cultist:0,tablet:0,elder_thing:2},notes:["Los investigadores conocen la ubicación del portal."]},
+      {name:"Resolución 1",help:"Anota que los investigadores conocen la ubicación del portal. Haruko a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios.",bagSet:{cultist:2,tablet:0,elder_thing:0},notes:["Los investigadores conocen la ubicación del portal."]},
+      {name:"Resolución 2",help:"Anota que los investigadores conocen la ubicación del portal y haz 2 marcas en «Persiguiendo al Extranjero». Haruko a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Tablillas.",tally:{stranger:2},bagSet:{cultist:0,tablet:2,elder_thing:0},notes:["Los investigadores conocen la ubicación del portal."]}]},
+    {code:"black_stars_rise",name:"Surgen estrellas negras",n:"VII",page:25,
+     pre:[{t:"Añade una ficha −3 a la bolsa durante el resto de la campaña (Fácil).",cond:"easy",bag:{"-3":1}},{t:"Añade una ficha −5 a la bolsa durante el resto de la campaña (Normal).",cond:"standard",bag:{"-5":1}},{t:"Añade una ficha −6 a la bolsa durante el resto de la campaña (Difícil).",cond:"hard",bag:{"-6":1}},{t:"Añade una ficha −7 a la bolsa durante el resto de la campaña (Experto).",cond:"expert",bag:{"-7":1}}],
+     variants:[{sets:[["black_stars_rise"],["evil_portents"],["byakhee"],["inhabitants_of_carcosa"],["stranger"],["pentagram"],["ancient_evils"],["flood",null,false,"Versiones de algunas cartas de Surgen estrellas negras (reverso La inundación de abajo)"],["vortex",null,false,"Versiones con reverso El vórtice de arriba"]],
+      steps:[
+       {t:"Si Ashleigh Clarke aparece en «VIP interrogados», lee la Información de Ashleigh: una vez por partida (límite de grupo), como capacidad activada, un investigador puede retirar 1 Perdición de un plan en juego.",note:"interrogados: Ashleigh"},
+       {t:"Añade la ficha de dificultad a la bolsa (botón de arriba «Aplicar a la bolsa»)."},
+       {t:"Separa en 2 montones, según el reverso (La inundación de abajo / El vórtice de arriba), las copias de Plan 2a «Que ruja la tormenta», Plan 2c «La entidad de arriba», Capilla de san Auberto y Torre de la abadía. Dales la vuelta, mézclalos y retira 1 montón al azar; usa el otro sin mirar los reversos."},
+       {t:"No hay mazo de Acto: crea 2 mazos de Plan (1a-2a-3a y 1c-2c-3c) con las versiones elegidas."},
+       {t:"Pon aparte, fuera del juego: Actos 3a y 3c, Bestia de Aldebarán, todas las copias de Terror de la marea y de Buscador de la grieta, Claustro, Sala del caballero, Torre de la abadía y Capilla de san Auberto."},
+       {t:"Elige al azar 1 de las 2 versiones del Coro gótico y ponla aparte; retira la otra."},
+       {t:"Elige al azar 1 Torre norte, 1 Muro exterior y 1 Escalones rotos y ponlos en juego (retira las otras versiones). Pon en juego Porte de l'Avancée, Grand Rue e Iglesia de la abadía. Cada investigador comienza en la Porte de l'Avancée."},
+       {t:"Cada investigador busca en su colección una Debilidad básica aleatoria Locura, Pacto, Sectario o Detective y la añade a su mazo."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros. Reglas de los dos planes: guía, pág. 26."}]}],
+     noteOpts:["VIP muertos: Ashleigh Clarke"],
+     res:[
+      {name:"Resolución 1 (camino de abajo)",help:"Anota que los investigadores abrieron el camino de abajo. Ashleigh Clarke a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios y 2 Tablillas.",bagSet:{cultist:2,tablet:2,elder_thing:0},notes:["Los investigadores abrieron el camino de abajo."]},
+      {name:"Resolución 2 (camino de arriba)",help:"Anota que los investigadores abrieron el camino de arriba. Ashleigh a «VIP muertos» si está en la zona de victoria. PX: Victoria X. Bolsa: retira Sectario, Tablilla y Ser antiguo y añade 2 Sectarios y 2 Seres antiguos.",bagSet:{cultist:2,tablet:0,elder_thing:2},notes:["Los investigadores abrieron el camino de arriba."]},
+      {name:"Resolución 3 (o sin resolución)",help:"Carcosa se fusiona con nuestro mundo. Todos los investigadores se vuelven locos. Los investigadores pierden la campaña.",st:"insane",notes:["El reino de Carcosa se fusionó con el nuestro, y Hastur gobierna en ambos."]}]},
+    {code:"dim_carcosa",name:"Penumbrosa Carcosa",n:"VIII",page:28,
+     variants:[{sets:[["dim_carcosa"],["delusions"],["cult_of_the_yellow_sign"],["inhabitants_of_carcosa"],["agents_of_hastur"],["striking_fear"]],
+      steps:[
+       {t:"Si abristeis el camino de abajo, lee la Introducción 1; si abristeis el de arriba, la Introducción 2 (pág. 28).",note:"camino de"},
+       {t:"Acto 2 «En busca del Extranjero» (v. I): 5 o menos Dudas y Convicciones en total.",cond:"t5"},
+       {t:"Acto 2 «En busca del Extranjero» (v. II): 6 o más en total y más Dudas que Convicciones.",cond:"t6d"},
+       {t:"Acto 2 «En busca del Extranjero» (v. III): 6 o más en total y más Convicciones que Dudas.",cond:"t6c"},
+       {t:"Mismo número de Dudas que de Convicciones (6 o más en total): elige el Acto 2 v. II o v. III.",cond:"t6e"},
+       {t:"Pon en juego al azar 1 copia de Llanuras inhóspitas, Calles penumbrosas, Ruinas de Carcosa y Profundidades de Demhe; aparta las demás copias. Pon en juego Costas de Hali, Torres oscuras y Palacio del Rey."},
+       {t:"Camino de abajo: cada investigador comienza en las Costas de Hali.",note:"camino de abajo"},
+       {t:"Camino de arriba: cada investigador comienza en las Torres oscuras.",note:"camino de arriba"},
+       {t:"Deja aparte, fuera del juego: Hastur (El Rey de Amarillo), Hastur (Señor de Carcosa), Hastur (El Rey Andrajoso) y Bestia de Aldebarán."},
+       {t:"Persiguiendo al Extranjero con 2 marcas o menos: añade 3 Perdiciones al plan 1a.",cond:"m2"},
+       {t:"Persiguiendo al Extranjero con 3 a 5 marcas: añade 2 Perdiciones al plan 1a.",cond:"m35"},
+       {t:"Persiguiendo al Extranjero con 6 a 8 marcas: añade 1 Perdición al plan 1a.",cond:"m68"},
+       {t:"Persiguiendo al Extranjero con 9 marcas o más: no hay cambios.",cond:"m9"},
+       {t:"Cada investigador recibe horror directo igual a la mitad de su cordura, redondeando hacia abajo (no puede prevenirse ni derrotarle; ver «Cordura en el reino de Carcosa», pág. 29)."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+     noteOpts:["Terminó con «Posesión» en la mano: [investigador]"],
+     res:[
+      {name:"Resolución 1",help:"Anota que los investigadores impidieron que Hastur escapara de su prisión y los nombres de quienes acabaron con al menos 1 «Posesión» en la mano. Cada investigador sufre 2 traumas físicos y 2 mentales. PX: Victoria X + 5. ¡Los investigadores ganan la campaña!",xp:5,p:2,m:2,notes:["Los investigadores impidieron que Hastur escapara de su prisión."]},
+      {name:"Resolución 2",help:"Anota que los investigadores impidieron que Hastur escapara de su prisión y quiénes acabaron con «Posesión» en la mano. Cada investigador sufre 2 traumas mentales. PX: Victoria X + 5. ¡Los investigadores ganan la campaña!",xp:5,m:2,notes:["Los investigadores impidieron que Hastur escapara de su prisión."]},
+      {name:"Resolución 3",help:"Anota que los investigadores impidieron que Hastur escapara de su prisión y quiénes acabaron con «Posesión» en la mano. Cada investigador sufre 2 traumas físicos. PX: Victoria X + 5. ¡Los investigadores ganan la campaña!",xp:5,p:2,notes:["Los investigadores impidieron que Hastur escapara de su prisión."]},
+      {name:"Resolución 4 (sin resolución y Convicciones ≥ Dudas)",help:"Carcosa se fusiona con nuestro mundo. Todos los investigadores se vuelven locos. Los investigadores pierden la campaña.",st:"insane",notes:["El reino de Carcosa se fusionó con el nuestro, y Hastur gobierna en ambos."]},
+      {name:"Resolución 5 (sin resolución y más Dudas)",help:"Hastur te tiene en su poder. Todos los investigadores se vuelven locos. Los investigadores pierden la campaña.",st:"insane",notes:["Hastur te tiene en su poder."]}]},
+    {epilogue:true,name:"Epílogo",page:33,text:"Si habéis ganado, leed el Epílogo (guía, pág. 33)."}]},
+  // La noche de la fanática (guía revisada que pasó Amaro, docs/campanas/la-noche-de-la-fanatica/)
+  notz:{name:"La noche de la fanática",guide:"Guía de campaña La noche de la fanática (edición revisada)",
+   bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         standard:bagOf("+1,0,0,-1,-1,-1,-2,-2,-3,-4,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         hard:bagOf("0,0,0,-1,-1,-2,-2,-3,-3,-4,-5,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         expert:bagOf("0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-6,-8,skull,skull,cultist,tablet,auto_fail,elder_sign")},
+   rules:["Campaña del Capítulo 1 (caja básica): usa investigadores y cartas del Capítulo 1.",
+    "Si te preocupa sufrir un trauma, desistir en un escenario casi siempre es mejor que ser derrotado (guía, pág. 3).",
+    "Experiencia: una carta nueva cuesta su nivel (mínimo 1); mejorar una carta cuesta la diferencia de niveles (guía, pág. 3)."],
+   prologue:{page:1,text:"Lee la introducción (guía, pág. 1). Elegid investigadores y cread los mazos; elegid la dificultad y la bolsa de caos correspondiente.",steps:[]},
+   scenarios:[
+    {code:"the_gathering",name:"El encuentro",n:"I",page:2,
+     variants:[{sets:[["torch"],["rats"],["ghouls"],["striking_fear"],["ancient_evils"],["chilling_cold"]],
+      steps:[
+       {t:"Pon en juego el Lugar Estudio. Deja aparte todos los demás Lugares, fuera del juego. Cada investigador comienza la partida en el Estudio."},
+       {t:"Deja aparte las cartas Sacerdote gul y Lita Chantler, fuera del juego."},
+       {t:"Baraja el resto de cartas de Encuentro de los conjuntos de encuentros que has reunido para formar el mazo de Encuentros."}]}],
+     res:[
+      {name:"Sin resolución",help:"Escapáis con la mujer de la salita. El investigador jefe obtiene Lita Chantler (no cuenta para el tamaño de mazo). PX: Victoria X + 2 de bonificación.",xp:2,notes:["Tu casa sigue en pie.","El Sacerdote gul sigue vivo.","[investigador jefe] obtiene Lita Chantler."]},
+      {name:"Resolución 1",help:"La mujer prende fuego a tu casa. El investigador jefe obtiene Lita Chantler y sufre 1 trauma mental (anótalo solo en su fila). PX: Victoria X (añade los Lugares pertinentes a la zona de victoria) + 2 de bonificación.",xp:2,notes:["Tu casa ha ardido hasta los cimientos.","[investigador jefe] obtiene Lita Chantler."]},
+      {name:"Resolución 2",help:"Echáis a la fanática de tu casa. El investigador jefe obtiene 1 PX más por negarse (súmalo solo en su fila). PX: Victoria X + 2 de bonificación.",xp:2,notes:["Tu casa sigue en pie."]},
+      {name:"Resolución 3",help:"Atrapados por la horda: cada investigador que no haya desistido está muerto. Si no quedan suficientes, la campaña termina y perdéis; si no, cada jugador con un investigador muerto elige otro. Si el investigador jefe ha muerto, elegid quién obtiene Lita Chantler.",notes:["Lita se vio obligada a encontrar a otros que la ayudaran en su causa.","Tu casa sigue en pie.","El Sacerdote gul sigue vivo."]}]},
+    {code:"the_midnight_masks",name:"Las máscaras de medianoche",n:"II",page:4,
+     variants:[{sets:[["arkham"],["chilling_cold"],["nightgaunts"],["pentagram"],["locked_doors"],["cultists",null,true,"Barájalo aparte como «mazo de Sectarios»"]],
+      steps:[
+       {t:"Lee la Introducción 1 si Lita se vio obligada a encontrar a otros para que la ayudaran en su causa; si no, la Introducción 2. Después, la Introducción 3 (guía, pág. 4).",note:"Lita se vio obligada"},
+       {t:"Pon aparte el conjunto Secta de Umôrdhoth como un «mazo de Sectarios» separado y barájalo."},
+       {t:"Elige al azar uno de los dos Lugares Centro y uno de los dos Lugares Barrio Sur y ponlos en juego. Retira las demás versiones de la partida."},
+       {t:"Pon en juego Barrio Norte, Barrio Este, Barrio Fluvial, Hospital de Santa María, Cementerio, Universidad Miskatonic y Tu casa (distribución sugerida en la pág. 5)."},
+       {t:"Con 2 jugadores: busca 1 Acólito en los conjuntos reunidos y haz que aparezca en el Barrio Sur.",cond:"p2"},
+       {t:"Con 3 jugadores: busca 2 Acólitos; haz que aparezca 1 en el Barrio Sur y otro en el Centro.",cond:"p3"},
+       {t:"Con 4 jugadores: busca 3 Acólitos; haz que aparezca 1 en el Barrio Sur, 1 en el Centro y 1 en el Cementerio.",cond:"p4"},
+       {t:"Si tu casa ha ardido hasta los cimientos: retira Tu casa de la partida. Cada investigador comienza en el Barrio Fluvial.",note:"ardido hasta los cimientos"},
+       {t:"Si tu casa sigue en pie: cada investigador comienza la partida en Tu casa.",note:"Tu casa sigue en pie"},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."},
+       {t:"Si el Sacerdote gul sigue vivo: añádelo al mazo de Encuentros y baraja éste.",note:"Sacerdote gul sigue vivo"},
+       {t:"Nota: la Perdición que haya sobre los Enemigos cuenta para hacer avanzar el plan."}]}],
+     noteOpts:["Sectarios que interrogamos: Drew «el Hombre Lobo»","Sectarios que interrogamos: Herman Collins","Sectarios que interrogamos: Peter Warren","Sectarios que interrogamos: Victoria Devereux","Sectarios que interrogamos: Ruth Turner","Sectarios que interrogamos: El cazador enmascarado","Sectarios que escaparon: Drew «el Hombre Lobo»","Sectarios que escaparon: Herman Collins","Sectarios que escaparon: Peter Warren","Sectarios que escaparon: Victoria Devereux","Sectarios que escaparon: Ruth Turner","Sectarios que escaparon: El cazador enmascarado"],
+     res:[
+      {name:"Sin resolución (lee la Resolución 1)",help:"Como la Resolución 1: anota en «Sectarios que interrogamos» los Sectarios únicos de la zona de victoria y en «Sectarios que escaparon» los Enemigos únicos que queden en el mazo de Sectarios o en juego. Si el Sacerdote gul está en la zona de victoria, tacha «el Sacerdote gul sigue vivo». PX: Victoria X.",notes:[]},
+      {name:"Resolución 1",help:"Anota en «Sectarios que interrogamos» los Sectarios únicos de la zona de victoria y en «Sectarios que escaparon» los Enemigos únicos que queden en el mazo de Sectarios o en juego (usa los botones de abajo). Si el Sacerdote gul está en la zona de victoria, tacha «el Sacerdote gul sigue vivo». PX: Victoria X.",notes:[]},
+      {name:"Resolución 2 (medianoche)",help:"Suenan las doce. Igual que la Resolución 1; si estás en el plan 1, anota también «El cazador enmascarado» entre los que escaparon. Anota que es más de medianoche. PX: Victoria X.",notes:["Es más de medianoche."]}]},
+    {code:"the_devourer_below",name:"El Devorador de las Profundidades",n:"III",page:6,
+     pre:[{t:"Añade 1 ficha de Ser antiguo a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1}}],
+     variants:[{sets:[["tentacles"],["ancient_evils"],["striking_fear"],["ghouls"],["pentagram"],["agents_of_yog",null,false,"Elige al azar 1 de los 4 conjuntos de Agentes"],["agents_of_shub",null,false,"o este"],["agents_of_cthulhu",null,false,"o este"],["agents_of_hastur",null,false,"o este"]],
+      steps:[
+       {t:"Pon en juego el Lugar Sendero principal. Baraja las 6 copias de Bosques de Arkham, elige 4 al azar y ponlas en juego sin mirar sus lados revelados. Retira las otras 2. Cada investigador comienza en el Sendero principal."},
+       {t:"Pon aparte las cartas Lugar del ritual y Umôrdhoth, fuera del juego."},
+       {t:"Elige al azar 1 de los 4 conjuntos de Agentes (Yog-Sothoth, Shub-Niggurath, Cthulhu o Hastur). Sin mirarlo, barájalo con el resto de cartas de Encuentro para formar el mazo de Encuentros. Retira los otros 3."},
+       {t:"Cuenta los nombres de «Sectarios que escaparon»: 1-2 → 1 Perdición sobre el plan 1a; 3-4 → 2; 5-6 → 3.",note:"Sectarios que escaparon"},
+       {t:"Añade 1 ficha de Ser antiguo a la bolsa de caos durante el resto de la campaña."},
+       {t:"Si es más de medianoche, cada jugador descarta 2 cartas al azar de su mano inicial.",note:"más de medianoche"},
+       {t:"Si el Sacerdote gul sigue vivo, añádelo al mazo de Encuentros y baraja éste.",note:"Sacerdote gul sigue vivo"}]}],
+     res:[
+      {name:"Sin resolución",help:"Lita huye. Arkham sucumbe a la venganza de Umôrdhoth. Todos los investigadores supervivientes han muerto. Los investigadores pierden.",st:"dead",notes:["Arkham sucumbió a la terrible venganza de Umôrdhoth."]},
+      {name:"Resolución 1",help:"Habéis evitado la invocación. Cada investigador sufre 2 traumas mentales. PX: Victoria X + 5 de bonificación. ¡Los investigadores ganan!",xp:5,m:2,notes:["El ritual para invocar a Umôrdhoth fue roto."]},
+      {name:"Resolución 2",help:"Habéis repelido a Umôrdhoth. Cada investigador sufre 2 traumas físicos y 2 mentales. PX: Victoria X + 10 de bonificación. ¡Los investigadores ganan!",xp:10,p:2,m:2,notes:["Los investigadores repelieron a Umôrdhoth."]},
+      {name:"Resolución 3",help:"Sacrificáis a Lita. Cada investigador sufre 2 traumas físicos y 2 mentales y añade a su mazo una Debilidad Locura aleatoria. PX: Victoria X. Habéis sobrevivido.",p:2,m:2,notes:["Los investigadores sacrificaron a Lita Chantler a Umôrdhoth."]}]},
+    {epilogue:true,name:"El fin... ¿o no?",page:7,text:"Lee «El fin... ¿o no?» (guía, pág. 7). Podéis volver a jugarla con otros investigadores o en una dificultad más elevada."}]},
   // Escenario independiente (reglamento, pág. 23): se juega como una campaña de un solo escenario.
   // La hoja de reglas del escenario sólo existe en inglés y Amaro no la ha pasado todavía: la bolsa es la de la caja
   // básica del Capítulo 2 como punto de partida; ajústala con la hoja del escenario.
@@ -1375,7 +1643,7 @@ function drawHTML(c){
    ${DRAWHIST.length>1?`<p class="dhist"><small>Anteriores:</small> ${DRAWHIST.slice(1,6).map(h=>h.map(tokHTML).join("")).join(" · ")}</p>`:""}</div>`;
 }
 const bagHTML=b=>TOKORD.concat(Object.keys(b).filter(k=>!TOKORD.includes(k))).filter(k=>b[k]>0).map(k=>Array(b[k]).fill(tokHTML(k)).join("")).join("");
-const condOk=(c,cp)=>{if(!c)return true;const n=cp.decks.length;return c.split(" ").some(x=>x===cp.diff||(x==="p34"&&n>=3)||(x==="p12"&&n<=2)||(x==="p1"&&n===1)||(x==="p2"&&n===2))};
+const condOk=(c,cp)=>{if(!c)return true;const n=cp.decks.length,T=cp.tally||{},du=T.doubt||0,cv=T.conv||0,mk=T.stranger||0;return c.split(" ").some(x=>x===cp.diff||(x==="dge"&&du>=cv)||(x==="cgt"&&cv>du)||(x==="t5"&&du+cv<=5)||(x==="t6d"&&du+cv>=6&&du>cv)||(x==="t6c"&&du+cv>=6&&cv>du)||(x==="t6e"&&du+cv>=6&&du===cv)||(x==="m2"&&mk<=2)||(x==="m35"&&mk>=3&&mk<=5)||(x==="m68"&&mk>=6&&mk<=8)||(x==="m9"&&mk>=9)||(x==="p34"&&n>=3)||(x==="p12"&&n<=2)||(x==="p1"&&n===1)||(x==="p2"&&n===2)||(x==="p3"&&n===3)||(x==="p4"&&n===4))};
 let CAMPS={},ccur=null,cWiz=null;const KEYC="ahlcg-camps-v1";
 function loadCamps(){try{CAMPS=JSON.parse(localStorage.getItem(KEYC)||"{}")}catch(e){CAMPS={}}}
 let csaveT=null;
@@ -1445,7 +1713,7 @@ function invPanel(c){
 }
 function setupHTML(c){
   const g=GUIDE[c.camp],s=cSteps(g)[c.idx];if(!s)return "";
-  if(s.interlude||s.epilogue)return `<div class="panel"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p><div class="tools"><button class="btn pri" data-cnext="1">Hecho, continuar</button></div></div>`;
+  if(s.interlude||s.epilogue)return `<div class="panel"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p>${s.opts?`<div class="cpick">${s.opts.map((o,i)=>`<button class="cp" data-copt="${i}"><b>${esc(o.name)}</b><small>${esc(o.help)}</small></button>`).join("")}</div><p class="status">Al elegir una opción se anotan las notas, las marcas, los PX y los cambios de la bolsa, y se pasa al siguiente escenario.</p>`:`<div class="tools"><button class="btn pri" data-cnext="1">Hecho, continuar</button></div>`}</div>`;
   const vi=s.variants.length>1?c.variant[s.code]:0;
   let h=`<div class="panel"><h3>Escenario ${s.n}: ${esc(s.name)} <small class="status">guía, pág. ${s.page}</small></h3>`;
   if(s.variants.length>1&&vi==null){
@@ -1473,7 +1741,7 @@ function setupHTML(c){
    <h4>1. Preparación general</h4><ol class="chk">${prep.map((t,i)=>ck("g"+i,esc(t))).join("")}</ol>
    <h4>2. Reúne estos conjuntos de encuentros (${sets.length})</h4><ul class="sets">${sets.map(([k,cond,core,note])=>{const cards=ALL.filter(x=>x.encounter_code===k&&!x.linked_to_code),q=cards.reduce((a,x)=>a+(x.quantity||1),0);
      return `<li><label><input type="checkbox" data-cchk="s_${k}" ${(c.check?.[c.idx]||{})["s_"+k]?"checked":""}> ${eico(k)}<b>${esc(SETS[k]||k)}</b> <small>${q} cartas${core?" · caja básica":""}${cond?` · ${/^p\d/.test(cond)?({p1:"1 jugador",p2:"2 jugadores",p12:"1-2 jugadores",p34:"3-4 jugadores"})[cond]:cond.split(" ").map(x=>DIFF[x]).join("/")}`:""}</small></label>${note?`<div class="status">${esc(note)}</div>`:""}</li>`}).join("")}</ul>
-   <h4>3. Preparación del escenario</h4><ol class="chk">${v.steps.filter(x=>condOk(x.cond,c)).map((x,i)=>ck("e"+i,esc(x.t)+(x.note&&c.notes.some(n=>n.toLowerCase().includes(x.note.toLowerCase()))?` <em class="reg">✓ según tu registro</em>`:""))).join("")}</ol>
+   <h4>3. Preparación del escenario</h4><ol class="chk">${v.steps.filter(x=>condOk(x.cond,c)).map((x,i)=>ck("e"+i,esc(x.t)+(x.note&&x.note.split("|").some(q=>c.notes.some(n=>n.toLowerCase().includes(q.toLowerCase())))?` <em class="reg">✓ según tu registro</em>`:""))).join("")}</ol>
    <h4>4. Mazos de Acto y Plan</h4><ol class="chk">${ck("ap1","Crea el mazo de Plan en orden (1a arriba) y el mazo de Acto en orden (1a arriba), salvo que la preparación indique otra cosa.")}${ck("ap2",`Coloca la carta de referencia del escenario por el lado ${c.diff==="easy"||c.diff==="standard"?"Fácil/Normal":"Difícil/Experto"}.`)}${ck("ap3","¡A jugar! Empieza la primera ronda (se salta la fase de Mitos de la primera ronda).")}</ol>
    <div class="tools"><button class="btn pri" data-cres="1">Registrar resultado de la sesión</button></div></div>`;
   return h;
@@ -1485,6 +1753,7 @@ function resultForm(c){
    ${s.res?`<p class="note2" id="crHelp">Elige la resolución que leíste en la guía (pág. ${s.page}+) y rellenaré PX de bonificación, traumas y notas. Suma a mano los PX de Victoria X de la zona de victoria.</p>`:""}
    <table class="crt"><thead><tr><th>Investigador</th><th>PX ganados${s.res?" (bonif. + Victoria X)":""}</th><th>Trauma físico +</th><th>Trauma mental +</th><th>Estado</th></tr></thead><tbody>${c.decks.map(id=>{const d=decks[id];if(!d)return "";return `<tr data-cr="${esc(id)}"><td>${esc(nm(C[d.inv]))}</td><td><input type="number" min="0" max="30" value="0" class="btn crx"></td><td><input type="number" min="0" max="10" value="0" class="btn crp"></td><td><input type="number" min="0" max="10" value="0" class="btn crm"></td><td><select class="btn crs"><option value="">Bien</option><option value="dead">Muerto</option><option value="insane">Loco</option></select></td></tr>`}).join("")}</tbody></table>
    <p><b>Cambios en la bolsa de caos</b> (según la resolución)</p><div class="bagedit">${["blood","cultist","tablet","elder_thing","skull","bless","curse"].map(k=>`<span>${tokHTML(k)} <input type="number" value="0" min="-12" max="12" class="btn crb" data-tok="${k}"></span>`).join("")}</div>
+   ${GUIDE[c.camp].tallies?`<p><b>Marcas en el registro de campaña</b> (según la resolución)</p><div class="bagedit">${GUIDE[c.camp].tallies.map(x=>`<span>${esc(x.name)} <input type="number" value="0" min="-10" max="20" class="btn crtal" data-tal="${x.k}"></span>`).join("")}</div>`:""}
    <label class="fl2">Notas para el registro de campaña (una por línea, tal cual las indica la guía)<textarea id="crNotes" class="btn" rows="4" placeholder="Los investigadores mataron a Julia Stern."></textarea></label>
    ${s.noteOpts?`<div class="nopts"><span class="status">Añadir nota:</span>${s.noteOpts.map(n=>`<button class="btn" data-cnopt="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
    <div class="tools"><button class="btn" data-cres="0">Cancelar</button><button class="btn pri" data-csave="1">Guardar sesión y pasar al siguiente</button></div></div>`;
@@ -1503,6 +1772,7 @@ function renderCamp(){
   el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button><div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
    ${tl}<div class="cgrid"><div>${main}</div><aside><div class="panel"><h3>Investigadores</h3>${invPanel(c)}</div>
    <div class="panel"><h3>Bolsa de caos</h3>${drawHTML(c)}<p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
+   ${g.tallies?`<div class="panel"><h3>Marcas</h3><div class="bagedit sm tal">${g.tallies.map(x=>`<span title="${esc(x.help||"")}">${esc(x.name)} <button class="btn" data-ctal="${x.k}" data-d="-1">−</button><b>${(c.tally||{})[x.k]||0}</b><button class="btn" data-ctal="${x.k}" data-d="1">+</button></span>`).join("")}</div></div>`:""}
    <div class="panel"><h3>Registro de campaña</h3>${c.notes.length?`<ul class="notes">${c.notes.map((n,i)=>`<li><span>${esc(n)}</span><button class="lnk" data-cdeln="${i}" title="Tachar">×</button></li>`).join("")}</ul>`:`<p class="status">Sin notas todavía.</p>`}
     <div class="addn"><input id="cNote" class="btn" placeholder="Añadir nota…"><button class="btn" data-caddn="1">Añadir</button></div></div>
    <div class="panel"><h3>Sesiones</h3><ul class="clog">${log}</ul></div>
@@ -1530,6 +1800,14 @@ function campClick(t){
   const cv=t.closest("[data-cvar]");if(cv){const i=+cv.dataset.cvar;if(i<0)delete c.variant[s.code];else{c.variant[s.code]=i;c.log.push({t:Date.now(),txt:`${s.name}: ${s.variants[i].name}`})}saveCamp(c);renderCamp();return true}
   if(t.closest("[data-cpre]")){const pp=(s.pre||[]).filter(p=>condOk(p.cond,c));for(const p of pp)for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${pp.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
   const dw=t.closest("[data-cdraw]");if(dw){drawTok(c,dw.dataset.cdraw==="new");renderCamp();return true}
+  const ct=t.closest("[data-ctal]");if(ct){const k=ct.dataset.ctal;(c.tally??={})[k]=Math.max(0,(c.tally[k]||0)+ +ct.dataset.d);saveCamp(c);renderCamp();return true}
+  const co=t.closest("[data-copt]");if(co&&s?.opts){const o=s.opts[+co.dataset.copt],bd=[];
+    c.notes.push(...(o.notes||[]));
+    for(const [k,v] of Object.entries(o.tally||{})){(c.tally??={})[k]=Math.max(0,(c.tally[k]||0)+v);bd.push(`+${v} ${(g.tallies||[]).find(x=>x.k===k)?.name||k}`)}
+    for(const [k,v] of Object.entries(o.bagSet||{})){c.bag[k]=v;bd.push(`${TOK[k]}: ${v}`)}
+    if(o.xp)c.decks.forEach(id=>{const d=decks[id];if(d){d.xpEarned=(d.xpEarned||0)+o.xp;(d.log??=[]).push({t:Date.now(),txt:`${c.name}: ${s.name}`,xp:o.xp});save(d)}});
+    c.log.push({t:Date.now(),txt:`${s.name}: ${o.name}`,res:o.help,detail:[o.xp?`+${o.xp} PX a cada investigador`:"",bd.join(", "),(o.notes||[]).length?`Notas: ${o.notes.join(" / ")}`:""].filter(Boolean).join(" · ")});
+    c.idx++;if(c.idx>=cSteps(g).length)c.done=true;saveCamp(c);renderCamp();scrollTo(0,0);return true}
   const cb=t.closest("[data-cbag]");if(cb){const k=cb.dataset.cbag;c.bag[k]=Math.max(0,(c.bag[k]||0)+ +cb.dataset.d);saveCamp(c);renderCamp();return true}
   const ch=t.closest("[data-cchk]");if(ch){((c.check??={})[c.idx]??={})[ch.dataset.cchk]=ch.checked;saveCamp(c);return true}
   const cr=t.closest("[data-cres]");if(cr){c.showRes=cr.dataset.cres==="1";renderCamp();if(c.showRes)$("#cresf")?.scrollIntoView();return true}
@@ -1540,10 +1818,12 @@ function campClick(t){
       if(d&&x){d.xpEarned=(d.xpEarned||0)+x;(d.log??=[]).push({t:Date.now(),txt:`${c.name}: ${s.name}`,xp:x});save(d)}
       det.push(`${nm(C[d?.inv]||{name:"?"})}: ${x} PX${p?`, +${p} trauma físico`:""}${m?`, +${m} trauma mental`:""}${st?`, ${st==="dead"?"muerto":"loco"}`:""}`)});
     const bd=[];document.querySelectorAll(".crb").forEach(i=>{const v=+i.value||0;if(v){c.bag[i.dataset.tok]=Math.max(0,(c.bag[i.dataset.tok]||0)+v);bd.push(`${v>0?"+":""}${v} ${TOK[i.dataset.tok]}`)}});
+    const tl=GUIDE[c.camp].tallies||[];document.querySelectorAll(".crtal").forEach(i=>{const v=+i.value||0;if(v){const k=i.dataset.tal;(c.tally??={})[k]=Math.max(0,(c.tally[k]||0)+v);bd.push(`${v>0?"+":""}${v} ${tl.find(x=>x.k===k)?.name||k}`)}});
     c.notes.push(...notes);
     const rh=s.res?.[rv.value]?.help;
-    c.log.push({t:Date.now(),txt:`${s.name}: ${res}`,res:rh||"",detail:det.join(" · ")+(bd.length?` · Bolsa: ${bd.join(", ")}`:"")+(notes.length?` · Notas: ${notes.join(" / ")}`:"")});
-    c.idx++;if(c.idx>=cSteps(g).length)c.done=true;c.showRes=false;saveCamp(c);renderCamp();scrollTo(0,0);return true}
+    c.log.push({t:Date.now(),txt:`${s.name}: ${res}`,res:rh||"",detail:det.join(" · ")+(bd.length?` · Bolsa y marcas: ${bd.join(", ")}`:"")+(notes.length?` · Notas: ${notes.join(" / ")}`:"")});
+    c.idx++;const nx=cSteps(g)[c.idx];if(s.res?.[rv.value]?.skip&&nx?.interlude){c.log.push({t:Date.now(),txt:`${nx.name}: se omite (según la resolución)`});c.idx++}
+    if(c.idx>=cSteps(g).length)c.done=true;c.showRes=false;saveCamp(c);renderCamp();scrollTo(0,0);return true}
   const no=t.closest("[data-cnopt]");if(no){const ta=$("#crNotes");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+no.dataset.cnopt;return true}
   if(t.closest("[data-caddn]")){const v=$("#cNote").value.trim();if(v){c.notes.push(v);saveCamp(c);renderCamp()}return true}
   const dn=t.closest("[data-cdeln]");if(dn){const n=c.notes.splice(+dn.dataset.cdeln,1)[0];c.log.push({t:Date.now(),txt:`Nota tachada: ${n}`});saveCamp(c);renderCamp();return true}
