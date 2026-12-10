@@ -94,6 +94,12 @@ def main() -> None:
     sets = [dict(r) for r in con.execute(
         "SELECT code,name,name_es FROM encounter_sets WHERE code IN "
         "(SELECT DISTINCT encounter_code FROM cards WHERE encounter_code IS NOT NULL)")]
+    # iconos de los conjuntos de encuentros (extraídos de la fuente de arkham.build)
+    icons_path = ROOT / "assets" / "arkhambuild" / "encounter-icons.json"
+    icons = json.loads(icons_path.read_text(encoding="utf-8")) if icons_path.exists() else {}
+    for st in sets:
+        if st["code"] in icons:
+            st["icon"] = icons[st["code"]]
     camps = []
     for c in con.execute("SELECT * FROM campaigns"):
         sc = []

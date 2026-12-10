@@ -48,6 +48,7 @@ main{padding-block:24px 64px}
 .camp h2{margin:20px 0 4px}.scn{border:1px solid var(--rule);border-radius:10px;background:var(--panel);margin:10px 0}
 .scn>summary{cursor:pointer;padding:12px 14px;font:600 18px "Julius Sans One",sans-serif}.scn>summary small{font:14px "Open Sans",sans-serif;color:var(--mute);margin-left:8px}
 .scn .bd{padding:0 14px 14px}.eset h4{margin:14px 0 6px;font-size:15px;display:flex;gap:8px;align-items:baseline}.eset h4 small{color:var(--mute);font-weight:400}
+.ei{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:.35em;flex:none}.eset h4 .ei{width:22px;height:22px;align-self:center}.scn>summary .ei{width:26px;height:26px}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .ecard{position:relative;padding:0;border:0;background:none;cursor:pointer;text-decoration:none}.ecard img{width:100%;aspect-ratio:5/7;object-fit:contain;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:7px;display:block}
 .ecard span{display:block;font-size:12px;color:var(--ink);margin-top:3px;line-height:1.2;text-align:left}.ecard b{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;border-radius:9px;padding:1px 6px}
@@ -289,7 +290,8 @@ const GL={action:"i",fast:"j",free:"j",reaction:"!",willpower:"p",intellect:"b",
 const SKC={willpower:"#2f6fb5",intellect:"#7a3e9d",combat:"#b23b2b",agility:"#2c8a3e",wild:"#8a7230"};
 const glyph=k=>GL[k]?`<i class="ai" title="${ICONS[k]}" aria-label="${ICONS[k]}">${GL[k]}</i>`:CLS[k]&&k!=="mythos"?`<img class="fi" src="img/factions/${k}.${k==="neutral"?"svg":"png"}" alt="${CLS[k]}" title="${CLS[k]}">`:ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:`[${k}]`;
 const skd=k=>`<span class="dia" style="--k:${SKC[k]}" title="${SKN[k]||"Comodín"}"><i class="ai">${GL[k]}</i></span>`;
-let DATA={},HT="decks";const SETS={};
+let DATA={},HT="decks";const SETS={},SICO={};
+const eico=k=>SICO[k]?`<svg class="ei" viewBox="${SICO[k].vb}" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="${SICO[k].d}"/></svg>`:"";
 let C={},ALL=[],INV=[],BASIC=[],decks={},cur=null,store=null;
 const F={cls:new Set(),type:"",lvl:"",q:"",ok:true,sort:"name",dir:1};
 
@@ -379,10 +381,10 @@ function renderCamps(){
   for(const l of Object.values(byset))l.sort((a,b)=>(a.encounter_position||a.position)-(b.encounter_position||b.position));
   const grid=(l,only)=>`<div class="egrid">${l.filter(c=>!only||only.includes(c.code)).map(c=>`<button type="button" class="lk ecard" data-c="${c.code}" aria-label="${esc(nm(c))}"><img loading="lazy" src="${esc(c.img||"")}" alt="">${(c.quantity||1)>1?`<b>×${c.quantity}</b>`:""}<span>${esc(nm(c))}</span></button>`).join("")}</div>`;
   const used=new Set();
-  let h=(DATA.campaigns||[]).map(cp=>`<section class="camp"><h2>${esc(cp.name_es)}</h2>${cp.scenarios.map((sc,i)=>`<details class="scn"${i===0?" open":""}><summary>${i+1}. ${esc(sc.name_es)}<small>${sc.page?`guía, pág. ${sc.page} · `:""}${sc.sets.length} conjuntos</small></summary><div class="bd">${sc.sets.map(st=>{used.add(st.code);const l=byset[st.code]||[];const n=l.filter(c=>!st.cards||st.cards.includes(c.code)).reduce((s,c)=>s+(c.quantity||1),0);
-     return `<div class="eset"><h4>${esc(SETS[st.code]||st.code)} <small>${l.length?`${n} cartas${st.cards?" (sólo algunas)":""}`:"no cargado"}</small></h4>${l.length?grid(l,st.cards):""}</div>`}).join("")}</div></details>`).join("")}</section>`).join("");
+  let h=(DATA.campaigns||[]).map(cp=>`<section class="camp"><h2>${esc(cp.name_es)}</h2>${cp.scenarios.map((sc,i)=>`<details class="scn"${i===0?" open":""}><summary>${eico(sc.code)}${i+1}. ${esc(sc.name_es)}<small>${sc.page?`guía, pág. ${sc.page} · `:""}${sc.sets.length} conjuntos</small></summary><div class="bd">${sc.sets.map(st=>{used.add(st.code);const l=byset[st.code]||[];const n=l.filter(c=>!st.cards||st.cards.includes(c.code)).reduce((s,c)=>s+(c.quantity||1),0);
+     return `<div class="eset"><h4>${eico(st.code)}${esc(SETS[st.code]||st.code)} <small>${l.length?`${n} cartas${st.cards?" (sólo algunas)":""}`:"no cargado"}</small></h4>${l.length?grid(l,st.cards):""}</div>`}).join("")}</div></details>`).join("")}</section>`).join("");
   const rest=Object.keys(byset).filter(k=>!used.has(k));
-  if(rest.length)h+=`<section class="camp"><h2>Otros conjuntos de encuentros</h2><details class="scn"><summary>${rest.length} conjuntos</summary><div class="bd">${rest.map(k=>`<div class="eset"><h4>${esc(SETS[k]||k)} <small>${byset[k].length} cartas</small></h4>${grid(byset[k])}</div>`).join("")}</div></details></section>`;
+  if(rest.length)h+=`<section class="camp"><h2>Otros conjuntos de encuentros</h2><details class="scn"><summary>${rest.length} conjuntos</summary><div class="bd">${rest.map(k=>`<div class="eset"><h4>${eico(k)}${esc(SETS[k]||k)} <small>${byset[k].length} cartas</small></h4>${grid(byset[k])}</div>`).join("")}</div></details></section>`;
   $("#hCamps").innerHTML=h||`<p class="empty">No hay cartas de encuentro cargadas.</p>`;
 }
 let pendingInv=null;
@@ -626,7 +628,7 @@ function fillSheet(el,c){
   el.innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
    :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
-   <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · ${enc?`<span>Conjunto: ${esc(setN)}</span>`:`<span style="color:var(--${c.faction_code})">${c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span>`}</p>
+   <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · ${enc?`<span>Conjunto: ${eico(c.encounter_code)}${esc(setN)}</span>`:`<span style="color:var(--${c.faction_code})">${c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span>`}</p>
    <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p class="st">${stats}</p>${hs?`<p class="st">${hs}</p>`:""}${icons?`<p class="st">Iconos de habilidad ${icons}</p>`:""}
    ${rich(c.text_es||"")}${c.flavor_es?`<p class="fl">${esc(c.flavor_es)}</p>`:""}${c.back_text_es||c.back_name_es?`<hr>${c.back_name_es?`<h3>${esc(c.back_name_es)}</h3>`:""}${rich(c.back_text_es||"")}${c.back_flavor_es?`<p class="fl">${esc(c.back_flavor_es)}</p>`:""}`:""}
    <p class="status">${esc(c.name)} · n.º ${c.position} · ${esc(c.code)}</p></div>`;
@@ -694,7 +696,7 @@ document.addEventListener("click",pvHide,true);
 document.addEventListener("scroll",pvHide,true);
 // ---------- arranque
 fetch("cards.json").then(r=>r.json()).then(async data=>{
-  DATA=data;ALL=data.cards;ALL.forEach(c=>C[c.code]=c);(data.sets||[]).forEach(s=>SETS[s.code]=s.name_es||s.name);
+  DATA=data;ALL=data.cards;ALL.forEach(c=>C[c.code]=c);(data.sets||[]).forEach(s=>{SETS[s.code]=s.name_es||s.name;if(s.icon)SICO[s.code]=s.icon});
   INV=ALL.filter(c=>c.type_code==="investigator").sort((a,b)=>a.position-b.position);
   BASIC=ALL.filter(c=>c.subtype_code==="basicweakness");
   decks=loadLocal();
