@@ -590,8 +590,9 @@ function showTab(t){
 }
 function renderWhy(){
   const d=cur;
-  $("#pWhy").innerHTML=`${d.note?`<section class="panel why"><h3>✨ Notas de la IA</h3><p class="status">Explicación de Claude al proponer este mazo.</p><p class="wtxt">${esc(d.note)}</p></section>`:""}
-   <section class="panel why"><h3>✎ Mis notas</h3><p class="status">Por qué has elegido estas cartas, combos, qué mejorar con PX… Se guarda solo.</p><textarea id="myNote" class="btn" rows="12" placeholder="Escribe aquí tus notas sobre el mazo">${esc(d.myNote||"")}</textarea></section>`;
+  if(d.myNote){d.note=(d.note?d.note+"\n\n":"")+d.myNote;delete d.myNote;save(d)}  // antes había dos cuadros: se unen en uno
+  const ai=(d.log||[]).some(l=>l.txt==="Mazo propuesto por IA");
+  $("#pWhy").innerHTML=`<section class="panel why"><h3>Por qué este mazo</h3><p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus propias notas y comentarios. Se guarda solo.</p><textarea id="dNote" class="btn" rows="22" placeholder="Escribe aquí por qué has elegido estas cartas, combos, qué mejorar con PX…">${esc(d.note||"")}</textarea></section>`;
 }
 const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
 function bars(rows,max){return rows.map(([l,v,col])=>`<div class="brow"${col?` style="--bc:${col}"`:""}><span>${l}</span><span class="b"><i style="width:${max?v/max*100:0}%"></i></span><span>${v}</span></div>`).join("")}
@@ -649,7 +650,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 fr
     if(cur!==d)return;
     d.cards={};sig.forEach(k=>d.cards[k]=1);Object.assign(d.cards,cards);
     if(!d.weak&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
-    d.note=String(r?.explicacion||"");
+    {const prev=(d.note||"").trim(),ex=String(r?.explicacion||"").trim();d.note=ex+(prev?`\n\n— Notas anteriores —\n${prev}`:"")}
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
@@ -746,7 +747,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){F.q=e.target.value;renderList()}
-  if(e.target.id==="myNote"){cur.myNote=e.target.value;save(cur)}
+  if(e.target.id==="dNote"){cur.note=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
 $("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n,$("#nstart").checked)});
