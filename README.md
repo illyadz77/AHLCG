@@ -1,6 +1,6 @@
 # AHLCG — Entorno local de Arkham Horror: El juego de cartas
 
-**Versión 0.4.0** · consulta [CHANGELOG.md](CHANGELOG.md) para ver los cambios de cada versión.
+**Versión 0.5.0** · consulta [CHANGELOG.md](CHANGELOG.md) para ver los cambios de cada versión.
 
 Base de datos local de cartas (con imágenes) para construir mazos y jugar las
 campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
