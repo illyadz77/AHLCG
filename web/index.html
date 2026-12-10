@@ -512,7 +512,9 @@ let CHP={};
 const chOfC=c=>CHP[c?.pack_code]||2;
 const basicFor=inv=>BASIC.filter(c=>chOfC(c)===chOfC(inv));
 const rndWeak=inv=>{const b=basicFor(inv);return b.length?b[Math.floor(Math.random()*b.length)].code:null};
-const defName=inv=>`${nm(inv)} – ${chOfC(inv)===2?"Hermanos de las cenizas":((DATA.allpacks||[]).find(p=>p.code===inv.pack_code)?.cycle_name||"Capítulo "+chOfC(inv))}`;
+// Nombre por defecto (regla de Amaro): «Investigador - default|manual|IA vN»
+const MODEN={rules:"default",exp:"default",empty:"manual",ai:"IA"};
+const defName=(inv,mode="empty",v=1)=>`${nm(inv)} - ${MODEN[mode]||"manual"} v${v}`;
 function eligible(inv,c){
   if(c.encounter_code||c.type_code==="investigator"||isWeak(c)||c.restrictions)return false;
   if(chOfC(c)!==chOfC(inv))return false;
@@ -709,13 +711,13 @@ function renderPick(){
 function askName(code,ai){
   pendingInv=code;pendingAI=!!ai;const inv=C[code];
   $("#ntitle").textContent=ai?`✨ Mazo por IA de ${nm(inv)}`:`Nuevo mazo de ${nm(inv)}`;
-  $("#nname").value=defName(inv);
   $("#nmodes").hidden=!!ai;
   const st=DATA.starters?.[code],pk=DATA.packs?.find(p=>p.code===inv.pack_code);
   const modes=[STARTER[code]&&["rules","Mazo inicial del reglamento","El mazo base de la caja básica (Reglamento, págs. 25-29), con su Debilidad concreta."],
-    !STARTER[code]&&st&&["exp","Mazo propuesto en su expansión",`El mazo estándar del mazo de investigador «${pk?.name_es||inv.pack_code}», listo para jugar. La Debilidad básica se elige al azar.`],
+    !STARTER[code]&&st&&["exp","Mazo propuesto en su expansión",`El mazo estándar del mazo de investigador «${pk?.name_es||inv.pack_code}», listo para jugar. La Debilidad básica se elige al azar.${st.missing?` ⚠ Incompleto: faltan ${st.missing} cartas de productos que no están cargados en la base de datos.`:""}`],
     ["empty","Mazo vacío: lo construyo yo","Sólo las cartas características; tú eliges el resto."]].filter(Boolean);
   $("#nmodeL").innerHTML=modes.map(([k,t,s],i)=>`<label class="nm"><input type="radio" name="nmode" value="${k}" ${i===0?"checked":""}><span><b>${t}</b><small>${esc(s)}</small></span></label>`).join("");
+  $("#nname").value=defName(inv,ai?"ai":modes[0][0]);$("#nname").dataset.auto=$("#nname").value;
   $("#ndlg").showModal();$("#nname").select();
 }
 // Mazos iniciales del Reglamento Cap. 2 (págs. 25-29): números de colección; "n*2" = 2 copias
@@ -738,6 +740,7 @@ function newVersion(d){
   const now=Date.now(),id="d"+now.toString(36);
   const n=JSON.parse(JSON.stringify(d));
   Object.assign(n,{id,created:now,updated:now,family:fam,version:vmax+1,prev:d.id,prevVersion:d.version||1});
+  if(/ v\d+$/.test(n.name))n.name=n.name.replace(/ v\d+$/,` v${vmax+1}`);
   (n.log??=[]).push({t:now,txt:`Versión ${vmax+1} creada a partir de la versión ${d.version||1}`});
   n.base=snap(n);
   // la versión anterior vuelve a como estaba
@@ -746,7 +749,7 @@ function newVersion(d){
 }
 function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,created:Date.now(),name:name||defName(inv),version:1,family:id,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
+  const d={id,inv:code,created:Date.now(),name:name||defName(inv,starter===true?"rules":starter),version:1,family:id,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
   const st=starter===true||starter==="rules"?STARTER[code]:null;
   if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
@@ -1132,6 +1135,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
 });
 document.addEventListener("change",e=>{
+  if(e.target.name==="nmode"&&pendingInv){const n=$("#nname");if(n.value===n.dataset.auto){n.value=defName(C[pendingInv],e.target.value);n.dataset.auto=n.value}return}
   if(e.target.name==="pinv"){SELINV=e.target.value;renderPick();return}
   if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n");document.querySelectorAll(".crb").forEach(i=>i.value=r.bag?.[i.dataset.tok]||0)}}
   if(e.target.id==="weak"){cur.weak=e.target.value||null;save(cur);renderSide()}
