@@ -62,6 +62,7 @@ main{padding-block:24px 64px}
 .inv:hover{transform:translateX(4px)}
 .inv{cursor:pointer;grid-template-columns:26px 72px minmax(0,1fr) auto}.inv input{width:22px;height:22px;accent-color:#fff;margin:0}
 .inv:has(input:checked){outline:4px solid var(--acc);outline-offset:2px;transform:translateX(4px)}
+.nmodes{border:0;padding:0;margin:0;display:grid;gap:8px}.nmodes legend{margin-bottom:6px}.nm{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer}.nm:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--panel))}.nm input{width:20px;height:20px;margin-top:2px;flex:none}.nm b{display:block}.nm small{color:var(--mute);font-size:14px}
 .pickbar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:10px 14px;margin-top:12px;box-shadow:0 -6px 20px rgb(0 0 0/.12)}
 .pickbar .tools{margin:0}.pickbar .pk{display:flex;gap:10px;align-items:center}.pickbar .por{width:48px;height:48px;border-color:var(--c)}.pickbar small{display:block;color:var(--mute);font-size:13px}.pickbar b{font:700 19px "Julius Sans One",sans-serif}
 .aibusy{margin:10px 0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,var(--panel));font-weight:600;animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.6}}
@@ -322,7 +323,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   <h2 style="margin:0" id="ntitle">Nuevo mazo</h2>
   <label class="lbl" for="nname" style="margin:0">Nombre del mazo</label>
   <input id="nname" maxlength="80" required>
-  <label class="chk" id="nstartL"><input type="checkbox" id="nstart" checked> Empezar con el mazo inicial del reglamento</label>
+  <fieldset id="nmodes" class="nmodes"><legend class="lbl">¿Con qué cartas empiezas?</legend><div id="nmodeL"></div></fieldset>
   <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
@@ -466,7 +467,12 @@ function askName(code,ai){
   pendingInv=code;pendingAI=!!ai;const inv=C[code];
   $("#ntitle").textContent=ai?`✨ Mazo por IA de ${nm(inv)}`:`Nuevo mazo de ${nm(inv)}`;
   $("#nname").value=`${nm(inv)} – Hermanos de las cenizas`;
-  $("#nstartL").hidden=ai||!STARTER[code];
+  $("#nmodes").hidden=!!ai;
+  const st=DATA.starters?.[code],pk=DATA.packs?.find(p=>p.code===inv.pack_code);
+  const modes=[STARTER[code]&&["rules","Mazo inicial del reglamento","El mazo base de la caja básica (Reglamento, págs. 25-29), con su Debilidad concreta."],
+    !STARTER[code]&&st&&["exp","Mazo propuesto en su expansión",`El mazo estándar del mazo de investigador «${pk?.name_es||inv.pack_code}», listo para jugar. La Debilidad básica se elige al azar.`],
+    ["empty","Mazo vacío: lo construyo yo","Sólo las cartas características; tú eliges el resto."]].filter(Boolean);
+  $("#nmodeL").innerHTML=modes.map(([k,t,s],i)=>`<label class="nm"><input type="radio" name="nmode" value="${k}" ${i===0?"checked":""}><span><b>${t}</b><small>${esc(s)}</small></span></label>`).join("");
   $("#ndlg").showModal();$("#nname").select();
 }
 // Mazos iniciales del Reglamento Cap. 2 (págs. 25-29): números de colección; "n*2" = 2 copias
@@ -481,9 +487,12 @@ function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
   const d={id,inv:code,name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
-  const st=starter&&STARTER[code];
+  const st=starter===true||starter==="rules"?STARTER[code]:null;
   if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
     d.log.push({t:Date.now(),txt:"Mazo inicial del reglamento",xp:0})}
+  const ex=starter==="exp"?DATA.starters?.[code]:null;
+  if(ex){Object.assign(d.cards,ex.slots);if(ex.random_weakness&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
+    d.log.push({t:Date.now(),txt:"Mazo propuesto en su expansión",xp:0})}
   decks[id]=d;save(d);openDeck(id);
 }
 
@@ -772,7 +781,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="dNote"){cur.note=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
-$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){newDeck(pendingInv,n,!pendingAI&&$("#nstart").checked);if(pendingAI)optimize()}});
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){newDeck(pendingInv,n,pendingAI?"empty":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI)optimize()}});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- ficha grande al pasar el ratón (sólo con ratón)

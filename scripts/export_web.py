@@ -41,6 +41,23 @@ FIELDS = [
 JSON_FIELDS = ["deck_options", "deck_requirements", "restrictions"]
 
 
+
+def starter_decks(codes):
+    """Mazos propuestos (Starter Deck) de arkham.build para los investigadores cargados.
+    El código 01000 es «Debilidad básica aleatoria»."""
+    meta = ROOT / "data" / "raw" / "metadata_es_ab.json"
+    if not meta.exists():
+        return {}
+    m = json.loads(meta.read_text(encoding="utf-8"))
+    res = {}
+    for s in m.get("data", m).get("starter_decks", []):
+        inv = s.get("investigator_code")
+        if inv not in codes:
+            continue
+        slots = {k: v for k, v in s["slots"].items() if k != "01000" and k in codes}
+        res[inv] = {"name": s.get("name"), "slots": slots, "random_weakness": "01000" in s["slots"]}
+    return res
+
 def thumb(src: str | None, name: str) -> str | None:
     if not src:
         return None
@@ -110,7 +127,8 @@ def main() -> None:
                                        "ORDER BY position", (s["code"],))]
             sc.append(dict(code=s["code"], name_es=s["name_es"], page=s["guide_page"], sets=es))
         camps.append(dict(code=c["code"], name_es=c["name_es"], scenarios=sc))
-    data = {"packs": packs, "factions": factions, "sets": sets, "campaigns": camps, "cards": out}
+    data = {"packs": packs, "factions": factions, "sets": sets, "campaigns": camps,
+            "starters": starter_decks({c["code"] for c in out}), "cards": out}
     (WEB / "cards.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
                                     encoding="utf-8")
     size = sum(f.stat().st_size for f in IMG.glob("*.webp"))
