@@ -38,7 +38,7 @@ AB = "https://cdn.arkham.build/optimized"  # imágenes de respaldo
 AB_API_ES = "https://api.arkham.build/v1/cache/cards/es"  # traducciones de respaldo
 AB_META_ES = "https://api.arkham.build/v1/cache/metadata/es"  # campañas y escenarios
 # Guías de campaña ya transcritas (docs/campanas/…), por código de campaña
-GUIDES = {"cob": "docs/campanas/vastagos-de-la-sangre"}
+GUIDES = {"cob": "docs/campanas/vastagos-de-la-sangre", "core_ch2": "docs/campanas/hermanos-de-las-cenizas"}
 UA = "ahlcg-local-db/1.0 (+personal deckbuilding tool)"
 
 DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig", "cob", "traces_to_nowhere_pack"]

@@ -249,6 +249,8 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 .note2{border-left:4px solid #c49a2c;background:color-mix(in srgb,#c49a2c 10%,var(--panel));padding:8px 12px;border-radius:6px}
 .note2 .btn{margin-left:8px;min-height:36px;padding:4px 10px}
 .crt{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.crt th{text-align:left;font-weight:600;color:var(--mute);font-size:13px}.crt td,.crt th{padding:4px}.crt input{width:4.5em;min-height:38px;padding:4px 8px}.crt select{min-height:38px}
+.reg{color:var(--ok);font-style:normal;font-weight:600;font-size:14px;white-space:nowrap}
+.nopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.nopts .btn{min-height:34px;padding:4px 10px;font-size:14px}
 .lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0 4px}
 .bad{color:var(--bad);font-style:normal}
 @media(max-width:600px){.crt thead{display:none}.crt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid var(--rule);padding:6px 0}.crt td:first-child{grid-column:1/-1;font-weight:700}}
@@ -723,6 +725,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n")}}
   if(e.target.id==="weak"){cur.weak=e.target.value||null;save(cur);renderSide()}
   if(e.target.id==="fOk"){F.ok=e.target.checked;renderList()}
 });
@@ -835,7 +838,73 @@ const GUIDE={
       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
     pre:[{t:"Añade 1 ficha de Sectario a la bolsa de caos durante el resto de la campaña (al final de la preparación).",bag:{cultist:1}}]},
    {epilogue:true,name:"Epílogo",page:30,text:"Lee el epílogo que corresponda según el registro de campaña (guía, pág. 30 y siguientes)."}]},
- core_ch2:{name:"Hermanos de las cenizas",pending:true}
+ core_ch2:{name:"Hermanos de las cenizas",guide:"Guía de campaña Hermanos de las cenizas",
+  bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+        standard:bagOf("+1,0,0,-1,-1,-1,-2,-2,-3,-4,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+        hard:bagOf("0,0,0,-1,-1,-2,-2,-3,-3,-4,-5,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+        expert:bagOf("0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-6,-8,skull,skull,tablet,elder_thing,auto_fail,elder_sign")},
+  rules:["Entradas del códice (guía, pág. 7): sólo se leen cuando una carta lo indica, cada una una vez por escenario salvo que se diga otra cosa. Las resuelve quien la activó (o el investigador jefe).",
+   "Si un investigador es derrotado sigue en la campaña salvo que la resolución diga que muere o enloquece, pero sufre trauma. Desistir casi siempre es mejor que ser derrotado (guía, pág. 5).",
+   "Experiencia: una carta nueva cuesta su nivel (mínimo 1); mejorar una carta cuesta la diferencia de niveles. La experiencia que no gastes se guarda."],
+  prologue:{page:2,text:"Lee «Un renacimiento glorioso» (guía, pág. 2). Elegid investigadores, cread los mazos y la bolsa de caos de la dificultad elegida.",steps:[]},
+  scenarios:[
+   {code:"spreading_flames",name:"Las llamas se propagan",n:"I",page:3,
+    variants:[{sets:[["spreading_flames"],["ashen_pilgrims"],["bystanders"],["cosmic_evils"],["eldritch_lore"],["fire_ch2"],["hallucinations"],["mad_science"],["miskatonic_university"]],
+     steps:[
+      {t:"Pon en juego la carta de Lugar Habitación de tu amigo. Pon todos los demás Lugares aparte, fuera del juego."},
+      {t:"Cada investigador comienza la partida en la Habitación de tu amigo."},
+      {t:"Pon aparte, fuera del juego, las 5 copias de la Traición ¡Fuego!, junto con el Apoyo de historia Dr. Henry Armitage y el Enemigo Sirviente de la llama."},
+      {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+    rules:"Palabras clave del escenario (guía, pág. 3): Cazador, Condenado, Oleada, Peligro, Presa y Represalia.",
+    res:[
+     {name:"Sin resolución",help:"La Universidad Miskatonic ardió. Cada investigador sufre 1 trauma mental. PX: Victoria X de la zona de victoria + 2 de bonificación.",xp:2,m:1,notes:["La Universidad Miskatonic ardió."]},
+     {name:"Resolución 1 → 2 (quedarse y combatir el fuego)",help:"Derrotaron a su perseguidor enmascarado. Elegid al portador del Dr. Henry Armitage (se añade a su mazo, no cuenta para el tamaño). Salvaron la Universidad Miskatonic. PX: Victoria X + 3 + 1 de bonificación. Cada investigador sufre 1 trauma físico.",xp:4,p:1,notes:["Los investigadores derrotaron a su perseguidor enmascarado.","[investigador] es el portador del Dr. Henry Armitage.","Los investigadores salvaron la Universidad Miskatonic."]},
+     {name:"Resolución 1 → 3 (no hay tiempo, irse)",help:"Derrotaron a su perseguidor enmascarado. Elegid al portador del Dr. Henry Armitage (se añade a su mazo, no cuenta para el tamaño). La Universidad Miskatonic ardió. PX: Victoria X + 3 de bonificación. Cada investigador sufre 1 trauma mental.",xp:3,m:1,notes:["Los investigadores derrotaron a su perseguidor enmascarado.","[investigador] es el portador del Dr. Henry Armitage.","La Universidad Miskatonic ardió."]}]},
+   {code:"smoke_and_mirrors",name:"Humo y espejos",n:"II",page:6,
+    pre:[{t:"Añade 2 fichas de Sectario a la bolsa de caos durante el resto de la campaña.",bag:{cultist:2}}],
+    variants:[{sets:[["smoke_and_mirrors"],["arcane_lock"],["arkham_ch2"],["bad_weather"],["dead_ends"],["flying_terrors"],["gangs_of_arkham"],["people_of_arkham"],["whippoorwills_ch2"]],
+     steps:[
+      {t:"Elige al azar uno de los dos Lugares Centro y uno de los dos Lugares Periferia y ponlos en juego (distribución sugerida en la guía, pág. 7). Retira de la partida las otras versiones del Centro y de la Periferia."},
+      {t:"Pon en juego los Lugares Barrio Norte, Barrio Este, Distrito comercial, Distrito ribereño, Barrio Sur y French Hill."},
+      {t:"Reúne todas las cartas del conjunto Gente de Arkham. Elige una al azar y ponla aparte, fuera del juego, sin mirarla. Baraja las restantes junto con el Enemigo Sirviente de la llama y reparte 1 carta boca abajo bajo cada uno de estos Lugares: Barrio Norte, Centro, Barrio Sur, French Hill, Periferia y Distrito ribereño."},
+      {t:"Si la Universidad Miskatonic ardió: pon en juego la Universidad Miskatonic (En llamas) y retira la otra copia.",note:"Miskatonic ardió"},
+      {t:"Si los investigadores salvaron la Universidad Miskatonic: pon en juego la Universidad Miskatonic (Campus tranquilo), retira la otra copia y coloca 1 ficha de Perdición en el plan.",note:"salvaron la Universidad"},
+      {t:"Cada investigador comienza la partida en la Universidad Miskatonic."},
+      {t:"Coloca 1 ficha de Perdición en el plan por cada investigador que haya en la partida."},
+      {t:"Si un investigador es el portador del Dr. Henry Armitage, búscalo en su mazo y ponlo en juego bajo su control. No ocupa espacio de aliado durante este escenario.",note:"Armitage"},
+      {t:"Pon aparte, fuera del juego, todas las copias de la Debilidad Marca de Elokoss."},
+      {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+    rules:"Puedes derrotar a los sospechosos o interrogarlos con sus entradas del códice (guía, págs. 8-9). Palabras clave nuevas: Alerta, Escurridizo, Indiferente (pág. 7).",
+    noteOpts:["[nombre] es el heraldo de Elokoss.","Los investigadores descubrieron el paradero de la secta.","Los investigadores fracasaron en su búsqueda.","Los investigadores mataron al Sirviente de la llama.","Los investigadores peinaron Arkham en busca de respuestas.","Los investigadores agitaron el avispero.","El Sirviente de la llama escapó."],
+    res:[
+     {name:"Sin resolución",help:"Revela el Enemigo de Gente de Arkham puesto aparte: es el heraldo de Elokoss (anótalo). Reúne los Élite en juego o bajo un Lugar, barájalos con el heraldo y roba uno: si es el heraldo, descubrieron el paradero de la secta; si no, fracasaron en su búsqueda. Si el Sirviente de la llama está en la zona de victoria, lo mataron. PX: Victoria X + 1 por cada Enemigo bajo el acto. Si el Sirviente estaba bajo el acto, aplica también la Resolución 2.",notes:["[nombre] es el heraldo de Elokoss."]},
+     {name:"Sin resolución + Resolución 2",help:"Como «Sin resolución» y además: el Sirviente de la llama escapó y cada investigador obtiene 1 PX de bonificación.",xp:1,notes:["[nombre] es el heraldo de Elokoss.","El Sirviente de la llama escapó."]},
+     {name:"Resolución 1",help:"Descubrieron el paradero de la secta. Revela el Enemigo de Gente de Arkham puesto aparte: es la identidad del Sirviente de la llama, heraldo de Elokoss. Si el Sirviente estaba en la zona de victoria, lo mataron; con 6 Élite bajo el acto, peinaron Arkham en busca de respuestas; con 6 Élite en la zona de victoria, agitaron el avispero. PX: Victoria X + 1 por cada Enemigo bajo el acto.",notes:["Los investigadores descubrieron el paradero de la secta.","[nombre] es el heraldo de Elokoss."]},
+     {name:"Resolución 1 + Resolución 2",help:"Como la Resolución 1 y además (el Sirviente estaba bajo el acto): el Sirviente de la llama escapó y cada investigador obtiene 1 PX de bonificación.",xp:1,notes:["Los investigadores descubrieron el paradero de la secta.","[nombre] es el heraldo de Elokoss.","El Sirviente de la llama escapó."]}]},
+   {code:"queen_of_ash",name:"Reina de las cenizas",n:"III",page:11,
+    pre:[{t:"Fácil: añade 1 ficha de Ser antiguo a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1},cond:"easy"},
+     {t:"Normal: añade 1 ficha de Ser antiguo y 1 de Tablilla a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1,tablet:1},cond:"standard"},
+     {t:"Difícil: añade 1 ficha de Ser antiguo, 1 de Tablilla y 1 de Calavera a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1,tablet:1,skull:1},cond:"hard"},
+     {t:"Experto: añade 1 ficha de Ser antiguo, 1 de Tablilla, 1 de Sectario y 1 de Calavera a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1,tablet:1,cultist:1,skull:1},cond:"expert"}],
+    variants:[{sets:[["queen_of_ash"],["ashen_pilgrims"],["cosmic_evils"],["cultists_ch2"],["fire_ch2"],["hallucinations"],["reeking_decay"],["arkham_sewers"],["torment"]],
+     steps:[
+      {t:"Introducción: si los investigadores descubrieron el paradero de la secta, lee la Introducción 2. Si no, lee la Introducción 3 y coloca 1 ficha de Perdición en el plan durante la preparación.",note:"paradero"},
+      {t:"Pon en juego la Cisterna subterránea (distribución sugerida en la guía, pág. 12)."},
+      {t:"Baraja todos los Lugares del conjunto Alcantarillas sin saber cuál es cuál y ponlos todos en juego, sin revelar."},
+      {t:"Pon aparte el Control de compuertas, fuera del juego."},
+      {t:"Cada investigador comienza la partida en el Conducto de las alcantarillas."},
+      {t:"Si los investigadores peinaron Arkham en busca de respuestas: cada investigador comienza con 1 pista (de la reserva de fichas).",note:"peinaron Arkham"},
+      {t:"Si los investigadores agitaron el avispero: busca todos los Enemigos Sectario de Peregrinos cenicientos y Sectarios, barájalos y pon en juego 1 por investigador, cada uno en un Lugar Túneles de alcantarilla distinto.",note:"avispero"},
+      {t:"Si los investigadores mataron al Sirviente de la llama, retíralo de la partida. Si no, ponlo aparte, fuera del juego.",note:"mataron al Sirviente"},
+      {t:"Con 3 o 4 jugadores, coloca 1 ficha de Perdición en el plan.",cond:"p34"},
+      {t:"Reúne el conjunto ¡Fuego! y pon todas sus copias aparte, fuera del juego, junto con ambas copias del Apoyo de recompensa Coleccionista y los Enemigos Elokoss, Caballero de la reina y Heraldo de la llama."},
+      {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}],
+    rules:"Algunos Lugares tienen iconos de conexión distintos en su lado revelado. El códice Φ (Sirviente de la llama) depende de quién sea el heraldo de Elokoss (guía, pág. 13).",
+    res:[
+     {name:"Sin resolución",help:"Elokoss renació. Todos los investigadores mueren y perdéis la campaña.",notes:["Elokoss renació."],st:"dead"},
+     {name:"Resolución 1",help:"Derrotaron a Elokoss y a los Hermanos de las cenizas. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de la carta de recompensa Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores derrotaron a Elokoss y a los Hermanos de las cenizas."]},
+     {name:"Resolución 2",help:"Detuvieron el glorioso renacimiento de Elokoss. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores detuvieron el glorioso renacimiento de Elokoss."]},
+     {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]}
 };
 const TOKSVG={blood:'<svg viewBox="0 0 24 24" class="tk"><path d="M12 2C9 7 5 10.5 5 14.5A7 7 0 0 0 19 14.5C19 10.5 15 7 12 2z" fill="#9b1c1c"/></svg>'};
 const tokHTML=t=>/^[+-]?\d+$/.test(t)?`<b class="tkn">${t}</b>`:TOKSVG[t]?`<span class="tkn s" title="${TOK[t]}">${TOKSVG[t]}</span>`:`<span class="tkn s" title="${TOK[t]||t}"><i class="ai">${GL[t]||"?"}</i></span>`;
@@ -896,7 +965,7 @@ function setupHTML(c){
   let h=`<div class="panel"><h3>Escenario ${s.n}: ${esc(s.name)} <small class="status">guía, pág. ${s.page}</small></h3>`;
   if(s.variants.length>1&&vi==null){
     return h+`<p>${esc(s.choice)}</p><div class="cpick">${s.variants.map((v,i)=>`<button class="cp" data-cvar="${i}"><b>${esc(v.name)}</b><small>Consejo: ${esc(v.hint)}</small></button>`).join("")}</div>
-     ${(s.pre||[]).length?`<p class="status">Antes de elegir, la guía indica: ${s.pre.map(p=>esc(p.t)).join(" ")}</p>`:""}</div>`;
+     ${(s.pre||[]).filter(p=>condOk(p.cond,c)).length?`<p class="status">Antes de elegir, la guía indica: ${s.pre.filter(p=>condOk(p.cond,c)).map(p=>esc(p.t)).join(" ")}</p>`:""}</div>`;
   }
   const v=s.variants[vi||0],n=c.decks.length;
   const prep=[
@@ -909,16 +978,17 @@ function setupHTML(c){
    `Cada jugador roba 5 cartas. Las Debilidades robadas se ponen aparte y se roba otra. Cada jugador puede cambiar su mano inicial una vez; después, las cartas apartadas vuelven al mazo y se baraja.`,
    `Leed la introducción del escenario en la guía (pág. ${v.page||s.page}).`];
   const sets=v.sets.filter(([k,cond])=>condOk(cond,c));
-  const pre=(s.pre||[]);
+  const pre=(s.pre||[]).filter(p=>condOk(p.cond,c));
   const ck=(k,txt)=>{const on=(c.check?.[c.idx]||{})[k];return `<li><label><input type="checkbox" data-cchk="${k}" ${on?"checked":""}> <span>${txt}</span></label></li>`};
   h+=`${v.name?`<p><b>${esc(v.name)}</b> <button class="lnk" data-cvar="-1">cambiar</button></p>`:""}
    <h4>Investigadores</h4>${invPanel(c)}
    <h4>Bolsa de caos (${Object.values(c.bag).reduce((a,b)=>a+b,0)} fichas)</h4><p class="bag">${bagHTML(c.bag)}</p>
    ${pre.length&&!(c.preDone||{})[c.idx]?`<p class="note2">La guía indica para este escenario: ${pre.map(p=>esc(p.t)).join(" ")} <button class="btn" data-cpre="1">Aplicar a la bolsa</button></p>`:""}
+   ${s.rules?`<p class="status">${esc(s.rules)}</p>`:""}
    <h4>1. Preparación general</h4><ol class="chk">${prep.map((t,i)=>ck("g"+i,esc(t))).join("")}</ol>
    <h4>2. Reúne estos conjuntos de encuentros (${sets.length})</h4><ul class="sets">${sets.map(([k,cond,core,note])=>{const cards=ALL.filter(x=>x.encounter_code===k&&!x.linked_to_code),q=cards.reduce((a,x)=>a+(x.quantity||1),0);
      return `<li><label><input type="checkbox" data-cchk="s_${k}" ${(c.check?.[c.idx]||{})["s_"+k]?"checked":""}> ${eico(k)}<b>${esc(SETS[k]||k)}</b> <small>${q} cartas${core?" · caja básica":""}${cond?` · ${/^p\d/.test(cond)?({p1:"1 jugador",p2:"2 jugadores",p12:"1-2 jugadores",p34:"3-4 jugadores"})[cond]:cond.split(" ").map(x=>DIFF[x]).join("/")}`:""}</small></label>${note?`<div class="status">${esc(note)}</div>`:""}</li>`}).join("")}</ul>
-   <h4>3. Preparación del escenario</h4><ol class="chk">${v.steps.filter(x=>condOk(x.cond,c)).map((x,i)=>ck("e"+i,esc(x.t))).join("")}</ol>
+   <h4>3. Preparación del escenario</h4><ol class="chk">${v.steps.filter(x=>condOk(x.cond,c)).map((x,i)=>ck("e"+i,esc(x.t)+(x.note&&c.notes.some(n=>n.toLowerCase().includes(x.note.toLowerCase()))?` <em class="reg">✓ según tu registro</em>`:""))).join("")}</ol>
    <h4>4. Mazos de Acto y Plan</h4><ol class="chk">${ck("ap1","Crea el mazo de Plan en orden (1a arriba) y el mazo de Acto en orden (1a arriba), salvo que la preparación indique otra cosa.")}${ck("ap2",`Coloca la carta de referencia del escenario por el lado ${c.diff==="easy"||c.diff==="standard"?"Fácil/Normal":"Difícil/Experto"}.`)}${ck("ap3","¡A jugar! Empieza la primera ronda (se salta la fase de Mitos de la primera ronda).")}</ol>
    <div class="tools"><button class="btn pri" data-cres="1">Registrar resultado de la sesión</button></div></div>`;
   return h;
@@ -926,10 +996,12 @@ function setupHTML(c){
 function resultForm(c){
   const s=cSteps(GUIDE[c.camp])[c.idx];
   return `<div class="panel" id="cresf"><h3>Resultado: ${esc(s.name)}</h3>
-   <label class="fl2">Resolución <select id="crRes" class="btn"><option>Sin resolución (todos derrotados)</option><option>Resolución 1</option><option>Resolución 2</option><option>Resolución 3</option><option>Resolución 4</option></select></label>
-   <table class="crt"><thead><tr><th>Investigador</th><th>PX ganados</th><th>Trauma físico +</th><th>Trauma mental +</th><th>Estado</th></tr></thead><tbody>${c.decks.map(id=>{const d=decks[id];if(!d)return "";return `<tr data-cr="${esc(id)}"><td>${esc(nm(C[d.inv]))}</td><td><input type="number" min="0" max="30" value="0" class="btn crx"></td><td><input type="number" min="0" max="10" value="0" class="btn crp"></td><td><input type="number" min="0" max="10" value="0" class="btn crm"></td><td><select class="btn crs"><option value="">Bien</option><option value="dead">Muerto</option><option value="insane">Loco</option></select></td></tr>`}).join("")}</tbody></table>
+   <label class="fl2">Resolución <select id="crRes" class="btn">${s.res?`<option value="">Elige la resolución…</option>`+s.res.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join(""):`<option>Sin resolución (todos derrotados)</option><option>Resolución 1</option><option>Resolución 2</option><option>Resolución 3</option><option>Resolución 4</option>`}</select></label>
+   ${s.res?`<p class="note2" id="crHelp">Elige la resolución que leíste en la guía (pág. ${s.page}+) y rellenaré PX de bonificación, traumas y notas. Suma a mano los PX de Victoria X de la zona de victoria.</p>`:""}
+   <table class="crt"><thead><tr><th>Investigador</th><th>PX ganados${s.res?" (bonif. + Victoria X)":""}</th><th>Trauma físico +</th><th>Trauma mental +</th><th>Estado</th></tr></thead><tbody>${c.decks.map(id=>{const d=decks[id];if(!d)return "";return `<tr data-cr="${esc(id)}"><td>${esc(nm(C[d.inv]))}</td><td><input type="number" min="0" max="30" value="0" class="btn crx"></td><td><input type="number" min="0" max="10" value="0" class="btn crp"></td><td><input type="number" min="0" max="10" value="0" class="btn crm"></td><td><select class="btn crs"><option value="">Bien</option><option value="dead">Muerto</option><option value="insane">Loco</option></select></td></tr>`}).join("")}</tbody></table>
    <p><b>Cambios en la bolsa de caos</b> (según la resolución)</p><div class="bagedit">${["blood","cultist","tablet","elder_thing","skull","bless","curse"].map(k=>`<span>${tokHTML(k)} <input type="number" value="0" min="-12" max="12" class="btn crb" data-tok="${k}"></span>`).join("")}</div>
    <label class="fl2">Notas para el registro de campaña (una por línea, tal cual las indica la guía)<textarea id="crNotes" class="btn" rows="4" placeholder="Los investigadores mataron a Julia Stern."></textarea></label>
+   ${s.noteOpts?`<div class="nopts"><span class="status">Añadir nota:</span>${s.noteOpts.map(n=>`<button class="btn" data-cnopt="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
    <div class="tools"><button class="btn" data-cres="0">Cancelar</button><button class="btn pri" data-csave="1">Guardar sesión y pasar al siguiente</button></div></div>`;
 }
 function renderCamp(){
@@ -953,7 +1025,7 @@ function renderCamp(){
 }
 function campClick(t){
   const cw=t.closest("[data-cw]");if(cw){const a=cw.dataset.cw;
-    if(a==="new"){cWiz={step:0,camp:"cob",diff:"standard",decks:[],name:""};ccur=null}
+    if(a==="new"){cWiz={step:0,camp:"core_ch2",diff:"standard",decks:[],name:""};ccur=null}
     if(a==="cancel")cWiz=null;
     if(a==="list"){ccur=null}
     if(a==="next"){const nn=$("#cwName");if(nn)cWiz.name=nn.value.trim();cWiz.step++;if(cWiz.step===1&&!cWiz.name)cWiz.name=GUIDE[cWiz.camp].name}
@@ -969,12 +1041,12 @@ function campClick(t){
   if(t.closest("[data-cnext]")){c.idx++;if(c.idx>=cSteps(g).length)c.done=true;c.showRes=false;saveCamp(c);renderCamp();scrollTo(0,0);return true}
   const bo=t.closest("[data-cbonus]");if(bo){const x=+bo.dataset.cbonus;c.decks.forEach(id=>{const d=decks[id];if(d){d.xpEarned=(d.xpEarned||0)+x;(d.log??=[]).push({t:Date.now(),txt:`${c.name}: PX de bonificación`,xp:x});save(d)}});c.bonusDone=true;c.log.push({t:Date.now(),txt:`+${x} PX de bonificación a cada mazo`});saveCamp(c);renderCamp();return true}
   const cv=t.closest("[data-cvar]");if(cv){const i=+cv.dataset.cvar;if(i<0)delete c.variant[s.code];else{c.variant[s.code]=i;c.log.push({t:Date.now(),txt:`${s.name}: ${s.variants[i].name}`})}saveCamp(c);renderCamp();return true}
-  if(t.closest("[data-cpre]")){for(const p of s.pre||[])for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${s.pre.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
+  if(t.closest("[data-cpre]")){const pp=(s.pre||[]).filter(p=>condOk(p.cond,c));for(const p of pp)for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${pp.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
   const cb=t.closest("[data-cbag]");if(cb){const k=cb.dataset.cbag;c.bag[k]=Math.max(0,(c.bag[k]||0)+ +cb.dataset.d);saveCamp(c);renderCamp();return true}
   const ch=t.closest("[data-cchk]");if(ch){((c.check??={})[c.idx]??={})[ch.dataset.cchk]=ch.checked;saveCamp(c);return true}
   const cr=t.closest("[data-cres]");if(cr){c.showRes=cr.dataset.cres==="1";renderCamp();if(c.showRes)$("#cresf")?.scrollIntoView();return true}
   if(t.closest("[data-csave]")){
-    const res=$("#crRes").value,notes=$("#crNotes").value.split("\n").map(x=>x.trim()).filter(Boolean),det=[];
+    const rv=$("#crRes"),res=s.res?(s.res[rv.value]?.name||"Resolución sin indicar"):rv.value,notes=$("#crNotes").value.split("\n").map(x=>x.trim()).filter(Boolean),det=[];
     document.querySelectorAll("[data-cr]").forEach(tr=>{const id=tr.dataset.cr,d=decks[id],x=+tr.querySelector(".crx").value||0,p=+tr.querySelector(".crp").value||0,m=+tr.querySelector(".crm").value||0,st=tr.querySelector(".crs").value;
       const T=c.trauma[id]??={p:0,m:0};T.p+=p;T.m+=m;if(st)c.status[id]=st;
       if(d&&x){d.xpEarned=(d.xpEarned||0)+x;(d.log??=[]).push({t:Date.now(),txt:`${c.name}: ${s.name}`,xp:x});save(d)}
@@ -983,6 +1055,7 @@ function campClick(t){
     c.notes.push(...notes);
     c.log.push({t:Date.now(),txt:`${s.name}: ${res}`,detail:det.join(" · ")+(bd.length?` · Bolsa: ${bd.join(", ")}`:"")+(notes.length?` · Notas: ${notes.join(" / ")}`:"")});
     c.idx++;if(c.idx>=cSteps(g).length)c.done=true;c.showRes=false;saveCamp(c);renderCamp();scrollTo(0,0);return true}
+  const no=t.closest("[data-cnopt]");if(no){const ta=$("#crNotes");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+no.dataset.cnopt;return true}
   if(t.closest("[data-caddn]")){const v=$("#cNote").value.trim();if(v){c.notes.push(v);saveCamp(c);renderCamp()}return true}
   const dn=t.closest("[data-cdeln]");if(dn){const n=c.notes.splice(+dn.dataset.cdeln,1)[0];c.log.push({t:Date.now(),txt:`Nota tachada: ${n}`});saveCamp(c);renderCamp();return true}
   const del=t.closest("[data-cdel]");if(del){if(del.dataset.sure){delete CAMPS[c.id];try{localStorage.setItem(KEYC,JSON.stringify(CAMPS))}catch(e){}store?.del(c.id).catch(()=>{});ccur=null;renderCampsHome();return true}del.dataset.sure=1;del.textContent="Pulsa otra vez para borrar";return true}
