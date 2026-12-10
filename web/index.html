@@ -85,6 +85,7 @@ main{padding-block:24px 64px}
 .fh{background:var(--c);color:#fff;padding:12px 16px 14px;text-align:center;box-shadow:inset 0 -3px 0 rgb(0 0 0/.18)}
 .fh label{display:block;font-size:13px;opacity:.85}
 .fh input{width:100%;background:transparent;border:1px dashed rgb(255 255 255/.5);border-radius:8px;color:#fff;text-align:center;font:20px/1.2 "Julius Sans One",sans-serif;padding:6px 8px;min-height:44px}
+.fh .cdate{display:block;font-size:13px;opacity:.85;margin-top:2px}
 .fh input:focus{background:rgb(0 0 0/.15);outline:2px solid #fff}
 .fh small{display:block;font:italic 17px "Julius Sans One",sans-serif;margin-top:4px;opacity:.95}
 .fb{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:14px;padding:16px;background:color-mix(in srgb,var(--c) 13%,var(--panel));border-bottom:1px solid color-mix(in srgb,var(--c) 35%,var(--rule))}
@@ -435,7 +436,7 @@ function save(d){
 function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
+  $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
   const card=i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<label class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><input type="radio" name="pinv" value="${i.code}" ${SELINV===i.code?"checked":""} aria-label="Elegir ${esc(nm(i))}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small><span class="cb">${glyph(i.faction_code)}</span> ${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats"><span class="sr">${["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]} ${i["skill_"+k]}">${i["skill_"+k]}${skd(k)}</span>`).join("")}</span><span class="sr"><span title="Salud ${i.health}">${i.health}${SI.hp}</span><span title="Cordura ${i.sanity}">${i.sanity}${SI.san}</span></span></span></label>`};
   const by=localStorage.getItem("ahlcg-hsort")||"pack";
@@ -464,6 +465,9 @@ function renderCamps(){
   if(rest.length)h+=`<section class="camp"><h2>Otros conjuntos de encuentros</h2><details class="scn"><summary>${rest.length} conjuntos</summary><div class="bd">${rest.map(k=>`<div class="eset"><h4>${eico(k)}${esc(SETS[k]||k)} <small>${byset[k].length} cartas</small></h4>${grid(byset[k])}</div>`).join("")}</div></details></section>`;
   $("#hCamps").innerHTML=h||`<p class="empty">No hay cartas de encuentro cargadas.</p>`;
 }
+// fecha de creación: los mazos antiguos la llevan dentro del id ("d" + marca de tiempo en base 36)
+const createdOf=d=>d.created||(/^d[0-9a-z]+$/.test(d.id)?parseInt(d.id.slice(1),36):null);
+const fmtDT=t=>t?new Date(t).toLocaleString("es-ES",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
 let pendingInv=null,pendingAI=false,SELINV=null;
 function renderPick(){
   const el=$("#pickBar");if(!el)return;const i=C[SELINV];
@@ -492,7 +496,7 @@ const STARTER={
 const pos2code=n=>String(12000+Number(n));
 function newDeck(code,name,starter){
   const inv=C[code],id="d"+Date.now().toString(36);
-  const d={id,inv:code,name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
+  const d={id,inv:code,created:Date.now(),name:name||`${nm(inv)} – Hermanos de las cenizas`,cards:{},side:{},weak:null,xpEarned:0,xpSpent:0,log:[],updated:Date.now()};
   sigOf(inv).forEach(c=>d.cards[c]=1);
   const st=starter===true||starter==="rules"?STARTER[code]:null;
   if(st){for(const t of st.list.split(" ")){const [n,q]=t.split("*");d.cards[pos2code(n)]=Number(q||1)}d.weak=pos2code(st.weak);
@@ -510,7 +514,7 @@ function openDeck(id){
   document.body.style.setProperty("--c",`var(--${inv.faction_code})`);
   const allowed=new Set((inv.deck_options||[]).flatMap(o=>o.faction||[]));
   F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;F.tgt="main";$("#q").value="";$("#fOk").checked=true;
-  cur.side??={};cur.log??=[];cur.xpEarned??=0;cur.xpSpent??=0;HAND=null;
+  cur.side??={};cur.log??=[];if(!cur.created&&createdOf(cur)){cur.created=createdOf(cur);save(cur)}cur.xpEarned??=0;cur.xpSpent??=0;HAND=null;
   showTab("cards");renderFilters();renderSide();renderList();scrollTo(0,0);
 }
 function renderSide(){
@@ -524,7 +528,7 @@ function renderSide(){
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
-   <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados)</small></div>
+   <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados)</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span></div>
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
      <div class="hs"><svg viewBox="0 0 40 40" role="img" aria-label="Salud ${inv.health}"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/><text x="20" y="27" text-anchor="middle">${inv.health}</text></svg><svg viewBox="0 0 40 40" role="img" aria-label="Cordura ${inv.sanity}"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/><text x="20" y="27" text-anchor="middle">${inv.sanity}</text></svg></div></div>
