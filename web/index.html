@@ -6,8 +6,10 @@
 <title>Constructor de mazos Arkham</title>
 <meta name="claude:search" content="Constructor de mazos para Arkham Horror: El juego de cartas con las cartas de la Caja básica 2026 en español. Eliges un investigador en franjas de colores por clase, añades cartas con botones 0-1-2, filtras por clase, tipo y nivel y el mazo se valida al momento. Parecido a ArkhamDB o arkham.build.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Julius+Sans+One&family=Fondamento&family=Amiri:ital,wght@0,400;0,700;1,400&family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Julius+Sans+One&family=Fondamento&family=Amiri:ital,wght@0,400;0,700;1,400&family=Open+Sans:wght@400;600;700&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
+/* EXPEDIENTE (diseño pedido por Amaro, 10-dic): carpeta de cartulina con pestañas
+   etiquetadas, marco gris azulado de mapa, máquina de escribir y sello «Confidencial». */
 /* VOICE everyday: a gaming tool, calm and dense, the cards are the colour
    IDEA the investigator's deck box: class-coloured spines, the card list as a ledger
    PICTURE the investigator card large on the left, the live count against 30 beside it
@@ -20,6 +22,34 @@
 @font-face{font-family:AHIcons;src:url(fonts/arkham-icons.woff) format("woff");font-display:block}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+:root{color-scheme:light;--bg:#efe0b4;--panel:#fbf3d9;--ink:#2a2216;--mute:#6b5d44;--rule:#cdb684;--acc:#2015a0;--bad:#b3261e;--ok:#2e6b34;
+ --manila:#ead4a0;--manila2:#e2c78a;--frame:#a9b4b3;--tw:"Special Elite","Courier Prime",ui-monospace,monospace}
+body{background:#d7d9d8 repeating-linear-gradient(45deg,rgb(255 255 255/.18) 0 2px,transparent 2px 6px)!important}
+header{background:transparent!important;color:var(--ink)!important}header .wrap p{color:var(--mute)!important}
+header h1{font-family:var(--tw);font-weight:400;letter-spacing:.02em;text-transform:uppercase}
+header .back{color:var(--ink)!important;border-color:var(--rule)!important;background:var(--panel)}
+.fbody{position:relative;background:
+  radial-gradient(ellipse at 12% 88%,rgb(150 105 40/.18),transparent 40%),
+  radial-gradient(ellipse at 92% 10%,rgb(150 105 40/.14),transparent 35%),
+  radial-gradient(ellipse at 60% 55%,rgb(255 250 230/.35),transparent 60%),
+  linear-gradient(180deg,var(--manila),var(--manila2));
+ border:12px solid var(--frame);border-image:repeating-linear-gradient(135deg,#a3aead 0 3px,#b6bfbe 3px 9px,#9fa9a8 9px 11px) 12;
+ border-radius:4px;box-shadow:0 10px 30px rgb(40 30 10/.3);padding:24px max(14px,2.4vw) 32px;margin-top:-2px}
+.fbody h2,.fbody .sub{font-family:var(--tw);font-weight:400;text-transform:uppercase;letter-spacing:.04em}
+.rd{color:#b3261e}
+.ftabs{border-bottom:0!important;gap:6px!important;margin-top:4px!important;padding-left:8px;overflow:visible!important;flex-wrap:wrap}
+.ft{position:relative;background:linear-gradient(180deg,#dcc387,#cfb373)!important;border:1px solid #b39a5f!important;border-bottom:0!important;border-radius:12px 22px 0 0!important;color:#4a3d27!important;padding:8px 18px 8px 12px!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
+.ft span{font-family:var(--tw);font-weight:400;font-size:16px;background:#f6f1e3;border:1px solid #b9ab86;border-radius:3px;padding:1px 10px;box-shadow:inset 0 -2px 0 rgb(0 0 0/.06)}
+.ft[aria-pressed=true]{background:var(--manila)!important;color:var(--ink)!important;z-index:1;padding-bottom:12px!important;margin-bottom:-2px}
+.ft:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fbody .panel,.fbody .dk,.fbody .kp button,.fbody .seg,.fbody .inv{background:rgb(251 244 220/.72)!important;border-color:var(--rule)!important}
+.cover{position:relative;max-width:760px;margin:0 auto 22px;text-align:left;background:rgb(250 240 210/.55);border:1px solid var(--rule);border-radius:4px;padding:56px 40px 40px;min-height:280px;overflow:hidden}
+.clabel{position:absolute;top:10px;left:18px;width:min(340px,60%);display:flex;justify-content:space-between;font:18px var(--tw);background:#f3eedf;border:1px solid #b9ab86;border-radius:3px;padding:3px 14px;box-shadow:0 1px 2px rgb(0 0 0/.15)}
+.clip{position:absolute;top:-6px;right:16px;width:86px;height:116px}
+.tw{font:20px/1.5 var(--tw);margin:24px 0 0;display:grid;gap:10px;position:relative;z-index:1}.tw div{display:flex;gap:10px;flex-wrap:wrap}.tw dt{font-weight:400}.tw dd{margin:0}
+.stamp{position:absolute;left:60%;top:68%;transform:translate(-50%,-50%) rotate(-12deg);font:400 clamp(40px,8vw,84px)/1 var(--tw);text-transform:uppercase;color:rgb(222 110 40/.72);border:5px solid rgb(222 110 40/.6);border-radius:8px;padding:4px 18px;letter-spacing:.06em;pointer-events:none;
+ -webkit-mask:repeating-radial-gradient(circle at 30% 40%,#000 0 3px,rgb(0 0 0/.55) 3px 4px);mask:repeating-radial-gradient(circle at 30% 40%,#000 0 3px,rgb(0 0 0/.55) 3px 4px)}
+@media(max-width:600px){.ftabs{flex-wrap:nowrap!important;overflow-x:auto!important;padding-left:0;scrollbar-width:none}.ft{flex:none}.cover{padding:52px 18px 28px}.stamp{left:50%;top:80%}.tw{font-size:17px}.clip{width:60px;height:82px}.ft{padding:8px 10px!important}.ft span{font-size:14px;padding:1px 6px}}
 .ai{font-family:AHIcons;font-style:normal;font-weight:normal;line-height:1;font-size:1.1em;vertical-align:-.1em}
 .fi{width:1em;height:1em;vertical-align:-.12em}
 .dia{position:relative;display:inline-grid;place-items:center;width:25px;height:25px;flex:none}
@@ -34,6 +64,14 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.ftabs{display:flex;gap:4px;align-items:flex-end;margin:16px 0 0;border-bottom:2px solid var(--rule);overflow-x:auto}
+.ft{display:flex;align-items:center;gap:8px;border:1px solid var(--rule);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);color:var(--mute);padding:8px 14px;min-height:44px;font:600 15px "Open Sans",sans-serif;white-space:nowrap;cursor:pointer}
+.ft svg{width:24px;height:24px;flex:none}.ft[aria-pressed=true]{background:var(--panel);color:var(--ink);--tabbg:var(--panel);margin-bottom:-2px;padding-bottom:10px}
+.start{text-align:center;padding:10px 0}.stitle{font:400 30px "Julius Sans One",sans-serif;margin:8px 0 0}.slead{color:var(--mute);margin:0 0 16px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 16px}.kp button{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px;text-align:center;cursor:pointer}.kp b{display:block;font-size:28px}.kp span{color:var(--mute);font-size:14px}
+.start .decks{text-align:left}
+.lfil{display:grid;gap:8px;margin-bottom:8px}.lfil input{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);min-height:42px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.lgrid figure{margin:0}.lgrid img{width:100%;border-radius:8px;cursor:pointer;display:block}.lgrid figcaption{font-size:13px;text-align:center;margin-top:4px}
 header{background:#415d43;color:#fff}
 header p{color:rgb(255 255 255/.8)!important}
 header .back{color:#fff;border-color:rgb(255 255 255/.5)}
@@ -296,9 +334,12 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
+  <nav class="ftabs" id="hTabs" aria-label="Secciones" hidden></nav>
+  <div class="fbody">
   <section id="vHome" hidden>
-    <div class="seg tabs" id="hTabs"><button data-ht="decks" aria-pressed="true">Mis mazos</button><button data-ht="campa" aria-pressed="false">Mis campañas</button><button data-ht="camps" aria-pressed="false">Cartas de encuentro</button></div>
-    <div id="hDecks">
+    <div id="hHome"></div>
+    <div id="hLib" hidden></div>
+    <div id="hDecks" hidden>
     <h2>Mis mazos</h2>
     <div class="decks" id="decks"></div>
     <div class="chap serif">Capítulo 2</div>
@@ -337,6 +378,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
       </div>
     </div>
   </section>
+  </div>
   <p class="foot">Datos: ArkhamDB (es.arkhamdb.com). Cartas © Fantasy Flight Games. Uso personal.</p>
 </main>
 <dialog id="ndlg"><form id="nform" style="padding:22px;display:grid;gap:14px;min-width:min(420px,86vw)">
@@ -377,7 +419,13 @@ const GL={action:"i",fast:"j",free:"j",reaction:"!",willpower:"p",intellect:"b",
 const SKC={willpower:"#2f6fb5",intellect:"#7a3e9d",combat:"#b23b2b",agility:"#2c8a3e",wild:"#8a7230"};
 const glyph=k=>GL[k]?`<i class="ai" title="${ICONS[k]}" aria-label="${ICONS[k]}">${GL[k]}</i>`:CLS[k]&&k!=="mythos"?`<img class="fi" src="img/factions/${k}.${k==="neutral"?"svg":"png"}" alt="${CLS[k]}" title="${CLS[k]}">`:ICONS[k]?`<span class="ic">${ICONS[k]}</span>`:`[${k}]`;
 const skd=k=>`<span class="dia" style="--k:${SKC[k]}" title="${SKN[k]||"Comodín"}"><i class="ai">${GL[k]}</i></span>`;
-let DATA={},HT="decks";const SETS={},SICO={};
+const FICO={
+ home:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c-5 0-8 3.6-8 8 0 2.6 1.2 4.6 3 6-2.4 1.6-5.6 2.4-8 1.6 1.2 2.8 5.6 3.4 9 1.6-.8 2.6-3.2 4.6-6 5.2 3.4 1.4 7.6-.6 9-4 1.4 3.4 5.6 5.4 9 4-2.8-.6-5.2-2.6-6-5.2 3.4 1.8 7.8 1.2 9-1.6-2.4.8-5.6 0-8-1.6 1.8-1.4 3-3.4 3-6 0-4.4-3-8-8-8z" fill="currentColor"/><circle cx="13" cy="11" r="1.6" fill="var(--bg)"/><circle cx="19" cy="11" r="1.6" fill="var(--bg)"/></svg>',
+ lib:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><rect x="3" y="27" width="26" height="2.5" rx="1"/><rect x="4" y="8" width="4" height="18" rx=".8"/><rect x="9" y="5" width="4" height="21" rx=".8"/><rect x="14" y="10" width="3.5" height="16" rx=".8"/><path d="M19 9.6l3.4-1 4.8 16.6-3.4 1z"/></svg>',
+ decks:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="4" width="16" height="23" rx="2.4" transform="rotate(10 18 15.5)"/><rect x="6" y="5" width="16" height="23" rx="2.4" fill="var(--tabbg,#fff)"/><circle cx="14" cy="14" r="3.6"/><path d="M10 22.5h8"/></svg>',
+ campa:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M16 8c-3-2.4-7.5-3-12-2v19c4.5-1 9-.4 12 2 3-2.4 7.5-3 12-2V6c-4.5-1-9-.4-12 2z"/><path d="M16 8v19"/><path d="M7.5 11c2-.3 4 0 5.5.8M7.5 15c2-.3 4 0 5.5.8M19 11.8c1.5-.8 3.5-1.1 5.5-.8M19 15.8c1.5-.8 3.5-1.1 5.5-.8"/></svg>',
+ camps:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M4 3c1 5 3 8 6.5 9.4C9.6 14 9 16 9 18c0 5.5 3.1 10 7 10s7-4.5 7-10c0-2-.6-4-1.5-5.6C25 11 27 8 28 3c-2.4 3.2-5.4 5-8.6 5.6A7 7 0 0 0 16 8a7 7 0 0 0-3.4.6C9.4 8 6.4 6.2 4 3z"/><path d="M11.5 16.5l4 1.6-.6 1.4zM20.5 16.5l-4 1.6.6 1.4z" fill="var(--bg)"/><path d="M13 23.5c2 1.2 4 1.2 6 0l-1 2h-4z" fill="var(--bg)"/></svg>'};
+let DATA={},HT="home";const SETS={},SICO={};
 const eico=k=>SICO[k]?`<svg class="ei" viewBox="${SICO[k].vb}" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="${SICO[k].d}"/></svg>`:"";
 let C={},ALL=[],INV=[],BASIC=[],decks={},cur=null,store=null;
 const F={cls:new Set(),type:"",lvl:"",q:"",ok:true,sort:"name",dir:1};
@@ -444,9 +492,70 @@ function save(d){
   if(store){clearTimeout(saveT);saveT=setTimeout(()=>store.save(d).catch(()=>{}),400)}
 }
 
+// ---------- pestañas de carpeta
+const FTABS=[["home","","Inicio"],["lib","Biblioteca"],["decks","Mazos"],["campa","Campañas"],["camps","Cartas de encuentro"]];
+function renderTabs(){
+  const n=$("#hTabs");n.hidden=false;const ed=!$("#vEd").hidden;
+  n.innerHTML=FTABS.map(([k,l,al])=>{const on=ed?k==="decks":HT===k;return `<button data-ht="${k}" aria-pressed="${on}" ${on?'aria-current="page"':""} ${al?`aria-label="${al}" title="${al}"`:""} class="ft ft-${k}">${FICO[k]}${l?`<span>${l}</span>`:""}</button>`}).join("");
+}
+function setHT(k){
+  HT=k;if(!$("#vEd").hidden){renderHome();return}
+  for(const [id,key] of [["#hHome","home"],["#hLib","lib"],["#hDecks","decks"],["#hCampa","campa"],["#hCamps","camps"]])$(id).hidden=k!==key;
+  renderTabs();
+  if(k==="home")renderStart();if(k==="lib")renderLib();if(k==="campa")renderCampsHome();if(k==="camps"&&!$("#hCamps .camp"))openCamps();
+}
+// ---------- portada (pestaña de Cthulhu)
+const CLIP=`<svg class="clip" viewBox="0 0 90 120" aria-hidden="true"><g transform="rotate(8 45 60)"><rect x="22" y="30" width="54" height="78" rx="3" fill="#efe9d8" stroke="#b9ab86"/><text x="49" y="52" font-family="Special Elite,monospace" font-size="9" text-anchor="middle" fill="#5a4c33">ARKHAM</text><text x="49" y="63" font-family="Special Elite,monospace" font-size="6" text-anchor="middle" fill="#7a6a4a">CLAIM CHECK</text><line x1="28" y1="70" x2="70" y2="70" stroke="#c9bc98"/><text x="49" y="88" font-family="Special Elite,monospace" font-size="14" text-anchor="middle" fill="#3b3226">35023</text><circle cx="49" cy="38" r="3" fill="#cdbf9a" stroke="#9c8d68"/></g><path d="M40 8v52a9 9 0 0 0 18 0V16a6 6 0 0 0-12 0v40" fill="none" stroke="#a7643a" stroke-width="3" stroke-linecap="round"/></svg>`;
+function renderStart(){
+  const ds=Object.values(decks).sort((a,b)=>b.updated-a.updated),cs=Object.values(CAMPS||{}).filter(c=>!c.done);
+  const players=ALL.filter(c=>!c.encounter_code&&!c.linked_to_code).length;
+  $("#hHome").innerHTML=`<div class="start">
+   <div class="cover">
+    <div class="clabel"><span>#AH-02</span><span>1/1</span></div>
+    ${CLIP}
+    <dl class="tw">
+     <div><dt>Expediente:</dt><dd>Arkham Horror · Capítulo 2</dd></div>
+     <div><dt>Asunto:</dt><dd>Mazos de investigadores y campañas</dd></div>
+     <div><dt>Circulación:</dt><dd>Sólo personal de la <span class="rd">Fundación</span></dd></div>
+     <div><dt>Abierto el:</dt><dd>${fmtDT(Date.now()).split(",")[0]}</dd></div>
+    </dl>
+    <span class="stamp" aria-hidden="true">Confidencial</span>
+   </div>
+   <div class="kp"><button data-ht="lib"><b>${players}</b><span>cartas de jugador en la biblioteca</span></button><button data-ht="decks"><b>${ds.length}</b><span>mazos</span></button><button data-ht="campa"><b>${cs.length}</b><span>campañas en curso</span></button><button data-ht="camps"><b>${(DATA.campaigns||[]).length}</b><span>campañas con cartas de encuentro</span></button></div>
+   ${ds.length?`<h3 class="sub">Últimos mazos</h3><div class="decks">${ds.slice(0,3).map(d=>{const inv=C[d.inv];return inv?`<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})"></span></button>`:""}).join("")}</div>`:""}
+   ${cs.length?`<h3 class="sub">Campañas en curso</h3><div class="decks">${cs.slice(0,3).map(c=>`<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(GUIDE[c.camp]?.name||"")}</small></span></button>`).join("")}</div>`:""}
+  </div>`;
+}
+// ---------- biblioteca de cartas de jugador
+const LIB={cls:"",type:"",lvl:"",q:""};
+function renderLib(){
+  const el=$("#hLib");
+  if(!el.querySelector(".lfil")){
+    el.innerHTML=`<h2>Biblioteca</h2><div class="lfil">
+     <div class="seg" id="lCls">${[["","Todas"],...["guardian","seeker","rogue","mystic","survivor","neutral"].map(k=>[k,glyph(k)+" "+CLS[k]])].map(([k,l])=>`<button data-lc="${k}" aria-pressed="${LIB.cls===k}">${l}</button>`).join("")}</div>
+     <div class="seg" id="lTy">${[["","Todos"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"],["investigator","Investigadores"],["weak","Debilidades"]].map(([k,l])=>`<button data-lt="${k}" aria-pressed="${LIB.type===k}">${l}</button>`).join("")}</div>
+     <div class="seg" id="lLv">${[["","Todos los niveles"],["0","Nivel 0"],["up","Nivel 1–5"]].map(([k,l])=>`<button data-ll="${k}" aria-pressed="${LIB.lvl===k}">${l}</button>`).join("")}</div>
+     <input type="search" id="lQ" placeholder="Buscar por nombre, rasgo o texto" aria-label="Buscar en la biblioteca">
+    </div><p class="status" id="lN"></p><div class="lgrid" id="lG"></div>`;
+    $("#lQ").addEventListener("input",e=>{LIB.q=e.target.value;libList()});
+  }
+  libList();
+}
+function libList(){
+  const q=LIB.q.trim().toLowerCase();
+  const l=ALL.filter(c=>!c.encounter_code&&!c.linked_to_code
+    &&(!LIB.cls||c.faction_code===LIB.cls||c.faction2_code===LIB.cls)
+    &&(!LIB.type||(LIB.type==="weak"?isWeak(c):c.type_code===LIB.type&&!isWeak(c)))
+    &&(!LIB.lvl||c.type_code==="investigator"||(LIB.lvl==="0"?!(c.xp>0):c.xp>0))
+    &&(!q||[nm(c),c.name,c.traits_es,c.text_es].some(t=>(t||"").toLowerCase().includes(q))))
+   .sort((a,b)=>a.code.localeCompare(b.code));
+  $("#lN").textContent=`${l.length} cartas`;
+  $("#lG").innerHTML=l.map(c=>`<figure><img src="${esc(c.img)}" alt="${esc(nm(c))}" loading="lazy" data-c="${c.code}"><figcaption>${esc(nm(c))}${c.xp?` <small>(${c.xp})</small>`:""}</figcaption></figure>`).join("");
+}
 // ---------- vista inicio
 function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
+  setTimeout(()=>setHT(HT));
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
   $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`}).join("")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
@@ -522,7 +631,7 @@ function newDeck(code,name,starter){
 // ---------- editor
 function openDeck(id){
   cur=decks[id];const inv=C[cur.inv];
-  $("#vHome").hidden=true;$("#vEd").hidden=false;$("#home").hidden=false;
+  $("#vHome").hidden=true;$("#vEd").hidden=false;$("#home").hidden=false;renderTabs();
   document.body.style.setProperty("--c",`var(--${inv.faction_code})`);
   const allowed=new Set((inv.deck_options||[]).flatMap(o=>o.faction||[]));
   F.cls=allowed;F.type="";F.lvl="0";F.q="";F.ok=true;F.tgt="main";$("#q").value="";$("#fOk").checked=true;
@@ -833,7 +942,8 @@ document.addEventListener("click",async e=>{
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
-  const ht=t.closest("[data-ht]");if(ht){const k=ht.dataset.ht;HT=k;document.querySelectorAll("#hTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ht===k));$("#hDecks").hidden=k!=="decks";$("#hCamps").hidden=k!=="camps";$("#hCampa").hidden=k!=="campa";if(k==="campa")renderCampsHome();if(k==="camps"&&!$("#hCamps .camp"))openCamps();return}
+  const ht=t.closest("[data-ht]");if(ht)return setHT(ht.dataset.ht);
+  const lb=t.closest("[data-lc],[data-lt],[data-ll]");if(lb){const k=lb.dataset.lc!=null?"cls":lb.dataset.lt!=null?"type":"lvl";LIB[k]=lb.dataset.lc??lb.dataset.lt??lb.dataset.ll;lb.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===lb));return libList()}
   const hs=t.closest("[data-hs]");if(hs){localStorage.setItem("ahlcg-hsort",hs.dataset.hs);return renderHome()}
   if(t.id==="opt"){const has=check(cur).n>0;if(has&&!t.dataset.sure){t.dataset.sure=1;t.textContent="Pulsa otra vez: reemplaza las cartas actuales";return}return optimize()}
   if(t.id==="del"){if(t.dataset.sure){const id=cur.id;delete decks[id];try{localStorage.setItem(KEY,JSON.stringify(decks))}catch(err){}store?.del(id).catch(()=>{});return renderHome()}t.dataset.sure=1;t.textContent="Pulsa otra vez para borrar";return}
