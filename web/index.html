@@ -92,6 +92,12 @@ button{cursor:pointer}
 #lT{display:flex;align-items:center;gap:8px;margin:6px 0 0}#lT .ei{width:24px;height:24px}
 @media(max-width:800px){.lcols{grid-template-columns:1fr}.lside{position:static;max-height:none}}
 .lgrid>.empty,.lgrid>.status{grid-column:1/-1}
+#lG:has(.ltab){display:block;overflow-x:auto;background:rgb(251 244 220/.72);border:1px solid var(--rule);border-radius:6px}
+.ltab th{font:15px var(--tw);color:var(--ink);background:rgb(0 0 0/.05);white-space:nowrap}.ltab th .sb{font:inherit}
+.ltab td{font-size:14px}.ltab .cn{font-size:15px}.ltab .lv{color:var(--mute)}.ltab .mu{color:var(--mute)}
+.lcl{white-space:nowrap}.lcl .fi,.lcl .ai{vertical-align:-.15em}.lic{white-space:nowrap}.lic .dia{width:22px;height:22px}
+.ltr{font-size:13px;color:var(--mute);font-style:italic}.lset{font-size:13px}.ltab img.fi{width:1.1em!important;height:1.1em;display:inline;border-radius:0;cursor:default}.lset .ei,.ltab .ei{width:16px;height:16px;vertical-align:-.2em}
+@media(max-width:700px){.ltab .ltr,.ltab th:nth-child(7){display:none}}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.lgrid figure{margin:0}.lgrid img{width:100%;border-radius:8px;cursor:pointer;display:block}.lgrid figcaption{font-size:13px;text-align:center;margin-top:4px}
 header{background:#415d43;color:#fff}
 header p{color:rgb(255 255 255/.8)!important}
@@ -550,6 +556,10 @@ function renderStart(){
 // ---------- biblioteca: solapas de capítulo, menú de sets (ciclo > producto) y cartas
 const LIB={ch:2,kind:"player",pack:"",cls:"",type:"",lvl:"",q:"",open:new Set()};
 const isEncC=c=>!!c.encounter_code;
+LIB.sort={k:"num",dir:1};
+const SKS=["willpower","intellect","combat","agility","wild"];
+const nIcons=c=>c.type_code==="investigator"?0:SKS.reduce((s,k)=>s+(c["skill_"+k]||0),0);
+const LCOLS=[["num","N.º","n"],["name","Nombre"],["cls","Clase"],["cost","Coste","n"],["type","Tipo"],["icons","Iconos"],["traits","Rasgos"],["set","Set"]];
 const pico=p=>p&&p.icon?`<svg class="ei" viewBox="${p.icon.vb}" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="${p.icon.d}"/></svg>`:`<span class="ei nop" aria-hidden="true">◆</span>`;
 function libCycles(ch){
   const m=new Map();
@@ -601,12 +611,23 @@ async function libList(){
     &&(!LIB.type||(LIB.type==="weak"?isWeak(c):c.type_code===LIB.type&&(enc||!isWeak(c))))
     &&(enc||!LIB.lvl||c.type_code==="investigator"||(LIB.lvl==="0"?!(c.xp>0):c.xp>0))
     &&(!q||[nm(c),c.name,c.traits_es,c.text_es].some(t=>(t||"").toLowerCase().includes(q))))
-   .sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
+   ;
+  const pid=Object.fromEntries((DATA.allpacks||[]).map(p=>[p.code,p.id]));
+  const clsN=c=>c.encounter_code?(SETS[c.encounter_code]||c.encounter_code):CLS[c.faction_code]||"";
+  const key={num:c=>[pid[c.pack_code]??999,c.position],name:c=>nm(c).replace(/^[^\p{L}\d]+/u,""),cls:clsN,cost:c=>c.cost==null?-9:c.cost===-2?99:c.cost,
+    type:c=>TYPES[c.type_code]||c.type_code,icons:nIcons,traits:c=>c.traits_es||"",set:c=>[pid[c.pack_code]??999]}[LIB.sort.k];
+  const cmp=(x,y)=>Array.isArray(x)?x.reduce((r,v,i)=>r||cmp(v,y[i]),0):typeof x==="number"?x-y:String(x).localeCompare(String(y),"es",{numeric:true});
+  l.sort((a,b)=>LIB.sort.dir*(cmp(key(a),key(b))||cmp([pid[a.pack_code]??999,a.position],[pid[b.pack_code]??999,b.position])));
   $("#lN").textContent=`${l.length} cartas`;
   if(!l.length&&!pk){$("#lG").innerHTML=`<p class="empty">${LIB.ch===1?"No hay cartas del Capítulo 1 en la base de datos. Elige un set del menú para ver qué contiene o cárgalo desde la interfaz de mantenimiento.":"Ninguna carta coincide con los filtros."}</p>`;return}
   const need=l.filter(c=>c.imgPack&&!c.img).map(c=>c.imgPack);
-  if(need.length){$("#lG").innerHTML=`<p class="status">Cargando imágenes…</p>`;await loadEnc(need)}
-  $("#lG").innerHTML=l.map(c=>`<figure><img src="${esc(c.img)}" alt="${esc(nm(c))}" loading="lazy" data-c="${c.code}"${c.type_code==="location"||c.type_code==="act"||c.type_code==="agenda"||c.type_code==="investigator"?' class="hz"':""}><figcaption>${esc(nm(c))}${c.xp?` <small>(${c.xp})</small>`:""}</figcaption></figure>`).join("");
+  if(need.length)loadEnc(need);
+  const pkN=Object.fromEntries((DATA.allpacks||[]).map(p=>[p.code,p]));
+  $("#lG").innerHTML=`<table class="ltab"><thead><tr>${LCOLS.map(([k,l,n])=>`<th class="${n||""}" aria-sort="${LIB.sort.k===k?(LIB.sort.dir>0?"ascending":"descending"):"none"}"><button class="sb" data-ls="${k}">${k==="cls"&&enc?"Conjunto":l}${LIB.sort.k===k?`<span>${LIB.sort.dir>0?"▲":"▼"}</span>`:""}</button></th>`).join("")}</tr></thead><tbody>${l.map(c=>{
+    const cl=c.encounter_code?`${eico(c.encounter_code)} ${esc(SETS[c.encounter_code]||c.encounter_code)}`:[c.faction_code,c.faction2_code].filter(Boolean).map(f=>`<span class="lcl" style="color:var(--${f==="neutral"?"ink":f})">${glyph(f)} ${CLS[f]||f}</span>`).join(" / ");
+    const ic=c.type_code==="investigator"?"":SKS.flatMap(k=>Array(c["skill_"+k]||0).fill(skd(k))).join("");
+    const pk=pkN[c.pack_code];
+    return `<tr data-c="${c.code}" style="--c:var(--${c.encounter_code||c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})"><td class="n" title="${c.code}">${c.position??""}</td><td><button class="cn">${esc(nm(c))}</button>${c.xp?` <small class="lv">(${c.xp})</small>`:""}${c.subname_es?`<br><small class="mu">${esc(c.subname_es)}</small>`:""}</td><td>${cl}</td><td class="n">${c.cost==null?"–":c.cost===-2?"X":c.cost}</td><td>${TYPES[c.type_code]||c.type_code}${isWeak(c)?" · Debilidad":""}</td><td class="lic">${ic||""}</td><td class="ltr">${esc(c.traits_es||"")}</td><td class="lset">${pk?pico(pk)+" ":""}${esc(pk?.name||c.pack_code)}</td></tr>`}).join("")}</tbody></table>`;
 }
 // ---------- vista inicio
 function renderHome(){
@@ -999,6 +1020,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
   const ht=t.closest("[data-ht]");if(ht)return setHT(ht.dataset.ht);
+  const ls=t.closest("[data-ls]");if(ls){const k=ls.dataset.ls;LIB.sort=LIB.sort.k===k?{k,dir:-LIB.sort.dir}:{k,dir:1};return libList()}
   const lkd=t.closest("[data-lk]");if(lkd){LIB.kind=lkd.dataset.lk;return renderLib()}
   const lch=t.closest("[data-lch]");if(lch){LIB.ch=+lch.dataset.lch;LIB.pack="";return renderLib()}
   const lp=t.closest("[data-lp]");if(lp){LIB.pack=lp.dataset.lp;$("#hLib").querySelectorAll("[data-lp]").forEach(b=>b.setAttribute("aria-pressed",b===lp));return libList()}
