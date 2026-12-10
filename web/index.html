@@ -740,6 +740,7 @@ function newDeck(code,name,starter){
   const ex=starter==="exp"?DATA.starters?.[code]:null;
   if(ex){Object.assign(d.cards,ex.slots);if(ex.random_weakness&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
     d.log.push({t:Date.now(),txt:"Mazo propuesto en su expansión",xp:0})}
+  if(starter!=="ai")d.note=NOTE_TPL();
   d.base=snap(d);decks[id]=d;save(d);openDeck(id);return d;
 }
 
@@ -860,6 +861,10 @@ function showTab(t){
 // notas del mazo con formato de guía (Introducción, Resumen, Estrategia principal, Ruta de mejoras)
 const RATE=[["dificultad","Dificultad"],["enemigos","Gestión de enemigos"],["pistas","Obtención de pistas"],["encuentros","Protección ante encuentros"],["supervivencia","Supervivencia"],["economia","Economía"],["robo","Robo de cartas"]];
 const stars=n=>{n=Math.max(0,Math.min(5,Math.round(Number(n)||0)));return "★".repeat(n)+"☆".repeat(5-n)};
+// plantilla vacía para los mazos creados a mano o con el mazo por defecto
+const NOTE_TPL=()=>["# Introducción","","# Resumen",...RATE.map(([,t])=>`- ${t}: ${stars(0)}`),"",
+  "# Estrategia principal",...["Plan de juego","Sinergias clave","Gestión de enemigos","Pistas","Economía y robo","Puntos débiles","Mulligan"].flatMap(t=>[`### ${t}`,""]),
+  "# Ruta de mejoras","| Mejora | Coste | Total |","| **Mazo inicial** | | 0 PX |"].join("\n");
 function aiNote(d,r){
   const L=[];
   L.push("# Introducción",String(r?.introduccion||r?.explicacion||"").trim(),"");
@@ -898,7 +903,7 @@ function renderWhy(){
   const ai=(d.log||[]).some(l=>l.txt==="Mazo propuesto por IA");
   const fc=C[d.inv].faction_code,edit=WHYEDIT||!d.note;
   $("#pWhy").innerHTML=`<section class="panel why"><div class="row-h"><h3>Notas sobre el mazo</h3>${d.note?`<button class="btn" id="whyEd">${edit?"👁 Ver notas":"✎ Editar notas"}</button>`:""}</div>
-   ${edit?`<p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus notas. Formato: «# Título» para secciones, «### Subtítulo», «- » para listas, **negrita**, «- Economía: ★★★☆☆» para valoraciones, filas «| a | b |» para tablas e iconos como [combat] o [elder_sign]. Se guarda solo.</p><textarea id="dNote" class="btn" rows="26" placeholder="# Introducción&#10;Por qué has elegido este investigador y estas cartas…">${esc(d.note||"")}</textarea>`
+   ${edit?`<p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus notas. Formato: «# Título» para secciones, «### Subtítulo», «- » para listas, **negrita**, «- Economía: ★★★☆☆» para valoraciones, filas «| a | b |» para tablas e iconos como [combat] o [elder_sign]. Se guarda solo.</p>${d.note?"":`<p><button class="btn" id="whyTpl">Insertar plantilla</button></p>`}<textarea id="dNote" class="btn" rows="26" placeholder="# Introducción&#10;Por qué has elegido este investigador y estas cartas…">${esc(d.note||"")}</textarea>`
    :`<article class="guide" style="--c:var(--${fc})">${mdNote(d.note,fc)}</article>`}</section>`;
 }
 const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
@@ -1098,6 +1103,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="hDraw"||t.closest("#hPile")){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
+  if(t.id==="whyTpl"){cur.note=NOTE_TPL();save(cur);WHYEDIT=false;return renderWhy()}
   if(t.id==="newver"&&changed(cur)){const n=newVersion(cur);openDeck(n.id);return}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
   const ht=t.closest("[data-ht]");if(ht){if(ht.dataset.lk2){LIB.kind=ht.dataset.lk2;LIB.pack=""}else if(ht.dataset.ht==="lib"&&ht.closest(".kp"))LIB.kind="player";return setHT(ht.dataset.ht)}
@@ -1121,7 +1127,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="dNote"){cur.note=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
-$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){const d=newDeck(pendingInv,n,pendingAI?"empty":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI){d.aiInit=true;optimize()}}});
+$("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv){const d=newDeck(pendingInv,n,pendingAI?"ai":(document.querySelector("[name=nmode]:checked")?.value||"empty"));if(pendingAI){d.aiInit=true;optimize()}}});
 $("#dlg").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 // ---------- ficha grande al pasar el ratón (sólo con ratón)
