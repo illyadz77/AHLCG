@@ -9,6 +9,7 @@ y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 **Mazos**
 - Se quita la gráfica «Costes de las cartas», que repetía la curva de costes.
 - Gráficas: iconos de habilidad a todo el ancho y, debajo, tipos de apoyo, curva de costes y cartas por clase en una fila.
+- La ficha emergente de una carta se abre justo encima de su nombre (o debajo si no cabe), sin tapar la fila.
 - Editor: columna izquierda con la ficha del mazo y, debajo, el resumen del mazo entero (sin barra de desplazamiento), las cartas extra para mejorar, la debilidad básica, la experiencia y el historial.
 
 ## 0.5.0 — 10-dic-2026

@@ -237,8 +237,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
 .sb{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center}.sb span{font-size:.7em;color:var(--acc)}.sb:hover{color:var(--acc)}
-#pv{position:fixed;z-index:50;top:50%;transform:translateY(-50%);width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
-#pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}
+#pv{position:fixed;z-index:50;width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
+#pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}#pv img{max-height:calc(var(--pvh,100vh) - 44px);width:auto;max-width:100%;object-fit:contain}
 .dim{opacity:.45}
 .cls{color:var(--c);white-space:nowrap}
 .ic{display:inline-block;font-size:.78em;font-weight:700;border-radius:4px;padding:0 4px;margin:0 1px;background:color-mix(in srgb,var(--ink) 12%,transparent);white-space:nowrap}
@@ -1196,13 +1196,15 @@ const hoverOk=matchMedia("(hover:hover) and (pointer:fine)");
 let pvT=null,pvK=null;
 function pvCode(t){const b=t.closest?.(".cn,.lk");if(!b)return null;return b.classList.contains("cn")?b.closest("tr")?.dataset.c:b.dataset.c}
 function pvHide(){clearTimeout(pvT);pvK=null;pv.style.display="none"}
-function pvPlace(x){const w=pv.offsetWidth,h=pv.offsetHeight;
-  pv.style.left=(x<innerWidth/2?Math.min(innerWidth-w-16,Math.max(x+24,innerWidth-w-16)):16)+"px";
-}
+// la ficha emergente se coloca justo encima del nombre de la carta (pedido de Amaro); si no cabe, debajo
+function pvPlace(el){const r=el.getBoundingClientRect(),w=pv.offsetWidth,g=8,up=r.top-g-8,dn=innerHeight-r.bottom-g-8;
+  pv.style.left=Math.max(16,Math.min(innerWidth-w-16,r.left))+"px";
+  const top=up>=300||up>=dn,mh=Math.max(160,top?up:dn);pv.style.maxHeight=mh+"px";pv.style.setProperty("--pvh",mh+"px");const h=pv.offsetHeight;
+  pv.style.top=(top?r.top-g-h:r.bottom+g)+"px"}
 document.addEventListener("mouseover",e=>{if(!hoverOk.matches||$("#dlg").open)return;const k=pvCode(e.target);
   if(!k||!C[k]){pvHide();return}if(k===pvK)return;
-  clearTimeout(pvT);pvK=k;const x=e.clientX;
-  pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(x)},220)});
+  clearTimeout(pvT);pvK=k;const el=e.target.closest(".cn,.lk");
+  pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(el);const im=pv.querySelectorAll("img");im.forEach(i=>i.complete||i.addEventListener("load",()=>pvK===k&&pvPlace(el),{once:true}))},220)});
 document.addEventListener("click",pvHide,true);
 document.addEventListener("scroll",pvHide,true);
 // ---------- asistente y gestor de campañas
