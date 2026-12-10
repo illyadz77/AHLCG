@@ -21,6 +21,27 @@ CREATE TABLE packs (
     url            TEXT
 );
 
+-- Lista completa de productos tal como la da la API de ArkhamDB en español
+-- (https://es.arkhamdb.com/api/public/packs/?_format=json). Se rellena con
+-- scripts/admin_db.py («Cargar lista de ArkhamDB») y en cada reconstrucción.
+CREATE TABLE api_packs (
+    code           TEXT PRIMARY KEY,
+    id             INTEGER,
+    name           TEXT,
+    chapter        INTEGER,
+    cycle_position INTEGER,
+    position       INTEGER,
+    total          INTEGER,
+    known          INTEGER,
+    available      TEXT,
+    replaced       INTEGER,
+    reprint_type   TEXT,
+    reprint_packs  TEXT,               -- JSON
+    url            TEXT,
+    raw            TEXT,               -- registro JSON completo
+    fetched_at     TEXT
+);
+
 CREATE TABLE factions       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT, color TEXT);
 CREATE TABLE types          (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 CREATE TABLE subtypes       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);

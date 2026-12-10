@@ -3,7 +3,7 @@
 y los carga en una base de datos SQLite local.
 
 Uso:
-    python3 scripts/build_db.py                       # caja básica 2026 (core_2026)
+    python3 scripts/build_db.py                       # vuelve a descargar los productos cargados
     python3 scripts/build_db.py --packs core_2026 cob # varios productos
     python3 scripts/build_db.py --no-images           # sólo datos
     python3 scripts/build_db.py --offline             # reconstruye la BD desde data/raw/
@@ -33,6 +33,7 @@ DB_PATH = DATA / "ahlcg.sqlite"
 SCHEMA = ROOT / "db" / "schema.sql"
 
 EN = "https://arkhamdb.com"
+PACKS_ES = "https://es.arkhamdb.com/api/public/packs/?_format=json"
 ES = "https://es.arkhamdb.com"
 AB = "https://cdn.arkham.build/optimized"  # imágenes de respaldo
 AB_API_ES = "https://api.arkham.build/v1/cache/cards/es"  # traducciones de respaldo
@@ -77,7 +78,7 @@ def load_json(path: Path):
 def download_raw(packs: list[str]) -> None:
     print("Descargando lista de productos…")
     save_json(RAW / "packs_en.json", fetch(f"{EN}/api/public/packs/"))
-    save_json(RAW / "packs_es.json", fetch(f"{ES}/api/public/packs/"))
+    save_json(RAW / "packs_es.json", fetch(PACKS_ES))
     for p in packs:
         for lang, base in (("en", EN), ("es", ES)):
             url = f"{base}/api/public/cards/{p}.json?encounter=1"
@@ -242,6 +243,21 @@ def image_name(src: str | None, code: str, back: bool) -> str | None:
     return f"{code}{'b' if back else ''}.{ext}"
 
 
+def load_api_packs(con, packs: list[dict], fetched_at: str | None = None) -> int:
+    """Guarda la respuesta de /api/public/packs/ (es) en la tabla api_packs."""
+    at = fetched_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    con.execute("DELETE FROM api_packs")
+    con.executemany(
+        "INSERT INTO api_packs(code,id,name,chapter,cycle_position,position,total,known,"
+        "available,replaced,reprint_type,reprint_packs,url,raw,fetched_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [(p["code"], p.get("id"), p.get("name"), p.get("chapter"), p.get("cycle_position"),
+          p.get("position"), p.get("total"), p.get("known"), p.get("available") or None,
+          B(p.get("replaced")), p.get("reprint_type"), J(p.get("reprint_packs")), p.get("url"),
+          J(p), at) for p in packs])
+    return len(packs)
+
+
 def build_db(packs: list[str], with_images: bool) -> None:
     packs_en = {p["code"]: p for p in load_json(RAW / "packs_en.json")}
     packs_es = {p["code"]: p for p in load_json(RAW / "packs_es.json")}
@@ -259,6 +275,10 @@ def build_db(packs: list[str], with_images: bool) -> None:
              p.get("cycle_position"), p.get("position"), p.get("total"),
              p.get("available") or None, p.get("url")),
         )
+
+    pf = RAW / "packs_es.json"
+    load_api_packs(con, list(packs_es.values()),
+                   time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(pf.stat().st_mtime)))
 
     factions, types, subtypes, encounters = {}, {}, {}, {}
     total = 0
@@ -393,15 +413,31 @@ def get_image(src: str | None, code: str, back: bool) -> str | None:
     return f"images/cards/{name}"
 
 
+def current_packs() -> list[str]:
+    """Productos cargados en la BD actual (los mantiene scripts/admin_db.py)."""
+    if not DB_PATH.exists():
+        return []
+    try:
+        con = sqlite3.connect(DB_PATH)
+        row = con.execute("SELECT value FROM meta WHERE key='packs'").fetchone()
+        con.close()
+        return json.loads(row[0]) if row else []
+    except sqlite3.Error:
+        return []
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--packs", nargs="+", default=DEFAULT_PACKS,
-                    help="códigos de producto de ArkhamDB (por defecto: core_2026)")
+    ap.add_argument("--packs", nargs="+", default=None,
+                    help="códigos de producto de ArkhamDB (por defecto: los ya cargados "
+                         "en la BD o, si no hay BD, DEFAULT_PACKS)")
     ap.add_argument("--no-images", action="store_true", help="no descargar imágenes")
     ap.add_argument("--offline", action="store_true",
                     help="no descargar nada; usa data/raw/")
     args = ap.parse_args()
+    if not args.packs:
+        args.packs = current_packs() or DEFAULT_PACKS
     if not args.offline:
         download_raw(args.packs)
     build_db(args.packs, with_images=not (args.no_images or args.offline))

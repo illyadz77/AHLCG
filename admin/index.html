@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mantenimiento de la base de datos · Arkham Horror LCG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Julius+Sans+One&family=Open+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141318);--panel:light-dark(#fff,#1d1b22);--ink:light-dark(#1b1a1f,#ece8df);--mute:light-dark(#65616b,#a29ca8);--rule:light-dark(#e3ded3,#34313b);--acc:light-dark(#2015a0,#a49cff);--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1e6b34,#7fd19a);--warn:light-dark(#8a5a00,#f2c46d)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",system-ui,sans-serif}
+header{background:#415d43;color:#fff;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font:400 24px "Julius Sans One",sans-serif;margin:0;flex:1}
+header small{opacity:.85}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:20px}
+h2{font:400 22px "Julius Sans One",sans-serif;margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px}.kpi{border:1px solid var(--rule);border-radius:10px;padding:8px 14px}.kpi b{display:block;font-size:22px}.kpi span{color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-size:14px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.btn{font:600 15px "Open Sans",sans-serif;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.bad{color:var(--bad)}.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.tag{display:inline-block;font-size:13px;border-radius:6px;padding:0 6px;border:1px solid currentColor}
+.ok{color:var(--ok)}.wa{color:var(--warn)}.ba{color:var(--bad)}.mu{color:var(--mute)}
+input[type=search],select{font:inherit;padding:7px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);min-height:38px}
+pre#log{background:#111;color:#d6f5d6;border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-size:13px;white-space:pre-wrap;margin:0}
+details{border:1px solid var(--rule);border-radius:8px;padding:6px 10px;margin:6px 0}summary{cursor:pointer;font-weight:600}
+.diff{display:grid;grid-template-columns:120px 1fr 1fr;gap:4px 10px;font-size:14px;margin:6px 0}.diff .b{background:light-dark(#fde8e6,#3a1c1c);padding:2px 6px;border-radius:4px;white-space:pre-wrap}.diff .a{background:light-dark(#e5f4e8,#163221);padding:2px 6px;border-radius:4px;white-space:pre-wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cr{display:flex;gap:8px;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:6px;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.cr img{width:44px;border-radius:4px}.cr small{display:block;color:var(--mute)}
+.card{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:16px}.card img{width:100%;border-radius:10px}
+@media(max-width:700px){.card{grid-template-columns:1fr}.diff{grid-template-columns:1fr}}
+.status{color:var(--mute);font-size:14px}
+tr.chh th{background:#415d43;color:#fff;font:400 17px "Julius Sans One",sans-serif;padding:6px 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header><h1>Mantenimiento de la base de datos</h1><small>Datos de cartas desde la API pública de ArkhamDB</small></header>
+<main>
+<section class="panel" aria-labelledby="hE">
+  <h2 id="hE">Estado</h2>
+  <div class="kpis" id="kpis"></div>
+  <table id="loaded" aria-describedby="hE"></table>
+  <div class="tools">
+    <button class="btn pri" id="chkAll">Comprobar cambios en todos</button>
+    <button class="btn" id="updAll">Actualizar todos</button>
+    <label><input type="checkbox" id="imgs" checked> Descargar imágenes nuevas</label>
+    <button class="btn" id="exp">Exportar a la web</button>
+  </div>
+  <p class="status">«Comprobar» sólo consulta ArkhamDB y te enseña las diferencias; «Actualizar» descarga los datos y reconstruye la BD. Después de actualizar, «Exportar a la web» regenera <code>web/cards.json</code> para el constructor.</p>
+</section>
+
+<section class="panel" aria-labelledby="hT" id="job" hidden>
+  <h2 id="hT">Tarea: <span id="jname"></span> <span id="jst"></span></h2>
+  <pre id="log" aria-live="polite"></pre>
+</section>
+
+<section class="panel" aria-labelledby="hD" id="diffs" hidden>
+  <h2 id="hD">Cambios en ArkhamDB respecto a tu copia</h2>
+  <div id="dbody"></div>
+</section>
+
+<section class="panel" aria-labelledby="hP">
+  <h2 id="hP">Productos de ArkhamDB</h2>
+  <p class="status">Fuente: <code id="psrc">https://es.arkhamdb.com/api/public/packs/?_format=json</code> · guardado en la tabla <code>api_packs</code> · <span id="rst">Cargando…</span></p>
+  <div class="tools">
+    <button class="btn pri" id="pRef">Cargar lista de ArkhamDB</button>
+    <label>Capítulo <select id="chap"><option value="">Todos</option><option value="1">Capítulo 1</option><option value="2">Capítulo 2</option></select></label>
+    <input type="search" id="pq" placeholder="Buscar por code o name" aria-label="Buscar producto">
+    <button class="btn" id="addSel" disabled>Cargar seleccionados en la BD</button>
+  </div>
+  <table id="remote"></table>
+</section>
+
+<section class="panel" aria-labelledby="hC">
+  <h2 id="hC">Cartas de la base de datos</h2>
+  <div class="tools"><input type="search" id="cq" placeholder="Nombre, código o rasgo" aria-label="Buscar carta"><span class="status" id="cst"></span></div>
+  <div class="cards" id="cres"></div>
+  <div id="cdet"></div>
+</section>
+
+<section class="panel" aria-labelledby="hH">
+  <h2 id="hH">Historial</h2>
+  <table id="hist"></table>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=u=>fetch(u).then(r=>r.json());
+const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}).then(r=>r.json());
+const fdt=s=>s?new Date(s).toLocaleString("es-ES",{dateStyle:"medium",timeStyle:"short"}):"–";
+const fd=s=>s?new Date(s).toLocaleDateString("es-ES",{dateStyle:"medium"}):"–";
+let ST=null,REM=[],SEL=new Set(),POLL=null,LASTJOB=null;
+
+async function loadStatus(){
+  ST=await get("/api/status");
+  $("#kpis").innerHTML=[[ST.packs.length,"productos cargados"],[ST.cards,"cartas y caras"],[ST.images,"imágenes"],[fdt(ST.built_at),"última reconstrucción"],[fdt(ST.web_at),"última exportación web"]]
+    .map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join("");
+  const rem=Object.fromEntries(REM.map(p=>[p.code,p]));
+  $("#loaded").innerHTML=`<thead><tr><th>Producto</th><th>Código</th><th>Publicado</th><th class="n">Cartas</th><th class="n">En ArkhamDB</th><th class="n">Con imagen</th><th class="n">En español</th><th></th></tr></thead><tbody>`+
+   ST.packs.map(p=>{const r=rem[p.code];const more=r&&r.known!=null&&r.known>p.cards;
+    return `<tr><td><b>${esc(p.name_es||p.name)}</b>${p.name_es&&p.name_es!==p.name?`<br><small class="mu">${esc(p.name)}</small>`:""}</td><td><code>${esc(p.code)}</code></td><td>${fd(p.date)}</td>
+    <td class="n">${p.cards}</td><td class="n">${r?`${r.known??"?"} de ${r.total??"?"}${more?` <span class="tag wa">hay nuevas</span>`:""}`:"…"}</td><td class="n">${p.images}</td><td class="n">${p.es}</td>
+    <td><div class="tools" style="margin:0;flex-wrap:nowrap"><button class="btn" data-chk="${esc(p.code)}">Comprobar</button><button class="btn" data-upd="${esc(p.code)}">Actualizar</button><button class="btn bad" data-rm="${esc(p.code)}">Quitar</button></div></td></tr>`}).join("")+"</tbody>";
+  busy(LASTJOB?.running);
+}
+function setPacks(r){REM=r.packs||[];$("#rst").textContent=REM.length?`${REM.length} productos, leídos el ${fdt(r.fetched_at)}`:"La tabla está vacía: pulsa «Cargar lista de ArkhamDB»."}
+async function loadRemote(){
+  try{const r=await get("/api/packs");if(r.error)throw new Error(r.error);setPacks(r)}
+  catch(e){$("#rst").textContent="No se pudo leer la tabla: "+e.message;REM=[]}
+  renderRemote();loadStatus();
+}
+async function refreshPacks(){
+  const b=$("#pRef");b.disabled=true;b.textContent="Consultando ArkhamDB…";
+  try{const r=await post("/api/packs/refresh");if(r.error)throw new Error(r.error);setPacks(r);renderRemote();loadStatus();loadHist()}
+  catch(e){$("#rst").textContent=e.message}
+  finally{b.disabled=false;b.textContent="Cargar lista de ArkhamDB"}
+}
+function renderRemote(){
+  const ch=$("#chap").value,q=$("#pq").value.trim().toLowerCase();
+  const list=REM.filter(p=>(!ch||String(p.chapter)===ch)&&(!q||(p.name+" "+p.code).toLowerCase().includes(q)));
+  let last;const rows=[];
+  for(const p of list){
+    if(p.chapter!==last){last=p.chapter;rows.push(`<tr class="chh"><th colspan="6">${p.chapter?`Capítulo ${p.chapter}`:"Sin capítulo"}</th></tr>`)}
+    rows.push(`<tr><td>${p.loaded?"":`<input type="checkbox" data-sel="${esc(p.code)}" ${SEL.has(p.code)?"checked":""} aria-label="Seleccionar ${esc(p.name)}">`}</td>
+    <td><code>${esc(p.code)}</code></td><td class="n">${esc(p.id)}</td><td>${esc(p.name)}</td><td class="n">${esc(p.total??"–")}</td>
+    <td>${p.loaded?`<span class="tag ok">Cargado</span>`:p.raw?`<span class="tag mu">Descargado</span>`:""}</td></tr>`)}
+  $("#remote").innerHTML=`<thead><tr><th><span class="sr">Seleccionar</span></th><th>code</th><th class="n">id</th><th>name</th><th class="n">total</th><th>En la BD</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("#addSel").disabled=!SEL.size||LASTJOB?.running;$("#addSel").textContent=SEL.size?`Cargar seleccionados en la BD (${SEL.size})`:"Cargar seleccionados en la BD";
+}
+function busy(b){document.querySelectorAll("[data-chk],[data-upd],[data-rm],#chkAll,#updAll,#exp").forEach(x=>x.disabled=!!b);$("#addSel").disabled=!!b||!SEL.size}
+async function start(u,b){const r=await post(u,b);if(r.error){alert(r.error);return}poll()}
+async function poll(){
+  clearTimeout(POLL);const j=await get("/api/job");LASTJOB=j;if(!j.name)return;
+  $("#job").hidden=false;$("#jname").textContent=j.name;
+  $("#jst").innerHTML=j.running?`<span class="tag wa">en marcha</span>`:j.ok?`<span class="tag ok">terminada</span>`:`<span class="tag ba">con errores</span>`;
+  const L=$("#log");const end=L.scrollTop+L.clientHeight>=L.scrollHeight-20;L.textContent=j.log;if(end)L.scrollTop=L.scrollHeight;
+  busy(j.running);
+  if(j.running){POLL=setTimeout(poll,800);return}
+  if(j.name==="Comprobar cambios"&&j.result)renderDiffs(j.result);
+  if(j.ok){SEL.clear();loadStatus();loadRemote();loadHist()}
+}
+const FN={name:"Nombre",real_name:"Nombre (inglés)",text:"Texto",real_text:"Texto (inglés)",flavor:"Ambientación",traits:"Rasgos",real_traits:"Rasgos (inglés)",cost:"Coste",xp:"Nivel",back_text:"Texto del reverso",back_name:"Nombre del reverso",imagesrc:"Imagen",backimagesrc:"Imagen del reverso",errata_date:"Fecha de errata",illustrator:"Ilustrador",quantity:"Copias",position:"N.º"};
+const val=v=>v==null?"—":typeof v==="object"?JSON.stringify(v):String(v);
+const rich=s=>esc(s).replace(/&lt;(\/?)(b|i)&gt;/g,"<$1$2>");
+function changes(list){return list.map(c=>`<details><summary>${esc(c.name)} <code>${esc(c.code)}</code> · ${c.fields.map(f=>esc(FN[f]||f)).join(", ")}</summary>${c.fields.map(f=>`<div class="diff"><b>${esc(FN[f]||f)}</b><span class="b">${rich(val(c.before[f]))}</span><span class="a">${rich(val(c.after[f]))}</span></div>`).join("")}</details>`).join("")}
+function renderDiffs(res){
+  $("#diffs").hidden=false;
+  const cnt=d=>d.new.length+d.changed.length+d.removed.length+d.es_new.length+d.es_changed.length;
+  const same=res.filter(d=>!cnt(d)),diff=res.filter(cnt);
+  $("#dbody").innerHTML=(diff.length?"":`<p class="ok"><b>Todo al día:</b> ArkhamDB no tiene cambios respecto a tu copia.</p>`)+diff.map(d=>{const n=cnt(d);
+   return `<h3>${esc((ST.packs.find(p=>p.code===d.pack)||{}).name_es||d.pack)} <code>${esc(d.pack)}</code> · ${d.local} → ${d.remote} cartas</h3>
+   ${n?"":`<p class="ok">Sin cambios: tu copia está al día.</p>`}
+   ${d.new.length?`<p><b>${d.new.length} cartas nuevas:</b> ${d.new.map(c=>`${esc(c.name)} <code>${esc(c.code)}</code>`).join(", ")}</p>`:""}
+   ${d.removed.length?`<p class="ba"><b>${d.removed.length} cartas retiradas en ArkhamDB:</b> ${d.removed.map(c=>`${esc(c.name)} <code>${esc(c.code)}</code>`).join(", ")}</p>`:""}
+   ${d.changed.length?`<p><b>${d.changed.length} cartas con cambios (inglés)</b></p>${changes(d.changed)}`:""}
+   ${d.es_new.length?`<p><b>${d.es_new.length} traducciones nuevas al español</b></p>${changes(d.es_new)}`:""}
+   ${d.es_changed.length?`<p><b>${d.es_changed.length} traducciones corregidas</b></p>${changes(d.es_changed)}`:""}
+   ${n?`<div class="tools"><button class="btn pri" data-upd="${esc(d.pack)}">Aplicar: actualizar ${esc(d.pack)}</button></div>`:""}`}).join("")+
+   (diff.length&&same.length?`<p class="ok">Sin cambios: ${same.map(d=>`<code>${esc(d.pack)}</code>`).join(", ")}</p>`:"");
+  busy(false);
+}
+async function loadHist(){
+  const h=await get("/api/history");
+  const A={lista:"Lista de productos",cargar:"Cargar",actualizar:"Actualizar",comprobar:"Comprobar",quitar:"Quitar",exportar:"Exportar a la web"};
+  $("#hist").innerHTML=h.length?`<thead><tr><th>Fecha</th><th>Acción</th><th>Productos</th><th>Detalle</th></tr></thead><tbody>`+h.map(x=>`<tr><td>${fdt(x.at)}</td><td>${A[x.action]||esc(x.action)}</td><td>${x.packs.map(p=>`<code>${esc(p)}</code>`).join(" ")}</td><td>${esc(x.detail)}</td></tr>`).join("")+"</tbody>":`<tr><td class="mu">Aún no hay operaciones registradas.</td></tr>`;
+}
+let CT=null;
+$("#cq").addEventListener("input",()=>{clearTimeout(CT);CT=setTimeout(async()=>{const q=$("#cq").value.trim();if(q.length<2){$("#cres").innerHTML="";$("#cst").textContent="";return}
+  const r=await get("/api/search?q="+encodeURIComponent(q));$("#cst").textContent=r.length>=60?"Primeros 60 resultados":`${r.length} resultados`;
+  $("#cres").innerHTML=r.map(c=>`<button class="cr" data-card="${esc(c.code)}">${c.image_file?`<img src="/${esc(c.image_file)}" alt="" loading="lazy">`:""}<span><b>${esc(c.name_es||c.name)}</b><small>${esc(c.code)} · ${esc(c.pack_code)}${c.xp?` · nivel ${c.xp}`:""}</small></span></button>`).join("")},250)});
+async function showCard(code){
+  $("#cdet").innerHTML=`<p class="status">Consultando ArkhamDB…</p>`;
+  const d=await get("/api/card?code="+encodeURIComponent(code));const c=d.local||{};
+  $("#cdet").innerHTML=`<div class="panel card" style="margin-top:12px">${c.image_file?`<img src="/${esc(c.image_file)}" alt="${esc(c.name_es||c.name)}">`:"<div></div>"}
+   <div><h2>${esc(c.name_es||c.name||code)}</h2><p class="mu">${esc(c.name)} · <code>${esc(code)}</code> · <a href="https://arkhamdb.com/card/${esc(code)}" target="_blank" rel="noopener">Ver en ArkhamDB</a></p>
+   <p style="white-space:pre-wrap">${rich(c.text_es||c.text||"")}</p>
+   <h3>Comparación con ArkhamDB</h3>${!d.changed?`<p class="ba">La carta no está en la BD.</p>`:d.changed.length?`<p class="wa">${d.changed.length} diferencias. Actualiza el producto <code>${esc(c.pack_code)}</code> para aplicarlas.</p>`+d.changed.map(x=>`<div class="diff"><b>${esc(FN[x.field]||x.field)} (${x.lang==="es"?"español":"inglés"})</b><span class="b">${rich(val(x.before))}</span><span class="a">${rich(val(x.after))}</span></div>`).join("")+`<div class="tools"><button class="btn pri" data-upd="${esc(c.pack_code)}">Actualizar ${esc(c.pack_code)}</button></div>`:`<p class="ok">Coincide con ArkhamDB.</p>`}</div></div>`;
+}
+document.addEventListener("click",e=>{const t=e.target.closest("button,input");if(!t)return;
+  if(t.dataset.sel){t.checked?SEL.add(t.dataset.sel):SEL.delete(t.dataset.sel);renderRemote();return}
+  if(t.dataset.chk)return start("/api/check",{packs:[t.dataset.chk]});
+  if(t.dataset.upd)return start("/api/update",{packs:[t.dataset.upd],images:$("#imgs").checked});
+  if(t.dataset.rm){if(confirm(`¿Quitar ${t.dataset.rm} de la base de datos? Los datos descargados se conservan y puedes volver a cargarlo.`))start("/api/remove",{packs:[t.dataset.rm]});return}
+  if(t.dataset.card)return showCard(t.dataset.card);
+  if(t.id==="chkAll")return start("/api/check",{packs:ST.packs.map(p=>p.code)});
+  if(t.id==="updAll")return start("/api/update",{packs:ST.packs.map(p=>p.code),images:$("#imgs").checked});
+  if(t.id==="addSel")return start("/api/update",{packs:[...SEL],images:$("#imgs").checked,add:true});
+  if(t.id==="exp")return start("/api/export");
+  if(t.id==="pRef")return refreshPacks();
+});
+$("#chap").addEventListener("change",renderRemote);$("#pq").addEventListener("input",renderRemote);
+loadStatus();loadRemote();loadHist();poll();
+</script>
+</body>
+</html>
