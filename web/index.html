@@ -314,7 +314,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .hand img{width:100%;display:block;border-radius:8px}
 .hand .wk{outline:3px solid #c49a2c;outline-offset:-3px}
 .foot{color:var(--mute);font-size:14px;margin-top:28px}
-.edlow{margin-top:24px;display:grid;gap:20px}.edlow .panel{margin:0}.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}.lh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}.lh small{font-size:13px;color:var(--mute)}@media(max-width:900px){.lrow,.lrow3{grid-template-columns:1fr}}
+.lcol{display:grid;gap:16px;min-width:0}.edlow{display:grid;gap:16px}.edlow .panel{margin:0}.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}.lh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}.lh small{font-size:13px;color:var(--mute)}@media(max-width:900px){.lrow,.lrow3{grid-template-columns:1fr}}
 @media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fb{grid-template-columns:minmax(0,1fr) 96px}.pt{width:96px}.hs svg{width:40px;height:40px}.sk span{font-size:20px}.inv{grid-template-columns:22px 56px minmax(0,1fr)}.por{width:56px;height:56px}.inv .stats{display:none}.mc{grid-template-columns:minmax(0,1fr)}.mc img{max-width:280px;margin:auto;display:block}.hide-s{display:none}td,th{padding:6px 4px}}
 /* campañas */
@@ -406,7 +406,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   </section>
   <section id="vEd" hidden>
     <div class="ed">
-      <aside class="side" id="side"></aside>
+      <div class="lcol"><aside class="side" id="side"></aside><div id="edLow" class="edlow"></div></div>
       <div>
         <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button><button data-t="why" aria-pressed="false">Notas sobre el mazo</button></div>
         <div id="pCards">
@@ -430,7 +430,6 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
         <div id="pWhy" hidden></div>
       </div>
     </div>
-    <div id="edLow" class="edlow"></div>
   </section>
   </div>
   <p class="foot">Datos: ArkhamDB (es.arkhamdb.com). Cartas © Fantasy Flight Games. Uso personal.</p>
@@ -834,16 +833,17 @@ function renderSide(){
      <button class="btn" id="newver" ${changed(d)?"":"disabled"} title="${changed(d)?`Guarda los cambios como versión nueva y deja la versión ${d.version||1} como estaba`:`Sin cambios desde que se creó la versión ${d.version||1}`}">Generar nueva versión</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
-   <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
+   </div>`;
   // franja inferior (pedido de Amaro): resumen desplegado + extras a su derecha; debajo PX, historial y debilidad básica
   const X=xpParts(d);
-  $("#edLow").innerHTML=`<div class="lrow"><div class="panel lsum"><h3 class="lh">Resumen del mazo <small>${r.n} de ${r.size}</small></h3><div class="dl" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div></div>
-   <div class="panel lext">${X.ex}</div></div>
-   <div class="lrow3"><div class="panel"><h3 class="lh">Experiencia</h3>${X.nums}</div><div class="panel">${X.log||`<section class="grp"><h3>${GI.Otras}Historial</h3><p class="status" style="padding:0 10px">Sin movimientos todavía.</p></section>`}</div>
+  $("#edLow").innerHTML=`<div class="panel lsum"><h3 class="lh">Resumen del mazo <small>${r.n} de ${r.size}</small></h3><div class="dl" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div></div>
+   <div class="panel">${X.ex}</div>
    <div class="panel"><section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${basicFor(inv).map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
-   </div></section></div></div>`;
+   </div></section></div>
+   <div class="panel"><h3 class="lh">Experiencia</h3>${X.nums}</div>
+   <div class="panel">${X.log||`<section class="grp"><h3>${GI.Otras}Historial</h3><p class="status" style="padding:0 10px">Sin movimientos todavía.</p></section>`}</div>`;
 }
 function seg(el,items,isOn,onClick,colored){
   el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${isOn(k)}"${colored?` style="--c:var(--${k})"`:""}>${l}</button>`).join("");
