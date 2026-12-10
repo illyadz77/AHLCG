@@ -28,6 +28,8 @@ FIELDS = [
     "skill_willpower", "skill_intellect", "skill_combat", "skill_agility", "skill_wild",
     "health", "sanity", "deck_limit", "is_unique", "exceptional", "myriad", "permanent",
     "linked_to_code", "enemy_fight", "enemy_evade", "enemy_damage", "enemy_horror",
+    "encounter_position", "back_name_es", "back_flavor_es", "health_per_investigator",
+    "shroud", "clues", "clues_fixed", "doom", "stage", "victory", "vengeance", "double_sided",
 ]
 JSON_FIELDS = ["deck_options", "deck_requirements", "restrictions"]
 
@@ -60,7 +62,20 @@ def main() -> None:
     factions = [dict(r) for r in con.execute("SELECT code,name_es,color FROM factions")]
     packs = [dict(r) for r in con.execute(
         "SELECT code,name,name_es FROM packs WHERE code IN (SELECT DISTINCT pack_code FROM cards)")]
-    data = {"packs": packs, "factions": factions, "cards": out}
+    sets = [dict(r) for r in con.execute(
+        "SELECT code,name,name_es FROM encounter_sets WHERE code IN "
+        "(SELECT DISTINCT encounter_code FROM cards WHERE encounter_code IS NOT NULL)")]
+    camps = []
+    for c in con.execute("SELECT * FROM campaigns"):
+        sc = []
+        for s in con.execute("SELECT * FROM scenarios WHERE campaign_code=? ORDER BY position",
+                             (c["code"],)):
+            es = [dict(code=e["encounter_code"], cards=json.loads(e["cards"]) if e["cards"] else None)
+                  for e in con.execute("SELECT * FROM scenario_encounter_sets WHERE scenario_code=? "
+                                       "ORDER BY position", (s["code"],))]
+            sc.append(dict(code=s["code"], name_es=s["name_es"], page=s["guide_page"], sets=es))
+        camps.append(dict(code=c["code"], name_es=c["name_es"], scenarios=sc))
+    data = {"packs": packs, "factions": factions, "sets": sets, "campaigns": camps, "cards": out}
     (WEB / "cards.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
                                     encoding="utf-8")
     size = sum(f.stat().st_size for f in IMG.glob("*.webp"))
