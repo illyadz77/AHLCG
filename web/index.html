@@ -6,7 +6,7 @@
 <title>Constructor de mazos Arkham</title>
 <meta name="claude:search" content="Constructor de mazos para Arkham Horror: El juego de cartas con las cartas de la Caja básica 2026 en español. Eliges un investigador en franjas de colores por clase, añades cartas con botones 0-1-2, filtras por clase, tipo y nivel y el mazo se valida al momento. Parecido a ArkhamDB o arkham.build.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Julius+Sans+One&family=Amiri:ital,wght@0,400;0,700;1,400&family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Julius+Sans+One&family=Fondamento&family=Amiri:ital,wght@0,400;0,700;1,400&family=Open+Sans:wght@400;600;700&display=swap">
 <style>
 /* VOICE everyday: a gaming tool, calm and dense, the cards are the colour
    IDEA the investigator's deck box: class-coloured spines, the card list as a ledger
@@ -261,6 +261,13 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 .crt{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.crt th{text-align:left;font-weight:600;color:var(--mute);font-size:13px}.crt td,.crt th{padding:4px}.crt input{width:4.5em;min-height:38px;padding:4px 8px}.crt select{min-height:38px}
 .reg{color:var(--ok);font-style:normal;font-weight:600;font-size:14px;white-space:nowrap}
 .nopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.nopts .btn{min-height:34px;padding:4px 10px;font-size:14px}
+.guide{font-size:16px;line-height:1.6}.guide .hsec{text-align:center;margin:30px 0 12px;padding-top:18px;border-top:1px solid var(--rule)}.guide .hsec:first-child{margin-top:0;border-top:0;padding-top:0}
+.guide .hic{display:flex;gap:8px;justify-content:center}.guide .hic .fi{width:22px;height:22px}.guide .hic .ic{font-size:14px}
+.guide h2{font:400 clamp(28px,4vw,38px)/1.2 Fondamento,"Julius Sans One",serif;color:var(--c);margin:6px 0 0;letter-spacing:0}
+.guide h4{font-size:17px;margin:18px 0 6px;color:var(--c)}.guide ul{padding-left:22px;margin:6px 0}.guide li{margin:3px 0}.guide p{margin:8px 0}
+.guide li.rt{list-style:none;margin-left:-22px;display:grid;grid-template-columns:minmax(0,15em) auto;gap:10px;font-size:17px}.guide .st{letter-spacing:2px;font-size:19px;line-height:1.3}
+.guide .upt{width:100%;border-collapse:collapse;margin:10px 0}.guide .upt th{text-align:right;padding:6px 8px;border-bottom:2px solid var(--rule)}.guide .upt th:first-child{text-align:left}.guide .upt td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}.guide .upt td:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.guide .ai{font-size:1.15em}
 .why .wtxt{white-space:pre-line;font-size:16px;line-height:1.55;margin:0}.why textarea{width:100%;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);resize:vertical}
 .grp.wk .tools{padding:10px;margin:0}
 .lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0 4px}
@@ -608,11 +615,49 @@ function showTab(t){
   $("#pCards").hidden=t!=="cards";$("#pCharts").hidden=t!=="charts";$("#pHand").hidden=t!=="hand";$("#pWhy").hidden=t!=="why";
   if(t==="charts")renderCharts();if(t==="hand")renderHand();if(t==="why")renderWhy();
 }
+// notas del mazo con formato de guía (Introducción, Resumen, Estrategia principal, Ruta de mejoras)
+const RATE=[["dificultad","Dificultad"],["enemigos","Gestión de enemigos"],["pistas","Obtención de pistas"],["encuentros","Protección ante encuentros"],["supervivencia","Supervivencia"],["economia","Economía"],["robo","Robo de cartas"]];
+const stars=n=>{n=Math.max(0,Math.min(5,Math.round(Number(n)||0)));return "★".repeat(n)+"☆".repeat(5-n)};
+function aiNote(d,r){
+  const L=[];
+  L.push("# Introducción",String(r?.introduccion||r?.explicacion||"").trim(),"");
+  if(r?.valoracion){L.push("# Resumen");for(const [k,t] of RATE)L.push(`- ${t}: ${stars(r.valoracion[k])}`);L.push("")}
+  if(r?.estrategia){L.push("# Estrategia principal",String(r.estrategia).trim(),"")}
+  const ups=Object.entries(d.side||{}).map(([k,q])=>[C[k],q]).filter(x=>x[0]);
+  if(ups.length){
+    const motivo=Object.fromEntries((r?.mejoras||[]).map(m=>[String(m.code),String(m.motivo||"").trim()]));
+    L.push("# Ruta de mejoras","| Mejora | Coste | Total |","| **Mazo inicial** | | 0 PX |");let tot=0;
+    const order=(r?.mejoras||[]).map(m=>String(m.code)).filter(k=>d.side[k]);
+    for(const k of order){const c=C[k],q=d.side[k],b=buyCost(d,c),x=b.xp*q;tot+=x;
+      L.push(`| **${q}× ${nm(c)}** (nivel ${lvl(c)})${b.from?` · mejora de ${nm(b.from)}`:""}${motivo[k]?` · ${motivo[k]}`:""} | ${x} PX | ${tot} PX |`)}
+    L.push("","Las cartas de la ruta ya están en «Cartas extra para mejorar»: pulsa Comprar cuando tengas los PX.")}
+  return L.join("\n").trim();
+}
+let WHYEDIT=false;
+function inlineMd(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\[\[(.+?)\]\]/g,"<b><i>$1</i></b>").replace(/\[([a-z_]+)\]/g,(m,k)=>GL[k]?glyph(k):m)}
+function mdNote(txt,fc){
+  const out=[],lines=String(txt||"").split("\n");let list=null,tbl=null,para=[];
+  const flush=()=>{if(para.length){out.push(`<p>${para.map(inlineMd).join("<br>")}</p>`);para=[]}if(list){out.push(`<ul>${list.join("")}</ul>`);list=null}if(tbl){out.push(`<table class="upt">${tbl.map((r,i)=>`<tr>${r.map((c,j)=>i===0?`<th>${inlineMd(c)}</th>`:`<td>${inlineMd(c)}</td>`).join("")}</tr>`).join("")}</table>`);tbl=null}};
+  const icons=`<div class="hic">${Array(5).fill(glyph(fc)).join("")}</div>`;
+  for(const raw of lines){const l=raw.trim();
+    if(!l){flush();continue}
+    let m;
+    if(m=l.match(/^#\s+(.+)/)){flush();out.push(`<div class="hsec">${icons}<h2>${inlineMd(m[1])}</h2></div>`);continue}
+    if(m=l.match(/^#{2,4}\s+(.+)/)){flush();out.push(`<h4>${inlineMd(m[1])}</h4>`);continue}
+    if(m=l.match(/^[-•*]\s+(.+?):\s*([★☆]{5})$/)){if(para.length||tbl)flush();(list??=[]).push(`<li class="rt"><span>${inlineMd(m[1])}</span><span class="st">${m[2]}</span></li>`);continue}
+    if(m=l.match(/^[-•*]\s+(.+)/)){if(para.length||tbl)flush();(list??=[]).push(`<li>${inlineMd(m[1])}</li>`);continue}
+    if(l.startsWith("|")){if(para.length||list)flush();const cells=l.replace(/^\||\|$/g,"").split("|").map(x=>x.trim());if(cells.every(c=>/^:?-+:?$/.test(c)))continue;(tbl??=[]).push(cells);continue}
+    if(list||tbl)flush();para.push(l)}
+  flush();return out.join("");
+}
 function renderWhy(){
   const d=cur;
   if(d.myNote){d.note=(d.note?d.note+"\n\n":"")+d.myNote;delete d.myNote;save(d)}  // antes había dos cuadros: se unen en uno
   const ai=(d.log||[]).some(l=>l.txt==="Mazo propuesto por IA");
-  $("#pWhy").innerHTML=`<section class="panel why"><h3>Por qué este mazo</h3><p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus propias notas y comentarios. Se guarda solo.</p><textarea id="dNote" class="btn" rows="22" placeholder="Escribe aquí por qué has elegido estas cartas, combos, qué mejorar con PX…">${esc(d.note||"")}</textarea></section>`;
+  const fc=C[d.inv].faction_code,edit=WHYEDIT||!d.note;
+  $("#pWhy").innerHTML=`<section class="panel why"><div class="row-h"><h3>Por qué este mazo</h3>${d.note?`<button class="btn" id="whyEd">${edit?"👁 Ver notas":"✎ Editar notas"}</button>`:""}</div>
+   ${edit?`<p class="status">${ai?"Empieza con las consideraciones de la IA al crear el mazo. ":""}Edítalo libremente y añade tus notas. Formato: «# Título» para secciones, «### Subtítulo», «- » para listas, **negrita**, «- Economía: ★★★☆☆» para valoraciones, filas «| a | b |» para tablas e iconos como [combat] o [elder_sign]. Se guarda solo.</p><textarea id="dNote" class="btn" rows="26" placeholder="# Introducción&#10;Por qué has elegido este investigador y estas cartas…">${esc(d.note||"")}</textarea>`
+   :`<article class="guide" style="--c:var(--${fc})">${mdNote(d.note,fc)}</article>`}</section>`;
 }
 const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
 function bars(rows,max){return rows.map(([l,v,col])=>`<div class="brow"${col?` style="--bc:${col}"`:""}><span>${l}</span><span class="b"><i style="width:${max?v/max*100:0}%"></i></span><span>${v}</span></div>`).join("")}
@@ -664,7 +709,9 @@ ${upUniq.map(c=>cardLine({...c,name_es:`${nm(c)} (nivel ${lvl(c)})`})).join("\n"
 
 PLAN DE MEJORAS: elige además entre 5 y 10 cartas de esa segunda lista que encajen con el mazo que propones, en el orden en que conviene comprarlas con PX (las más baratas e impactantes primero). Una carta con el mismo nombre que otra del mazo es una mejora de ésta (cuesta la diferencia de niveles); si no, es una carta nueva (cuesta su nivel) y habrá que sacar otra del mazo.
 `:""}
-Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"12099","n":1,"motivo":"una frase: qué aporta y qué carta sustituye"}],"explicacion":"4-8 frases en español: plan de juego, sinergias clave y cómo mulliganear"}. La suma de n en "cartas" debe ser ${size}.`;
+NOTAS DEL MAZO (siempre en español, estilo guía de mazo de ArkhamDB): explica los motivos, bases, principios y mecánicas que justifican la configuración. En "estrategia" usa varias secciones "### Subtítulo" (por ejemplo: Plan de juego, Sinergias clave, Gestión de enemigos, Pistas, Economía y robo, Puntos débiles, Mulligan) con listas de viñetas "- " y **negritas** para los nombres de cartas; puedes usar iconos del juego escritos así: [willpower] [intellect] [combat] [agility] [wild] [action] [reaction] [fast] [elder_sign] [skull] [auto_fail].
+
+Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"12099","n":1,"motivo":"una frase: qué aporta y qué carta sustituye"}],"introduccion":"2-4 frases: quién es el investigador, su papel en el grupo y la idea del mazo","valoracion":{"dificultad":3,"enemigos":4,"pistas":2,"encuentros":3,"supervivencia":4,"economia":3,"robo":2},"estrategia":"texto con ### secciones y listas como se indica"}. La valoración va de 1 a 5 estrellas (dificultad: 1 = fácil de jugar). La suma de n en "cartas" debe ser ${size}.`;
   OPTBUSY=true;renderSide();let err=null;
   try{
     const r=await SAMPLE.json(prompt,{modelTier:"complex"});
@@ -679,7 +726,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"1
     for(const it of (r?.mejoras||[])){const c=okU.get(String(it.code));if(!c||side[c.code])continue;side[c.code]=Math.max(1,Math.min(Number(it.n)||1,c.deck_limit||2));plan.push(`• ${side[c.code]}× ${nm(c)} (nivel ${lvl(c)})${it.motivo?`: ${String(it.motivo).trim()}`:""}`)}
     d.side=side;
     if(!d.weak&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
-    {const prev=(d.note||"").trim(),ex=String(r?.explicacion||"").trim()+(plan.length?`\n\nPlan de mejoras con PX (en «Cartas extra para mejorar»):\n${plan.join("\n")}`:"");d.note=ex+(prev?`\n\n— Notas anteriores —\n${prev}`:"")}
+    {const prev=(d.note||"").trim(),ex=aiNote(d,r);d.note=ex+(prev?`\n\n# Notas anteriores\n${prev}`:"")}
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
@@ -745,6 +792,7 @@ function deckText(d){
 document.addEventListener("click",async e=>{
   const t=e.target;
   if(campClick(t))return;
+  if(t.id==="whyEd"){WHYEDIT=!WHYEDIT;return renderWhy()}
   if(t.id==="mkMan"&&SELINV)return askName(SELINV,false);
   if(t.id==="mkAI"&&SELINV&&SAMPLE)return askName(SELINV,true);
   if(t.id==="ncancel")return $("#ndlg").close();
