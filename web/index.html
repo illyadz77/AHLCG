@@ -159,14 +159,15 @@ main{padding-block:24px 64px}
 .draw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.draw .status{flex-basis:100%;margin:4px 0 0}.dres{flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.dtk{display:flex;flex-direction:column;align-items:center;gap:4px;animation:pop .35s ease-out}.dtk .tkn{transform:scale(1.9);margin:14px}.dtk small{font-size:12px;color:var(--mute)}.dhist{flex-basis:100%;margin:2px 0 0}.dhist .tkn{transform:scale(.8)}@keyframes pop{from{transform:scale(.4) rotate(-20deg);opacity:0}}@media (prefers-reduced-motion:reduce){.dtk{animation:none}}
 .btn.sm{font-size:13px;padding:5px 10px;min-height:0}.ip .btn.sm{margin-top:8px}.fh #backCamp{display:block;margin-top:8px}
 .ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
-.decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
+.decks .dsub{grid-column:1/-1;margin:14px 0 0}.decks .dfold{grid-column:1/-1;margin:14px 0 0}.dfold>summary .dsub{margin:0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
 .fh .cclon{display:block;font-size:.8em;margin-top:4px}.fh .cclon .lnk{color:inherit;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .dk{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;background:var(--panel);border:1px solid var(--rule);border-left:8px solid var(--c,var(--acc))!important;border-radius:10px;padding:8px 14px 8px 8px;text-align:left;overflow:hidden;cursor:pointer}
 .dk>.por{order:-1;width:56px;height:56px;border-color:var(--c)}.dk>.bkm{position:static;width:30px;height:42px}
 .dk.cdk{grid-template-columns:minmax(0,1fr) auto;padding-left:14px}.dk .tchips.sm{display:inline-flex;margin:0 0 0 8px;vertical-align:middle}
 .dk b{color:color-mix(in srgb,var(--c,var(--ink)) 78%,#000)}
 .dk b{font:700 18px/1.2 "Julius Sans One",sans-serif;display:block}
-.dk small{color:var(--mute)}
+.dk small{color:var(--mute)}.dk .cb .fi{width:1.2em;height:1.2em;vertical-align:-.25em}.dk .dvs{font-weight:700}.dvs.ok{color:var(--ok)}.dvs.inc{color:#c0620e}.dvs.bad{color:var(--bad)}
+.dk .dst{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font-weight:700;color:var(--ink)}.dk .dst>span{display:inline-flex;align-items:center;gap:3px}.dk .dst .dia{width:21px;height:21px}.dk .dst .dia .ai{font-size:12px}.dk .dst .si{width:1.15em;height:1.15em}
 .empty{color:var(--mute);border:1px dashed var(--rule);border-radius:10px;padding:18px}
 /* editor */
 .ed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
@@ -396,13 +397,14 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 .lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0 4px}
 .bad{color:var(--bad);font-style:normal}
 @media(max-width:600px){.crt thead{display:none}.crt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid var(--rule);padding:6px 0}.crt td:first-child{grid-column:1/-1;font-weight:700}}
+.fold{margin:0 0 18px}.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:4px 0;margin-bottom:8px}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before{content:"▸";color:var(--mute);font-size:20px;transition:transform .2s}.fold[open]>summary::before{transform:rotate(90deg)}.fold>summary h2{margin:0}.fold>summary .fsub{color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <button class="back" id="home" hidden>← Mazos</button>
-  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.1</span></p></div>
+  <div><h1>Arkham Horror Support</h1><p>Arkham Horror: El juego de cartas · <span class="appver" title="Versión de la aplicación">v0.5.2</span></p></div>
 </div></header>
 <main class="wrap">
   <p class="status" id="status">Cargando cartas…</p>
@@ -412,13 +414,19 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
     <div id="hHome"></div>
     <div id="hLib" hidden></div>
     <div id="hDecks" hidden>
-    <h2>Mis mazos</h2>
+    <details class="fold" open><summary><h2>Mis mazos</h2></summary>
     <div class="decks" id="decks"></div>
+    </details>
+    <details class="fold" id="cdSec" open><summary><h2>Mazos de campaña</h2><small class="fsub">clones que evolucionan en cada campaña; el original no se toca</small></summary>
+    <div class="decks" id="cdecks"></div>
+    </details>
+    <details class="fold" open><summary><h2>Crear investigador</h2></summary>
     <div class="chap serif"><div class="seg" id="pickCh" role="group" aria-label="Capítulo"></div></div>
     <p style="text-align:center;color:var(--mute);margin:0 0 8px">Elige un investigador para crear un mazo nuevo</p>
     <div class="hsort"><span>Ordenar por</span><div class="seg" id="hSort"></div></div>
     <div id="invs"></div>
     <div id="pickBar" class="pickbar"></div>
+    </details>
     </div>
     <div id="hCampa" hidden></div>
   </section>
@@ -733,10 +741,11 @@ function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   setTimeout(()=>setHT(HT));
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}${d.campaign?` · Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""} · Creado el ${fmtDT(createdOf(d))}</small>${d.tags?.length?`<span class="tchips sm">${tagChips(d.tags)}</span>`:""}</span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`};
+  const dkb=d=>{const inv=C[d.inv],r=check(d),cp=d.campaign&&CAMPS[d.campaign];return `<button class="dk${d.campaign?" clon":""}" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)} <span class="ver">v${d.version||1}</span></b><small>${esc(nm(inv))} · <span class="cb">${glyph(inv.faction_code)}</span> ${CLS[inv.faction_code]}${r.xp?` · ${r.xp} PX`:""} · ${!r.errs.length?`<span class="dvs ok">válido</span>`:r.n<r.size?`<span class="dvs inc">incompleto</span>`:`<span class="dvs bad">no válido</span>`}${d.campaign?` · Campaña: ${cp?esc(cp.name):"<em>borrada</em>"} · ${avail(d)} PX disp.`:""}</small>${d.tags?.length?`<span class="tchips sm">${tagChips(d.tags)}</span>`:""}<span class="dst">${["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]} ${inv["skill_"+k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("")}<span title="Salud ${inv.health}">${inv.health}${SI.hp}</span><span title="Cordura ${inv.sanity}">${inv.sanity}${SI.san}</span></span></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`};
   const orig=list.filter(d=>!d.campaign),clones=list.filter(d=>d.campaign);
-  $("#decks").innerHTML=list.length?(orig.map(dkb).join("")||`<p class="empty">No tienes mazos originales.</p>`)+(clones.length?`<h3 class="sub dsub">Mazos de campaña <small>clones que evolucionan en cada campaña; el original no se toca</small></h3>${clones.map(dkb).join("")}`:"")
+  $("#decks").innerHTML=list.length?(orig.map(dkb).join("")||`<p class="empty">No tienes mazos originales.</p>`)
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
+  $("#cdecks").innerHTML=clones.length?clones.map(dkb).join(""):`<p class="empty">Aún no hay mazos de campaña. Se crean solos al meter un mazo en una campaña desde «Campañas».</p>`;
   const card=i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<label class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><input type="radio" name="pinv" value="${i.code}" ${SELINV===i.code?"checked":""} aria-label="Elegir ${esc(nm(i))}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small><span class="cb">${glyph(i.faction_code)}</span> ${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats"><span class="sr">${["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]} ${i["skill_"+k]}">${i["skill_"+k]}${skd(k)}</span>`).join("")}</span><span class="sr"><span title="Salud ${i.health}">${i.health}${SI.hp}</span><span title="Cordura ${i.sanity}">${i.sanity}${SI.san}</span></span></span></label>`};
   const by=localStorage.getItem("ahlcg-hsort")||"pack";
   $("#hSort").innerHTML=[["pack","Expansión"],["class","Clase"]].map(([k,l])=>`<button data-hs="${k}" aria-pressed="${by===k}">${l}</button>`).join("");
