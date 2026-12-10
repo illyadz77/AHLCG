@@ -143,6 +143,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qty button{border:0;background:none;width:34px;height:34px;font-variant-numeric:tabular-nums}
 .qty button+button{border-left:1px solid var(--rule)}
 .qty button[aria-pressed=true]{background:var(--c);color:#fff;font-weight:700}
+.indeck{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:6px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink);white-space:nowrap;vertical-align:.1em}
 .qty button[data-q="0"][aria-pressed=true]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;font-weight:400}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
@@ -520,7 +521,7 @@ function renderFilters(){
   seg($("#fType"),[["","Todo"],["asset","Apoyos"],["event","Eventos"],["skill","Habilidades"]],k=>F.type===k,k=>F.type=k);
   seg($("#fLvl"),[["","Todos"],["0","Nivel 0"],["1","Nivel 1-5"]],k=>F.lvl===k,k=>F.lvl=k);
 }
-function renderList(){
+function renderList(keep){
   const inv=C[cur.inv],q=F.q.toLowerCase();
   const rows=ALL.filter(c=>c.type_code!=="investigator"&&!isWeak(c)&&!c.restrictions)
    .filter(c=>F.cls.has(c.faction_code)||F.cls.has(c.faction2_code))
@@ -530,17 +531,19 @@ function renderList(){
    .filter(c=>!q||[nm(c),c.name,c.traits_es,c.text_es].join(" ").toLowerCase().includes(q))
    ;
   const tgt=F.tgt==="side"?cur.side:cur.cards;
-  const key={qty:c=>tgt[c.code]||0,lvl:lvl,cost:c=>c.cost??-1,type:c=>TYPES[c.type_code]||"",cls:c=>CLS[c.faction_code]||""}[F.sort];
+  const side=F.tgt==="side",key={qty:side?c=>(tgt[c.code]||0)*10+(cur.cards[c.code]||0):c=>tgt[c.code]||0,lvl:lvl,cost:c=>c.cost??-1,type:c=>TYPES[c.type_code]||"",cls:c=>CLS[c.faction_code]||""}[F.sort];
   const byName=(a,b)=>nm(a).localeCompare(nm(b),"es");
   rows.sort((a,b)=>{if(!key)return F.dir*byName(a,b);const x=key(a),y=key(b);const r=typeof x==="number"?x-y:String(x).localeCompare(String(y),"es");return F.dir*r||byName(a,b)});
-  $("#thd").innerHTML="<tr>"+[["qty","Copias",""],["name","Nombre",""],["lvl","Nivel","n"],["cost","Coste","n"],["type","Tipo","hide-s"],["cls","Clase","hide-s"]].map(([k,l,cl])=>`<th class="${cl}" aria-sort="${F.sort===k?(F.dir>0?"ascending":"descending"):"none"}"><button class="sb" data-sort="${k}">${l}<span>${F.sort===k?(F.dir>0?"▲":"▼"):""}</span></button></th>`).join("")+"</tr>";
+  // al cambiar copias no se reordena la tabla (la fila no salta de sitio)
+  if(keep&&F.order){const ix=new Map(F.order.map((k,i)=>[k,i]));rows.sort((a,b)=>(ix.get(a.code)??1e9)-(ix.get(b.code)??1e9))}F.order=rows.map(c=>c.code);
+  $("#thd").innerHTML="<tr>"+[["qty",side?"Extras":"Copias",""],["name","Nombre",""],["lvl","Nivel","n"],["cost","Coste","n"],["type","Tipo","hide-s"],["cls","Clase","hide-s"]].map(([k,l,cl])=>`<th class="${cl}" aria-sort="${F.sort===k?(F.dir>0?"ascending":"descending"):"none"}"><button class="sb" data-sort="${k}">${l}<span>${F.sort===k?(F.dir>0?"▲":"▼"):""}</span></button></th>`).join("")+"</tr>";
   $("#list").innerHTML=rows.length?rows.map(c=>{const have=tgt[c.code]||0,lim=c.deck_limit||2,ok=eligible(inv,c);
     const qb=Array.from({length:lim+1},(_,i)=>`<button data-q="${i}" aria-pressed="${have===i}" aria-label="${i} copias">${i}</button>`).join("");
-    const slot=c.slot?` · ${SLOTS[c.slot]||c.slot}`:"";const tr=c.traits_es?` <small style="color:var(--mute)">${esc(c.traits_es)}</small>`:"";
-    return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost===-2?"X":c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
+    const slot=c.slot?` · ${SLOTS[c.slot]||c.slot}`:"";const inDeck=side&&cur.cards[c.code]?` <span class="indeck" title="Copias que ya tienes en el mazo">en el mazo ×${cur.cards[c.code]}</span>`:"";const tr=c.traits_es?` <small style="color:var(--mute)">${esc(c.traits_es)}</small>`:"";
+    return `<tr data-c="${c.code}" class="${ok?"":"dim"}" style="--c:var(--${c.faction_code})"><td><span class="qty">${qb}</span></td><td><button class="cn">${esc(nm(c))}</button>${inDeck}${tr}</td><td class="n">${lvl(c)}</td><td class="n">${c.cost===-2?"X":c.cost??(c.type_code==="skill"?"":"–")}</td><td class="hide-s">${TYPES[c.type_code]||""}${slot}</td><td class="hide-s cls">${CLS[c.faction_code]}</td></tr>`}).join("")
    :`<tr><td colspan="6" class="status">Ninguna carta coincide con los filtros.</td></tr>`;
 }
-function setQty(code,q){const t=F.tgt==="side"?cur.side:cur.cards;if(q>0)t[code]=q;else delete t[code];save(cur);renderSide();renderList();if(!$("#pCharts").hidden)renderCharts()}
+function setQty(code,q){const t=F.tgt==="side"?cur.side:cur.cards;if(q>0)t[code]=q;else delete t[code];save(cur);renderSide();renderList(true);if(!$("#pCharts").hidden)renderCharts()}
 
 // ---------- experiencia, cartas extra y mejoras (Reglamento Cap. 2, p. 22)
 const avail=d=>(d.xpEarned||0)-(d.xpSpent||0);
