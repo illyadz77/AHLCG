@@ -145,6 +145,7 @@ main{padding-block:24px 64px}
 .fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.btn.sm{font-size:13px;padding:5px 10px;min-height:0}.ip .btn.sm{margin-top:8px}.fh #backCamp{display:block;margin-top:8px}
 .ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
 .decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
 .fh .cclon{display:block;font-size:.8em;margin-top:4px}.fh .cclon .lnk{color:inherit;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
@@ -778,7 +779,7 @@ function renderSide(){
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh" style="--bk:url(${BACK(inv.faction_code)})"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
-   <small>Capítulo ${chOfC(inv)} · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados) · <b class="ver">v${d.version||1}</b>${changed(d)?` <em class="vchg">cambios sin versionar</em>`:""}</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span>${d.campaign?`<span class="cclon">Clon para la campaña <b>${esc(CAMPS[d.campaign]?.name||"(borrada)")}</b>${d.origin?` · original: ${decks[d.origin]?`<button class="lnk" data-dorig="${esc(d.origin)}">${esc(decks[d.origin].name)}</button>`:esc(d.originName||"borrado")}`:""}</span>`:""}</div>
+   <small>Capítulo ${chOfC(inv)} · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados) · <b class="ver">v${d.version||1}</b>${changed(d)?` <em class="vchg">cambios sin versionar</em>`:""}</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span>${RETCAMP&&d.campaign===RETCAMP?`<button class="btn pri sm" id="backCamp">← Volver a la campaña</button>`:""}${d.campaign?`<span class="cclon">Clon para la campaña <b>${esc(CAMPS[d.campaign]?.name||"(borrada)")}</b>${d.origin?` · original: ${decks[d.origin]?`<button class="lnk" data-dorig="${esc(d.origin)}">${esc(decks[d.origin].name)}</button>`:esc(d.originName||"borrado")}`:""}</span>`:""}</div>
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
      <div class="hs"><svg viewBox="0 0 40 40" role="img" aria-label="Salud ${inv.health}"><path d="M20 36C8 27 3 21 3 13.5 3 8 7 4 12 4c3.6 0 6.3 2 8 5 1.7-3 4.4-5 8-5 5 0 9 4 9 9.5C37 21 32 27 20 36z" fill="#b8322a"/><text x="20" y="27" text-anchor="middle">${inv.health}</text></svg><svg viewBox="0 0 40 40" role="img" aria-label="Cordura ${inv.sanity}"><path d="M8 30c-4-1-6-5-5-9-2-3-1-8 3-9 0-4 4-7 8-6 2-3 7-3 9 0 4-2 8 0 9 4 4 1 6 5 4 9 2 4 0 8-4 9-1 4-5 6-9 5-3 3-8 3-10 0-4 1-8-1-9-3z" fill="#2f6fba"/><text x="20" y="27" text-anchor="middle">${inv.sanity}</text></svg></div></div>
@@ -1104,7 +1105,7 @@ document.addEventListener("click",async e=>{
   const sb=t.closest("[data-sort]");if(sb){const k=sb.dataset.sort;F.dir=F.sort===k?-F.dir:(k==="qty"||k==="lvl"?-1:1);F.sort=k;return renderList()}
   if(t.closest(".cn"))return show(t.closest("tr").dataset.c);
   const lk=t.closest(".pt,.lk,img[data-c]");if(lk)return show(lk.dataset.c);
-  if(t.id==="home")return renderHome();
+  if(t.id==="home"||t.id==="backCamp"){if(t.id==="backCamp"&&RETCAMP&&CAMPS[RETCAMP]){ccur=CAMPS[RETCAMP];cWiz=null;HT="campa"}RETCAMP=null;return renderHome()}
   const tb=t.closest("#tabs button");if(tb)return showTab(tb.dataset.t);
   const xb=t.closest("[data-xp]");if(xb){cur.xpEarned=Math.max(0,(cur.xpEarned||0)+Number(xb.dataset.xp));const v=Number(xb.dataset.xp),L=cur.log[cur.log.length-1];if(L&&L.txt==="PX ganados"&&Date.now()-L.t<6e5){L.xp+=v;L.t=Date.now();if(!L.xp)cur.log.pop()}else cur.log.push({t:Date.now(),txt:"PX ganados",xp:v});save(cur);return renderSide()}
   const bb=t.closest("[data-buy]");if(bb)return buy(bb.dataset.buy);
@@ -1131,7 +1132,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.name==="pinv"){SELINV=e.target.value;renderPick();return}
-  if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n")}}
+  if(e.target.id==="crRes"&&ccur){const s=cSteps(GUIDE[ccur.camp])[ccur.idx],r=s?.res?.[e.target.value];if(r){$("#crHelp").textContent=r.help;document.querySelectorAll("[data-cr]").forEach(tr=>{tr.querySelector(".crx").value=r.xp||0;tr.querySelector(".crp").value=r.p||0;tr.querySelector(".crm").value=r.m||0;tr.querySelector(".crs").value=r.st||""});$("#crNotes").value=(r.notes||[]).join("\n");document.querySelectorAll(".crb").forEach(i=>i.value=r.bag?.[i.dataset.tok]||0)}}
   if(e.target.id==="weak"){cur.weak=e.target.value||null;save(cur);renderSide()}
   if(e.target.id==="fOk"){F.ok=e.target.checked;renderList()}
 });
@@ -1165,6 +1166,24 @@ const DIFF={easy:"Fácil",standard:"Normal",hard:"Difícil",expert:"Experto"};
 const TOK={skull:"Calavera",cultist:"Sectario",tablet:"Tablilla",elder_thing:"Ser antiguo",auto_fail:"Fallo automático",elder_sign:"Símbolo arcano",blood:"Sangre",bless:"Bendición",curse:"Maldición",frost:"Escarcha"};
 const TOKORD=["+1","0","-1","-2","-3","-4","-5","-6","-7","-8","skull","cultist","tablet","elder_thing","blood","auto_fail","elder_sign","bless","curse","frost"];
 const bagOf=s=>{const b={};for(const t of s.split(","))b[t.trim()]=(b[t.trim()]||0)+1;return b};
+// Resoluciones de Vástagos de la sangre (guía, págs. 10-11, 16-17 y 29-30): notas tal cual para el registro
+const COB_RES={
+ rob:[
+  {name:"Sin resolución → Resolución 4",help:"Todos derrotados. Añade 1 ficha de Sangre a la bolsa para el resto de la campaña. Cada investigador queda afectado por una Debilidad La mácula de la sangre puesta aparte. PX: Victoria X + 3 de bonificación. Después, Resolución 4: elegid al portador del Detective Reynolds (y del Colmillo de Zburamoarte si encontrasteis la daga de sacrificio); quien acabase con 3 fichas de Sangre selladas queda afectado por La mácula de la sangre.",xp:3,bag:{blood:1},notes:["Los investigadores no lograron detener a Julia Stern.","[investigador] es el portador del Detective Reynolds."]},
+  {name:"Resolución 1 → Resolución 4",help:"Perdonasteis la vida a Julia Stern. PX: Victoria X. Como grupo podéis gastar 2 PX en total para retirar 1 ficha de Sangre de la bolsa. Después, Resolución 4: portador del Detective Reynolds (y del Colmillo de Zburamoarte si encontrasteis la daga de sacrificio); quien acabase con 3 fichas de Sangre selladas queda afectado por La mácula de la sangre.",notes:["Los investigadores perdonaron la vida a Julia Stern.","[investigador] es el portador del Detective Reynolds."]},
+  {name:"Resolución 2 → Resolución 4",help:"Matasteis a Julia Stern. Retira 1 ficha de Sangre de la bolsa para el resto de la campaña. PX: Victoria X. Después, Resolución 4: portador del Detective Reynolds (y del Colmillo de Zburamoarte si encontrasteis la daga de sacrificio); quien acabase con 3 fichas de Sangre selladas queda afectado por La mácula de la sangre.",bag:{blood:-1},notes:["Los investigadores mataron a Julia Stern.","[investigador] es el portador del Detective Reynolds."]},
+  {name:"Resolución 3 → Resolución 4",help:"Julia Stern escapó. PX: Victoria X + 2 de bonificación. Después, Resolución 4: portador del Detective Reynolds (y del Colmillo de Zburamoarte si encontrasteis la daga de sacrificio); quien acabase con 3 fichas de Sangre selladas queda afectado por La mácula de la sangre.",xp:2,notes:["Los investigadores no lograron detener a Julia Stern.","[investigador] es el portador del Detective Reynolds."]}],
+ nh:[
+  {name:"Sin resolución → Resolución 5",help:"Todos derrotados. Añade 1 ficha de Sangre a la bolsa para el resto de la campaña. PX: Victoria X. Después, Resolución 5: Canción sanguina (si encontrasteis una hoja de símbolos arcanos) y Permiso falsificado (si encontrasteis permisos falsificados) pueden tener portador; quien acabase con 2 fichas de Sangre selladas queda afectado por La mácula de la sangre.",bag:{blood:1},notes:[]},
+  {name:"Resolución 1 → Resolución 5",help:"No completasteis la búsqueda y Zburamoarte sigue con vida. PX: Victoria X. Como grupo podéis gastar 2 PX en total para retirar 1 ficha de Sangre. Después, Resolución 5 (Canción sanguina, Permiso falsificado, mácula con 2 fichas selladas).",notes:["Los investigadores no completaron su búsqueda.","Los investigadores dejaron a Zburamoarte con vida."]},
+  {name:"Resolución 2 → Resolución 5",help:"Completasteis la búsqueda, pero dejasteis a Zburamoarte con vida. PX: Victoria X. Como grupo podéis gastar 2 PX en total para retirar 1 ficha de Sangre. Después, Resolución 5 (Canción sanguina, Permiso falsificado, mácula con 2 fichas selladas).",notes:["Los investigadores completaron su búsqueda.","Los investigadores dejaron a Zburamoarte con vida."]},
+  {name:"Resolución 3 → Resolución 5",help:"Derrotasteis a Zburamoarte. Retira 1 ficha de Sangre de la bolsa. PX: Victoria X. Después, Resolución 5 (Canción sanguina, Permiso falsificado, mácula con 2 fichas selladas).",bag:{blood:-1},notes:["Los investigadores completaron su búsqueda.","Los investigadores derrotaron a Zburamoarte."]},
+  {name:"Resolución 4 → Resolución 5",help:"Quedasteis a merced de la secta. Añade 2 fichas de Sangre a la bolsa para el resto de la campaña. Cada investigador que no la tuviera queda afectado por La mácula de la sangre. PX: Victoria X. Después, Resolución 5.",bag:{blood:2},notes:["Los investigadores quedaron a merced de la secta."]}],
+ bm:[
+  {name:"Sin resolución (todos derrotados)",help:"Cada investigador derrotado muere. Si nadie llegó a otra resolución, no lograsteis detener a los vástagos de la sangre y perdéis la campaña.",st:"dead",notes:["Los investigadores no lograron detener a los vástagos de la sangre."]},
+  {name:"Sin resolución (todos desistieron)",help:"Huisteis de la fiesta. Cada investigador sufre 1 trauma físico y 1 mental. PX: Victoria X. Quien no tuviera La mácula de la sangre y acabase con 2 o más fichas de Sangre selladas queda afectado por ella. ¡Perdéis la campaña!",p:1,m:1,notes:["Los investigadores no lograron detener a los vástagos de la sangre."]},
+  {name:"Resolución 1",help:"Derrotasteis a Howard Wilkes. PX: Victoria X + 1 por cada Enemigo Civil bajo la carta de referencia de escenario. Mácula con 2 o más fichas selladas. Si al menos un investigador tiene La mácula de la sangre, ganáis la recompensa Elegido de Zburamoarte. ¡Ganáis la campaña! Después, el Epílogo (pág. 31).",notes:["Los investigadores detuvieron a los vástagos de la sangre."]},
+  {name:"Resolución 2",help:"Huisteis del ático con unos pocos invitados. Cada investigador sufre 1 trauma físico y 1 mental. PX: Victoria X + 1 por cada Enemigo Civil bajo la carta de referencia. Mácula con 2 o más fichas selladas; Elegido de Zburamoarte si alguien tiene La mácula. ¡Ganáis la campaña! Después, el Epílogo (pág. 31).",p:1,m:1,notes:["Los investigadores no lograron detener a los vástagos de la sangre."]}]};
 const GUIDE={
  cob:{name:"Vástagos de la sangre",guide:"Guía de campaña Vástagos de la sangre",
   bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
@@ -1176,7 +1195,7 @@ const GUIDE={
    "Las fichas de Sangre añadidas a la bolsa se quedan de un escenario a otro salvo que se indique lo contrario. Usa la carta de referencia de ficha de Sangre (n.º 119)."],
   prologue:{page:6,text:"Lee el Prólogo (guía, pág. 6).",steps:[{t:"Si juegas en Difícil o Experto, cada investigador puede iniciar la campaña con 5 puntos de experiencia de bonificación y mejorar su mazo antes del primer escenario.",cond:"hard expert",xp:5}]},
   scenarios:[
-   {code:"river_of_blood",name:"Río de sangre",n:"I",page:7,
+   {code:"river_of_blood",name:"Río de sangre",n:"I",page:7,res:COB_RES.rob,
     variants:[{sets:[["river_of_blood"],["blood_blight"],["blood_moon"],["children_of_blood"],["hunted"],["infected"],["misinformation"],["preyed_upon","easy standard"],["vermin","easy standard"],["agents_of_zburamoarte","hard expert"],["mongrels","hard expert"],["dead_ends",null,true],["flying_terrors",null,true],["afflicted","p34"]],
      steps:[
       {t:"Si juegas en Fácil o Normal, pon en juego todos los Lugares Alba. Retira todos los Lugares Anochecer de la partida.",cond:"easy standard"},
@@ -1191,7 +1210,7 @@ const GUIDE={
       {t:"Pon aparte, fuera del juego: los Enemigos Civil ribereño restantes, todos los Enemigos Semilla de Zburamoarte, todas las cartas del conjunto Infectados, el Apoyo de historia Detective Reynolds y el Apoyo de historia Colmillo de Zburamoarte.",cond:"hard expert"},
       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."},
       {t:"Baraja las 2 primeras cartas del mazo de Encuentros junto con la Julia Stern puesta aparte. Al azar, coloca 1 de estas cartas boca abajo bajo cada Lugar Guarida."}]}]},
-   {code:"new_horizons",name:"New Horizons",n:"II",page:12,
+   {code:"new_horizons",name:"New Horizons",n:"II",page:12,res:COB_RES.nh,
     pre:[{t:"Añade 1 ficha de Sectario a la bolsa de caos durante el resto de la campaña.",bag:{cultist:1}}],
     choice:"Los investigadores, como grupo, deben elegir:",
     variants:[
@@ -1223,7 +1242,7 @@ const GUIDE={
        {t:"Retira de la partida el Enemigo Javier Rivera y todas las copias del Enemigo Obrera de la fábrica."},
        {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}]},
    {interlude:true,name:"Interludio: Amigos en las bajas esferas",page:18,text:"Lee el interludio en la guía (pág. 18) y sigue sus instrucciones. Anota en el registro lo que te indique."},
-   {code:"blood_money",name:"Dinero de sangre",n:"III",page:21,
+   {code:"blood_money",name:"Dinero de sangre",n:"III",page:21,res:COB_RES.bm,
     variants:[{sets:[["blood_money"],["agents_of_zburamoarte"],["blood_blight"],["bloodthirst"],["children_of_blood"],["hunted"],["sanguine_secrets",null,false,"Sólo las 3 copias del Sectario sanguino y el Enemigo Fanático enloquecido por la sangre; no reúnas las Traiciones Rituales macabros."],["arcane_lock",null,true],["afflicted","p34"]],
      steps:[
       {t:"Pon en juego Despacho, Estudio, Comedor y Cocina según el diagrama de la pág. 24 (Despacho–Estudio–Comedor–Cocina en fila; el Vestíbulo debajo, conectado con Estudio y Comedor)."},
@@ -1314,6 +1333,22 @@ const GUIDE={
      {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]},
   // Pendiente: falta la guía de campaña de Amaro (no se descarga de internet)
   ptc:{name:"El camino a Carcosa",pending:true,scenarios:[]},
+  // Escenario independiente (reglamento, pág. 23): se juega como una campaña de un solo escenario.
+  // La hoja de reglas del escenario sólo existe en inglés y Amaro no la ha pasado todavía: la bolsa es la de la caja
+  // básica del Capítulo 2 como punto de partida; ajústala con la hoja del escenario.
+  traces_to_nowhere:{name:"Rastros a ninguna parte (escenario independiente)",standalone:true,guide:"Hoja de reglas de Traces to Nowhere (en inglés)",
+   bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+         standard:bagOf("+1,0,0,-1,-1,-1,-2,-2,-3,-4,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+         hard:bagOf("0,0,0,-1,-1,-2,-2,-3,-3,-4,-5,skull,skull,tablet,elder_thing,auto_fail,elder_sign"),
+         expert:bagOf("0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-6,-8,skull,skull,tablet,elder_thing,auto_fail,elder_sign")},
+   rules:["Escenario independiente (reglamento, pág. 23): consulta la sección «Escenario independiente» de su hoja de reglas para la preparación concreta.",
+    "La bolsa de caos inicial es la de la caja básica del Capítulo 2 en la dificultad elegida: cámbiala si la hoja del escenario indica otra."],
+   prologue:{page:1,text:"Escenario independiente: se juega una sola partida, sin campaña previa. Elegid investigadores y mazos de nivel 0 (o con la experiencia que acordéis) y la dificultad.",steps:[]},
+   scenarios:[
+    {code:"traces_to_nowhere",name:"Rastros a ninguna parte",n:"—",page:1,
+     variants:[{sets:[["traces_to_nowhere"],["dimensional_madness"]],
+      steps:[{t:"Sigue la preparación de la hoja de reglas del escenario (Traces to Nowhere). Las cartas están en la Biblioteca › Escenarios independientes, sólo en inglés."},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."}]}]}]},
 };
 const TOKSVG={blood:'<svg viewBox="0 0 24 24" class="tk"><path d="M12 2C9 7 5 10.5 5 14.5A7 7 0 0 0 19 14.5C19 10.5 15 7 12 2z" fill="#9b1c1c"/></svg>'};
 const tokHTML=t=>/^[+-]?\d+$/.test(t)?`<b class="tkn">${t}</b>`:TOKSVG[t]?`<span class="tkn s" title="${TOK[t]}">${TOKSVG[t]}</span>`:`<span class="tkn s" title="${TOK[t]||t}"><i class="ai">${GL[t]||"?"}</i></span>`;
@@ -1336,7 +1371,7 @@ function renderWiz(){
   const w=cWiz,el=$("#hCampa");const myDecks=Object.values(decks).filter(d=>!d.campaign);
   const head=`<div class="cwrap"><div class="row-h"><h2>Nueva campaña</h2><button class="btn" data-cw="cancel">Cancelar</button></div><ol class="wsteps">${["Campaña","Dificultad y mazos","Confirmar"].map((t,i)=>`<li class="${i===w.step?"on":i<w.step?"ok":""}">${i+1}. ${t}</li>`).join("")}</ol>`;
   let body="";
-  if(w.step===0){body=`<p>Elige la campaña que vais a jugar.</p><div class="cpick">${Object.entries(GUIDE).map(([k,g])=>`<button class="cp" data-cpick="${k}" aria-pressed="${w.camp===k}"><b>${esc(g.name)}</b><small>${g.pending?"Falta cargar la guía de campaña":`${g.scenarios.filter(s=>s.code).length} escenarios · guía cargada`}</small></button>`).join("")}</div>
+  if(w.step===0){body=`<p>Elige la campaña o el escenario independiente que vais a jugar.</p><div class="cpick">${Object.entries(GUIDE).map(([k,g])=>`<button class="cp" data-cpick="${k}" aria-pressed="${w.camp===k}"><b>${esc(g.name)}</b><small>${g.pending?"Falta cargar la guía de campaña":g.standalone?"Escenario independiente · una sola partida":`${g.scenarios.filter(s=>s.code).length} escenarios · guía cargada`}</small></button>`).join("")}</div>
     ${GUIDE[w.camp]?.pending?`<p class="msgs"><li>Para esta campaña aún no tengo la guía con la preparación de cada escenario. Pásamela y la añado.</li></p>`:""}
     <div class="tools"><button class="btn pri" data-cw="next" ${!w.camp||GUIDE[w.camp].pending?"disabled":""}>Siguiente</button></div>`}
   if(w.step===1){
@@ -1384,7 +1419,7 @@ function createCamp(){
 function invPanel(c){
   return `<div class="ipanel">${c.decks.map(id=>{const d=decks[id];if(!d)return "";const inv=C[d.inv],tr=c.trauma[id]||{p:0,m:0},st=c.status[id];
    return `<div class="ip" style="--c:var(--${inv.faction_code})"><span class="por" style="background-image:url(${esc(inv.img)})"></span><div><b>${esc(nm(inv))}</b><small>${esc(d.name)}${st?` · <em class="bad">${st==="dead"?"Muerto":"Loco"}</em>`:""}</small>
-    <div class="ist"><span title="Salud">${inv.health}${SI.hp}</span><span title="Cordura">${inv.sanity}${SI.san}</span><span title="Recursos iniciales">5${SI.res}</span><span title="Traumas físicos">Trauma físico ${tr.p}</span><span title="Traumas mentales">mental ${tr.m}</span><span>PX disp. ${avail(d)}</span></div></div><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></div>`}).join("")}</div>`;
+    <div class="ist"><span title="Salud">${inv.health}${SI.hp}</span><span title="Cordura">${inv.sanity}${SI.san}</span><span title="Recursos iniciales">5${SI.res}</span><span title="Traumas físicos">Trauma físico ${tr.p}</span><span title="Traumas mentales">mental ${tr.m}</span><span>PX disp. ${avail(d)}</span></div><button class="btn${avail(d)>0?" pri":""} sm" data-copen="${esc(id)}" title="Abre el mazo de esta campaña para gastar experiencia, comprar mejoras o cambiar cartas">${avail(d)>0?`Gastar experiencia (${avail(d)} PX)`:"Gestionar mazo"}</button></div><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></div>`}).join("")}</div>`;
 }
 function setupHTML(c){
   const g=GUIDE[c.camp],s=cSteps(g)[c.idx];if(!s)return "";
@@ -1442,7 +1477,7 @@ function renderCamp(){
     <h4>Bolsa de caos inicial</h4><p class="bag">${bagHTML(c.bag)}</p><div class="tools"><button class="btn pri" data-cnext="1">Ir al primer escenario</button></div></div>`;
   else if(c.done||c.idx>=list.length)main=`<div class="panel"><h3>Campaña terminada</h3><p>Revisa el registro de campaña con las sesiones jugadas.</p></div>`;
   else main=c.showRes?resultForm(c):setupHTML(c);
-  const log=c.log.slice().reverse().map(l=>`<li><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</time> <span>${esc(l.txt)}</span>${l.detail?`<small>${esc(l.detail)}</small>`:""}</li>`).join("");
+  const log=c.log.slice().reverse().map(l=>`<li><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</time> <span>${esc(l.txt)}</span>${l.res?`<small><i>${esc(l.res)}</i></small>`:""}${l.detail?`<small>${esc(l.detail)}</small>`:""}</li>`).join("");
   el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button><div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
    ${tl}<div class="cgrid"><div>${main}</div><aside><div class="panel"><h3>Investigadores</h3>${invPanel(c)}</div>
    <div class="panel"><h3>Bolsa de caos</h3><p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
@@ -1451,7 +1486,9 @@ function renderCamp(){
    <div class="panel"><h3>Sesiones</h3><ul class="clog">${log}</ul></div>
    <div class="tools"><button class="btn del" data-cdel="1">Borrar campaña</button></div></aside></div></div>`;
 }
+let RETCAMP=null;
 function campClick(t){
+  const op=t.closest("[data-copen]");if(op&&ccur){RETCAMP=ccur.id;openDeck(op.dataset.copen);return true}
   const cw=t.closest("[data-cw]");if(cw){const a=cw.dataset.cw;
     if(a==="new"){cWiz={step:0,camp:"core_ch2",diff:"standard",decks:[],name:""};ccur=null}
     if(a==="cancel")cWiz=null;
@@ -1481,7 +1518,8 @@ function campClick(t){
       det.push(`${nm(C[d?.inv]||{name:"?"})}: ${x} PX${p?`, +${p} trauma físico`:""}${m?`, +${m} trauma mental`:""}${st?`, ${st==="dead"?"muerto":"loco"}`:""}`)});
     const bd=[];document.querySelectorAll(".crb").forEach(i=>{const v=+i.value||0;if(v){c.bag[i.dataset.tok]=Math.max(0,(c.bag[i.dataset.tok]||0)+v);bd.push(`${v>0?"+":""}${v} ${TOK[i.dataset.tok]}`)}});
     c.notes.push(...notes);
-    c.log.push({t:Date.now(),txt:`${s.name}: ${res}`,detail:det.join(" · ")+(bd.length?` · Bolsa: ${bd.join(", ")}`:"")+(notes.length?` · Notas: ${notes.join(" / ")}`:"")});
+    const rh=s.res?.[rv.value]?.help;
+    c.log.push({t:Date.now(),txt:`${s.name}: ${res}`,res:rh||"",detail:det.join(" · ")+(bd.length?` · Bolsa: ${bd.join(", ")}`:"")+(notes.length?` · Notas: ${notes.join(" / ")}`:"")});
     c.idx++;if(c.idx>=cSteps(g).length)c.done=true;c.showRes=false;saveCamp(c);renderCamp();scrollTo(0,0);return true}
   const no=t.closest("[data-cnopt]");if(no){const ta=$("#crNotes");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+no.dataset.cnopt;return true}
   if(t.closest("[data-caddn]")){const v=$("#cNote").value.trim();if(v){c.notes.push(v);saveCamp(c);renderCamp()}return true}
