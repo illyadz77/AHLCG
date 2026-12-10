@@ -278,6 +278,11 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .chsvg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}.chsvg .gl{stroke:var(--rule);stroke-width:1}.chsvg .ax{font:11px "Open Sans",sans-serif;fill:var(--mute)}.chsvg .vl{font:600 12px "Open Sans",sans-serif;fill:var(--ink)}
+.cax{margin-top:18px;padding-left:26px}.cplot{position:relative;height:300px;border-bottom:1px solid var(--mute)}
+.cplot .tk{position:absolute;left:0;right:0;border-top:1px solid var(--rule);height:0}.cplot .tk em{position:absolute;left:-26px;top:-8px;width:20px;text-align:right;font:11px "Open Sans",sans-serif;font-style:normal;color:var(--mute)}
+.cbars{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;align-items:end}
+.cbar{height:100%;display:flex;align-items:flex-end;justify-content:center}.cbar i{display:block;width:min(100%,46px);min-height:2px;border-radius:4px 4px 0 0}
+.cxl{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-top:6px}.cxl span{display:flex;flex-direction:column;align-items:center;font-size:12px}.cxl small{font-weight:700;font-size:13px}
 .cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;height:200px;margin-top:8px;align-items:end}
 .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-variant-numeric:tabular-nums}
 .col b{font-size:14px}.col .cb{flex:1;width:min(100%,46px);display:flex;align-items:flex-end;border-bottom:1px solid var(--rule)}
@@ -884,6 +889,14 @@ function svgLine(vals,labels,{smooth=false,dots=true,area=false,unit="cartas",vl
    ${dots?pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5" fill="${ink}" stroke="#fbf3d9" stroke-width="2"/>${vlabels&&vals[i]?`<text x="${x}" y="${y-9}" class="vl" text-anchor="middle">${vals[i]}</text>`:""}`).join(""):""}
    ${xl}${hit}</svg>`;
 }
+function colAxis(rows){ // columnas con eje Y de 1 en 1
+  const mx=Math.max(1,...rows.map(r=>r[1])),n=rows.length;
+  const ticks=Array.from({length:mx+1},(_,v)=>v);
+  return `<div class="cax" style="--n:${n}"><div class="cplot">
+    ${ticks.map(v=>`<span class="tk" style="bottom:${v/mx*100}%"><em>${v}</em></span>`).join("")}
+    <div class="cbars">${rows.map(([l,v,col,t])=>`<div class="cbar" title="${esc(t)}: ${v}"><i style="height:${v/mx*100}%;${col?`background:${col}`:""}"></i></div>`).join("")}</div></div>
+   <div class="cxl">${rows.map(([l,v,,t])=>`<span title="${esc(t)}">${l}<small>${v}</small></span>`).join("")}</div></div>`;
+}
 function colChart(rows){ // rows: [etiquetaHTML, valor, color?, titulo]
   const mx=Math.max(1,...rows.map(r=>r[1]));
   return `<div class="cols" style="--n:${rows.length}">${rows.map(([l,v,col,t])=>`<div class="col" title="${esc(t)}: ${v}"><b>${v}</b><span class="cb"><i style="height:${v/mx*100}%;${col?`background:${col}`:""}"></i></span><span class="cl">${l}</span></div>`).join("")}</div>`;
@@ -907,7 +920,7 @@ function renderCharts(){
   $("#pCharts").innerHTML=tot?`<div class="charts">
    <div class="panel"><h3>Cartas por clase</h3>${bars(cl,tot)}</div>
    <div class="panel"><h3>Costes de las cartas</h3><p class="status" style="margin:0">Número de apoyos y eventos por coste</p>${svgLine(cost,clab)}</div>
-   <div class="panel"><h3>Iconos de habilidad</h3><p class="status" style="margin:0">Iconos que aportan las cartas del mazo</p>${colChart(sk)}</div>
+   <div class="panel"><h3>Iconos de habilidad</h3><p class="status" style="margin:0">Iconos que aportan las cartas del mazo</p>${colAxis(sk)}</div>
    <div class="panel"><h3>Tipos de apoyo</h3><p class="status" style="margin:0">Apoyos por ranura</p>${slots.length?colChart(slots):`<p class="empty">El mazo no lleva apoyos.</p>`}</div>
    <div class="panel"><h3>Curva de costes</h3><p class="status" style="margin:0">Apoyos y eventos · coste X no se cuenta · coste medio ${avg}</p>${svgLine(cc,cc.map((_,i)=>String(i)),{vlabels:false,igrid:true,ink:"#4f7fae"})}</div></div>
    <p class="status">Sin contar cartas características ni Debilidades (${tot} cartas).</p>`:`<p class="empty">Añade cartas al mazo para ver sus gráficas.</p>`;
