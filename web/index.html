@@ -290,7 +290,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .brow .ti svg{width:1.1em;height:1.1em;vertical-align:-.18em}.brow .nd{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--neutral);vertical-align:-.1em}.brow .fi{width:1.1em;height:1.1em}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.ch5{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"ic ap" "ic cu" "ic cl"}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:300px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}
+.ch5{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"ic ic ic" "ap cu cl";align-items:stretch}.ch5 .panel{margin:0}.g-ic{grid-area:ic;display:flex;flex-direction:column}.g-ic .cax{flex:1;display:flex;flex-direction:column}.g-ic .cplot{flex:1;min-height:220px}.g-ap{grid-area:ap}.g-cu{grid-area:cu}.g-cl{grid-area:cl}
 @media(max-width:800px){.ch5{grid-template-columns:1fr;grid-template-areas:"ic" "ap" "cu" "cl"}}
 .chsvg{width:100%;height:auto;display:block;margin-top:6px;overflow:visible}.chsvg .gl{stroke:var(--rule);stroke-width:1}.chsvg .ax{font:11px "Open Sans",sans-serif;fill:var(--mute)}.chsvg .vl{font:600 12px "Open Sans",sans-serif;fill:var(--ink)}
 .cax{margin-top:18px;padding-left:26px}.cplot{position:relative;height:300px;border-bottom:1px solid var(--mute)}
@@ -314,7 +314,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .hand img{width:100%;display:block;border-radius:8px}
 .hand .wk{outline:3px solid #c49a2c;outline-offset:-3px}
 .foot{color:var(--mute);font-size:14px;margin-top:28px}
-@media(min-width:901px){.dl{max-height:480px;overflow-y:auto}}
+.edlow{margin-top:24px;display:grid;gap:20px}.edlow .panel{margin:0}.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}.lh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}.lh small{font-size:13px;color:var(--mute)}@media(max-width:900px){.lrow,.lrow3{grid-template-columns:1fr}}
 @media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fb{grid-template-columns:minmax(0,1fr) 96px}.pt{width:96px}.hs svg{width:40px;height:40px}.sk span{font-size:20px}.inv{grid-template-columns:22px 56px minmax(0,1fr)}.por{width:56px;height:56px}.inv .stats{display:none}.mc{grid-template-columns:minmax(0,1fr)}.mc img{max-width:280px;margin:auto;display:block}.hide-s{display:none}td,th{padding:6px 4px}}
 /* campañas */
@@ -430,6 +430,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
         <div id="pWhy" hidden></div>
       </div>
     </div>
+    <div id="edLow" class="edlow"></div>
   </section>
   </div>
   <p class="foot">Datos: ArkhamDB (es.arkhamdb.com). Cartas © Fantasy Flight Games. Uso personal.</p>
@@ -833,13 +834,16 @@ function renderSide(){
      <button class="btn" id="newver" ${changed(d)?"":"disabled"} title="${changed(d)?`Guarda los cambios como versión nueva y deja la versión ${d.version||1} como estaba`:`Sin cambios desde que se creó la versión ${d.version||1}`}">Generar nueva versión</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
-   <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
-   ${xpBlock(d)}
-   <section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
+   <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
+  // franja inferior (pedido de Amaro): resumen desplegado + extras a su derecha; debajo PX, historial y debilidad básica
+  const X=xpParts(d);
+  $("#edLow").innerHTML=`<div class="lrow"><div class="panel lsum"><h3 class="lh">Resumen del mazo <small>${r.n} de ${r.size}</small></h3><div class="dl" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div></div>
+   <div class="panel lext">${X.ex}</div></div>
+   <div class="lrow3"><div class="panel"><h3 class="lh">Experiencia</h3>${X.nums}</div><div class="panel">${X.log||`<section class="grp"><h3>${GI.Otras}Historial</h3><p class="status" style="padding:0 10px">Sin movimientos todavía.</p></section>`}</div>
+   <div class="panel"><section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
      <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${basicFor(inv).map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
      <button class="btn" id="rnd">Al azar</button>
-   </div></section>
-   <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
+   </div></section></div></div>`;
 }
 function seg(el,items,isOn,onClick,colored){
   el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${isOn(k)}"${colored?` style="--c:var(--${k})"`:""}>${l}</button>`).join("");
@@ -881,14 +885,14 @@ function buyCost(d,c){
   const lower=Object.keys(d.cards).map(k=>C[k]).filter(o=>o&&o.name===c.name&&lvl(o)<lvl(c)).sort((a,b)=>lvl(b)-lvl(a))[0];
   return lower?{xp:Math.max(1,lvl(c)-lvl(lower)),from:lower}:{xp:Math.max(1,lvl(c)),from:null};
 }
-function xpBlock(d){
+function xpParts(d){
   const side=Object.entries(d.side||{}).map(([k,q])=>[C[k],q]).filter(x=>x[0]).sort((a,b)=>lvl(a[0])-lvl(b[0])||nm(a[0]).localeCompare(nm(b[0]),"es"));
   const planned=side.reduce((s,[c,q])=>s+buyCost(d,c).xp*q,0);
   const ex=side.map(([c,q])=>{const b=buyCost(d,c);return `<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"?"ink":c.faction_code})">${esc(nm(c))}</button> <small>(${lvl(c)})</small><br><small>${b.from?`mejora de ${esc(nm(b.from))} (${lvl(b.from)})`:"carta nueva"}</small></span><button class="buy" data-buy="${c.code}" ${avail(d)<b.xp?"disabled":""}>Comprar · ${b.xp} PX</button></div>`}).join("");
   const log=(d.log||[]).slice().reverse().map(l=>`<li><span>${esc(l.txt)}${l.xp?` <b>${l.xp>0?"+":""}${l.xp} PX</b>`:""}</span><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</time></li>`).join("");
-  return `<div class="xpb"><div><small>PX ganados</small><b>${d.xpEarned||0}</b><span class="pm"><button data-xp="-1" aria-label="Restar 1 PX">−</button><button data-xp="1" aria-label="Sumar 1 PX">+</button></span></div><div><small>PX gastados</small><b>${d.xpSpent||0}</b></div><div><small>Disponibles</small><b>${avail(d)}</b></div></div>
-   <section class="grp"><h3>${GI.Habilidades}Cartas extra para mejorar<em title="PX necesarios">${planned} PX</em></h3>${ex||`<p class="status" style="padding:0 10px">Elige "Añadir a extras" en la lista de cartas para planificar las mejoras de la campaña.</p>`}</section>
-   ${log?`<section class="grp"><h3>${GI.Otras}Historial${(d.log||[]).some(l=>l.undo)?`<button class="buy" id="undo" style="margin-left:auto">Deshacer última</button>`:""}</h3><ul class="log">${log}</ul></section>`:""}`;
+  return {nums:`<div class="xpb"><div><small>PX ganados</small><b>${d.xpEarned||0}</b><span class="pm"><button data-xp="-1" aria-label="Restar 1 PX">−</button><button data-xp="1" aria-label="Sumar 1 PX">+</button></span></div><div><small>PX gastados</small><b>${d.xpSpent||0}</b></div><div><small>Disponibles</small><b>${avail(d)}</b></div></div>`,
+   ex:`<section class="grp"><h3>${GI.Habilidades}Cartas extra para mejorar<em title="PX necesarios">${planned} PX</em></h3>${ex||`<p class="status" style="padding:0 10px">Elige "Añadir a extras" en la lista de cartas para planificar las mejoras de la campaña.</p>`}</section>`,
+   log:log?`<section class="grp"><h3>${GI.Otras}Historial${(d.log||[]).some(l=>l.undo)?`<button class="buy" id="undo" style="margin-left:auto">Deshacer última</button>`:""}</h3><ul class="log">${log}</ul></section>`:""};
 }
 function buy(code){
   const d=cur,c=C[code],b=buyCost(d,c);if(avail(d)<b.xp)return;
