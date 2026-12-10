@@ -73,7 +73,7 @@ main{padding-block:24px 64px}
 .inv .stats{font-size:14px;text-align:right;white-space:nowrap}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.dk{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
+.dk{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 0;text-align:left;overflow:hidden}
 .dk::before{content:"";align-self:stretch;background:var(--c);margin:-12px 0}
 .dk b{font:700 18px/1.2 "Julius Sans One",sans-serif;display:block}
 .dk small{color:var(--mute)}
@@ -82,7 +82,7 @@ main{padding-block:24px 64px}
 .ed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
 .side{background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
 .side{border-color:color-mix(in srgb,var(--c) 45%,var(--rule))}
-.fh{background:var(--c);color:#fff;padding:12px 16px 14px;text-align:center;box-shadow:inset 0 -3px 0 rgb(0 0 0/.18)}
+.fh{background:linear-gradient(rgb(0 0 0/.42),rgb(0 0 0/.5)),var(--bk,none) center 38%/cover,var(--c);color:#fff;padding:12px 16px 14px;text-align:center;box-shadow:inset 0 -3px 0 rgb(0 0 0/.18)}
 .fh label{display:block;font-size:13px;opacity:.85}
 .fh input{width:100%;background:transparent;border:1px dashed rgb(255 255 255/.5);border-radius:8px;color:#fff;text-align:center;font:20px/1.2 "Julius Sans One",sans-serif;padding:6px 8px;min-height:44px}
 .fh .cdate{display:block;font-size:13px;opacity:.85;margin-top:2px}
@@ -169,6 +169,18 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 .mc{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:20px}
 .mc img{width:100%;border-radius:10px}.mc img.fi{width:1.1em;height:1.1em;border-radius:0;vertical-align:-.18em}
 .mc.wide{grid-template-columns:minmax(0,1fr)}
+.flip{perspective:1200px;cursor:pointer;background:none;border:0;padding:0;width:100%;display:block}
+.flip .in{display:grid;transition:transform .5s;transform-style:preserve-3d}
+.flip img{grid-area:1/1;backface-visibility:hidden}.flip .bk{transform:rotateY(180deg)}
+.flip[aria-pressed=true] .in{transform:rotateY(180deg)}
+.fcap{font-size:14px;color:var(--mute);text-align:center;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.flip .in{transition:none}}
+.pile{position:relative;border:0;padding:0;background:none;width:130px;cursor:pointer}
+.pile img{width:100%;display:block;border-radius:8px;box-shadow:3px 3px 0 #0003,6px 6px 0 #0002}
+.pile span{position:absolute;inset:auto 8px 8px;background:rgb(0 0 0/.7);color:#fff;border-radius:6px;font-weight:700;padding:2px;text-align:center}
+.pile:disabled{opacity:.4;cursor:default}
+.handrow{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.handrow .hand{flex:1;margin:0}
+.dk>.bkm{position:absolute;right:6px;bottom:6px;width:24px;height:34px;border:1px solid #fff8}.bkms{display:flex;gap:6px;padding-right:4px}.bkm{width:34px;height:48px;border-radius:4px;background-size:cover;background-position:center;box-shadow:0 1px 3px #0005}
 .sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .sides figure{margin:0}.mc.wide img{max-width:none!important}.sides figcaption{font-size:14px;color:var(--mute);margin-top:4px;text-align:center}
 .mc .txt p{margin:.4em 0}
@@ -216,7 +228,7 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 /* campañas */
 .cwrap h2{margin:0}.row-h{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .row-h>div{flex:1}.row-h p{margin:2px 0 0}
-.cdk{grid-template-columns:8px minmax(0,1fr);--c:var(--acc)}
+.cdk{grid-template-columns:8px minmax(0,1fr) auto;--c:var(--acc)}
 .wsteps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 16px}
 .wsteps li{border:1px solid var(--rule);border-radius:999px;padding:4px 14px;color:var(--mute);font-size:14px}
 .wsteps li.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}.wsteps li.ok{color:var(--ok);border-color:var(--ok)}
@@ -248,7 +260,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 .cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:20px;align-items:start}
 @media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .ipanel{display:grid;gap:8px}
-.ip{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;border-left:5px solid var(--c);padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 8%,var(--panel))}
+.ip{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;border-left:5px solid var(--c);padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 8%,var(--panel))}
 .ip .por{width:56px;height:56px}.ip small{display:block;color:var(--mute)}
 .ist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin-top:2px}.ist span{display:inline-flex;align-items:center;gap:2px;font-weight:600}.ist .si{width:1.2em;height:1.2em}
 .bagedit{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}.bagedit span{display:inline-flex;align-items:center;gap:6px}
@@ -436,7 +448,7 @@ function save(d){
 function renderHome(){
   $("#vHome").hidden=false;$("#vEd").hidden=true;$("#home").hidden=true;cur=null;
   const list=Object.values(decks).sort((a,b)=>b.updated-a.updated);
-  $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span></button>`}).join("")
+  $("#decks").innerHTML=list.length?list.map(d=>{const inv=C[d.inv],r=check(d);return `<button class="dk" style="--c:var(--${inv.faction_code})" data-d="${esc(d.id)}"><span><b>${esc(d.name)}</b><small>${esc(nm(inv))} · ${r.n}/${r.size} cartas${r.xp?` · ${r.xp} PX`:""} · ${r.errs.length?"incompleto":"válido"}<br>Creado el ${fmtDT(createdOf(d))}</small></span><span class="por" style="background-image:url(${esc(inv.img)})"></span><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></button>`}).join("")
    :`<p class="empty">Todavía no tienes mazos. Elige un investigador aquí abajo para empezar.</p>`;
   const card=i=>{const sig=sigOf(i).map(c=>nm(C[c])).join(" · ");return `<label class="inv" style="--c:var(--${i.faction_code})" data-i="${i.code}"><input type="radio" name="pinv" value="${i.code}" ${SELINV===i.code?"checked":""} aria-label="Elegir ${esc(nm(i))}"><span class="por" style="background-image:url(${esc(i.img)})"></span><span><b>${esc(nm(i))}</b><i>${esc(i.subname_es||"")}</i><small><span class="cb">${glyph(i.faction_code)}</span> ${CLS[i.faction_code]} · mazo de ${i.deck_requirements?.size||30} · ${esc(sig)}</small></span><span class="stats"><span class="sr">${["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]} ${i["skill_"+k]}">${i["skill_"+k]}${skd(k)}</span>`).join("")}</span><span class="sr"><span title="Salud ${i.health}">${i.health}${SI.hp}</span><span title="Cordura ${i.sanity}">${i.sanity}${SI.san}</span></span></span></label>`};
   const by=localStorage.getItem("ahlcg-hsort")||"pack";
@@ -527,7 +539,7 @@ function renderSide(){
     return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3><div class="r r4 rh"><span></span><span>Nombre</span><span>Nivel</span><span>Coste</span></div>${rows.map(([c,q,w])=>`<div class="r r4"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><span class="nv${lvl(c)?" up":""}">${lvl(c)}</span><span class="nv">${c.cost!=null?(c.cost===-2?"X":c.cost):"–"}</span></div>`).join("")}</section>`}).join("");
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
-  $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
+  $("#side").innerHTML=`<div class="fh" style="--bk:url(${BACK(inv.faction_code)})"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
    <small>Capítulo 2 · ${esc(nm(inv))} (${d.xpSpent||0} PX gastados)</small><span class="cdate">Creado el ${fmtDT(createdOf(d))}</span></div>
    <div class="fb"><div><div class="sk">${skills}</div><div class="abil">${rich(inv.text_es||"")}</div></div>
     <div><button class="pt" data-c="${inv.code}" style="background-image:url(${esc(inv.img)})" aria-label="Ver la carta de ${esc(nm(inv))}"></button>
@@ -737,6 +749,9 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"1
   }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!err&&d.note)showTab("why");else if(!$("#pWhy").hidden)renderWhy();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
 }
 function alert_(m){const u=$(".msgs");if(u)u.insertAdjacentHTML("afterbegin",`<li>${esc(m)}</li>`)}
+const BACKS=["guardian","seeker","rogue","mystic","survivor"];
+const BACK=f=>`img/backs/${BACKS.includes(f)?f:"neutral"}.webp`;
+function backOf(c){return c.back||(!c.encounter_code&&c.type_code!=="investigator"?BACK(c.faction_code):null)}
 let HAND=null;
 function deckPile(){const p=[];for(const [k,q] of Object.entries(cur.cards))for(let i=0;i<q;i++)p.push(k);if(cur.weak)p.push(cur.weak);return p}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -752,7 +767,7 @@ function renderHand(){
   $("#pHand").innerHTML=`<div class="panel"><h3>Mano inicial</h3>
    <p class="status" style="margin:0">Robas 5 cartas; las Debilidades robadas en la mano inicial se apartan y se roba otra (reglamento). ${h.mull?"Ya has hecho el mulligan.":"Toca las cartas que quieras cambiar y pulsa Mulligan (una vez)."}</p>
    ${h.aside.length?`<p class="status">Apartadas y barajadas de nuevo: ${h.aside.map(k=>esc(nm(C[k]))).join(", ")}</p>`:""}
-   <div class="hand">${h.hand.map((k,i)=>`<button data-h="${i}" aria-pressed="${h.sel.has(i)}" title="${esc(nm(C[k]))}"><img src="${esc(C[k].img)}" alt="${esc(nm(C[k]))}"></button>`).join("")}</div>
+   <div class="handrow"><button class="pile" id="hPile" ${h.pile.length?"":"disabled"} title="Robar 1 carta" aria-label="Mazo: robar 1 carta (quedan ${h.pile.length})"><img src="${BACK(C[cur.inv].faction_code)}" alt=""><span>${h.pile.length}</span></button><div class="hand">${h.hand.map((k,i)=>`<button data-h="${i}" aria-pressed="${h.sel.has(i)}" title="${esc(nm(C[k]))}"><img src="${esc(C[k].img)}" alt="${esc(nm(C[k]))}"></button>`).join("")}</div></div>
    <div class="tools"><button class="btn pri" id="hNew">Nueva mano</button><button class="btn" id="hMul" ${h.mull?"disabled":""}>Mulligan${h.sel.size?` (${h.sel.size})`:""}</button><button class="btn" id="hDraw" ${h.pile.length?"":"disabled"}>Robar 1 carta</button></div>
    <p class="status">Quedan ${h.pile.length} cartas en el mazo.</p></div>`;
 }
@@ -777,7 +792,7 @@ function fillSheet(el,c){
   const wide=c.type_code==="investigator"||!!c.back;
   el.className="mc"+(wide?" wide":"");
   el.innerHTML=(wide?`<div class="sides"><figure><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><figcaption>Anverso</figcaption></figure>${c.back?`<figure><img src="${esc(c.back)}" alt="${esc(nm(c))}, reverso"><figcaption>Reverso</figcaption></figure>`:""}</div>`
-   :`<div><img src="${esc(c.img)}" alt="${esc(nm(c))}"></div>`)+`
+   :`<div>${backOf(c)?`<button type="button" class="flip" aria-pressed="false" title="Girar carta"><span class="in"><img src="${esc(c.img)}" alt="${esc(nm(c))}, anverso"><img class="bk" src="${esc(backOf(c))}" alt="Reverso de ${CLS[c.faction_code]||"carta"}"></span></button><p class="fcap">Toca la carta para ver el reverso</p>`:`<img src="${esc(c.img)}" alt="${esc(nm(c))}">`}</div>`)+`
    <div class="txt"><h2>${esc(nm(c))}</h2>${c.subname_es?`<p><i>${esc(c.subname_es)}</i></p>`:""}
    <p class="ty"><span class="tyi">${GI[{asset:"Apoyos",event:"Eventos",skill:"Habilidades"}[c.type_code]]||""}</span><b>${TYPES[c.type_code]||c.type_code}${c.slot?" · "+(SLOTS[c.slot]||c.slot):""}</b> · ${enc?`<span>Conjunto: ${eico(c.encounter_code)}${esc(setN)}</span>`:`<span style="color:var(--${c.faction_code})">${c.faction_code!=="mythos"?glyph(c.faction_code)+" ":""}${CLS[c.faction_code]||""}</span>`}</p>
    <p class="serif" style="color:var(--mute)">${esc(c.traits_es||"")}</p><p class="st">${stats}</p>${hs?`<p class="st">${hs}</p>`:""}${icons?`<p class="st">Iconos de habilidad ${icons}</p>`:""}
@@ -796,6 +811,7 @@ function deckText(d){
 document.addEventListener("click",async e=>{
   const t=e.target;
   if(campClick(t))return;
+  const fl=t.closest(".flip");if(fl){fl.setAttribute("aria-pressed",fl.getAttribute("aria-pressed")!=="true");return}
   if(t.id==="whyEd"){WHYEDIT=!WHYEDIT;return renderWhy()}
   if(t.id==="mkMan"&&SELINV)return askName(SELINV,false);
   if(t.id==="mkAI"&&SELINV&&SAMPLE)return askName(SELINV,true);
@@ -813,7 +829,7 @@ document.addEventListener("click",async e=>{
   const hb=t.closest("[data-h]");if(hb&&!HAND.mull){const i=+hb.dataset.h;HAND.sel.has(i)?HAND.sel.delete(i):HAND.sel.add(i);return renderHand()}
   if(t.id==="hNew"){newHand();return renderHand()}
   if(t.id==="hMul")return mulligan();
-  if(t.id==="hDraw"){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
+  if(t.id==="hDraw"||t.closest("#hPile")){const k=HAND.pile.shift();if(k)HAND.hand.push(k);return renderHand()}
   if(t.id==="dx")return $("#dlg").close();
   if(t.id==="rnd"){cur.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;save(cur);return renderSide()}
   if(t.id==="copy"){try{await navigator.clipboard.writeText(deckText(cur));t.textContent="¡Copiada!"}catch(err){t.textContent="No se pudo copiar"}setTimeout(()=>t.textContent="Copiar lista",1600);return}
@@ -1020,7 +1036,7 @@ function renderCampsHome(){
   const el=$("#hCampa");if(ccur)return renderCamp();if(cWiz)return renderWiz();
   const list=Object.values(CAMPS).sort((a,b)=>b.updated-a.updated);
   el.innerHTML=`<div class="cwrap"><div class="row-h"><h2>Mis campañas</h2><button class="btn pri" data-cw="new">+ Nueva campaña</button></div>
-   ${list.length?`<div class="decks">${list.map(c=>{const g=GUIDE[c.camp],s=cSteps(g)[c.idx];return `<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.map(id=>esc(nm(C[decks[id]?.inv]||{name:"?"}))).join(", ")}<br>${c.done?"Campaña terminada":`Siguiente: ${esc(s?.name||"fin")}`} · ${c.log.length} sesiones</small></span></button>`}).join("")}</div>`
+   ${list.length?`<div class="decks">${list.map(c=>{const g=GUIDE[c.camp],s=cSteps(g)[c.idx];return `<button class="dk cdk" data-cc="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.map(id=>esc(nm(C[decks[id]?.inv]||{name:"?"}))).join(", ")}<br>${c.done?"Campaña terminada":`Siguiente: ${esc(s?.name||"fin")}`} · ${c.log.length} sesiones</small></span><span class="bkms">${c.decks.map(id=>C[decks[id]?.inv]).filter(Boolean).map(i=>`<span class="bkm" style="background-image:url(${BACK(i.faction_code)})" title="${esc(nm(i))}"></span>`).join("")}</span></button>`}).join("")}</div>`
    :`<p class="empty">Todavía no tienes campañas. Pulsa «Nueva campaña» y el asistente te guiará paso a paso.</p>`}</div>`;
 }
 function renderWiz(){
@@ -1056,7 +1072,7 @@ function createCamp(){
 function invPanel(c){
   return `<div class="ipanel">${c.decks.map(id=>{const d=decks[id];if(!d)return "";const inv=C[d.inv],tr=c.trauma[id]||{p:0,m:0},st=c.status[id];
    return `<div class="ip" style="--c:var(--${inv.faction_code})"><span class="por" style="background-image:url(${esc(inv.img)})"></span><div><b>${esc(nm(inv))}</b><small>${esc(d.name)}${st?` · <em class="bad">${st==="dead"?"Muerto":"Loco"}</em>`:""}</small>
-    <div class="ist"><span title="Salud">${inv.health}${SI.hp}</span><span title="Cordura">${inv.sanity}${SI.san}</span><span title="Recursos iniciales">5${SI.res}</span><span title="Traumas físicos">Trauma físico ${tr.p}</span><span title="Traumas mentales">mental ${tr.m}</span><span>PX disp. ${avail(d)}</span></div></div></div>`}).join("")}</div>`;
+    <div class="ist"><span title="Salud">${inv.health}${SI.hp}</span><span title="Cordura">${inv.sanity}${SI.san}</span><span title="Recursos iniciales">5${SI.res}</span><span title="Traumas físicos">Trauma físico ${tr.p}</span><span title="Traumas mentales">mental ${tr.m}</span><span>PX disp. ${avail(d)}</span></div></div><span class="bkm" style="background-image:url(${BACK(inv.faction_code)})" title="${CLS[inv.faction_code]}"></span></div>`}).join("")}</div>`;
 }
 function setupHTML(c){
   const g=GUIDE[c.camp],s=cSteps(g)[c.idx];if(!s)return "";

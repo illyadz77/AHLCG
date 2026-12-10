@@ -38,6 +38,24 @@ python3 scripts/deckbuilder.py poner 1 12020 2
 python3 scripts/deckbuilder.py ver 1
 ```
 
+## Mantenimiento de la base de datos (API de ArkhamDB)
+
+```bash
+python3 scripts/admin_db.py      # abre http://localhost:8800 en el navegador
+```
+
+Interfaz local (sólo escucha en 127.0.0.1) para mantener `data/ahlcg.sqlite`:
+
+- **Productos de ArkhamDB:** «Cargar lista de ArkhamDB» llama a
+  `https://es.arkhamdb.com/api/public/packs/?_format=json`, guarda el resultado en la tabla
+  `api_packs` y lo muestra ordenado por `chapter`, `cycle_position` y `position`
+  (columnas `code`, `id`, `name`, `total`). Puedes marcar productos y cargarlos en la BD.
+- **Estado:** productos cargados, cartas, imágenes y traducciones por producto.
+- **Comprobar cambios:** compara ArkhamDB con lo descargado en `data/raw/` (cartas nuevas,
+  retiradas, textos y traducciones cambiadas) sin tocar nada; luego «Actualizar» lo aplica.
+- **Quitar** un producto, **buscar** una carta y compararla con ArkhamDB, **exportar a la web**
+  y un **historial** de operaciones (`data/update_log.json`).
+
 ## Constructor de mazos visual
 
 ```bash
