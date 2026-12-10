@@ -145,6 +145,7 @@ main{padding-block:24px 64px}
 .fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.draw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.draw .status{flex-basis:100%;margin:4px 0 0}.dres{flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.dtk{display:flex;flex-direction:column;align-items:center;gap:4px;animation:pop .35s ease-out}.dtk .tkn{transform:scale(1.9);margin:14px}.dtk small{font-size:12px;color:var(--mute)}.dhist{flex-basis:100%;margin:2px 0 0}.dhist .tkn{transform:scale(.8)}@keyframes pop{from{transform:scale(.4) rotate(-20deg);opacity:0}}@media (prefers-reduced-motion:reduce){.dtk{animation:none}}
 .btn.sm{font-size:13px;padding:5px 10px;min-height:0}.ip .btn.sm{margin-top:8px}.fh #backCamp{display:block;margin-top:8px}
 .ver{display:inline-block;font:700 12px/1 var(--tw);padding:3px 6px;border-radius:4px;background:var(--ink);color:var(--panel);vertical-align:2px;letter-spacing:.03em}.vchg{font-size:12px;color:var(--bad);font-style:normal}
 .decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
@@ -1352,6 +1353,27 @@ const GUIDE={
 };
 const TOKSVG={blood:'<svg viewBox="0 0 24 24" class="tk"><path d="M12 2C9 7 5 10.5 5 14.5A7 7 0 0 0 19 14.5C19 10.5 15 7 12 2z" fill="#9b1c1c"/></svg>'};
 const tokHTML=t=>/^[+-]?\d+$/.test(t)?`<b class="tkn">${t}</b>`:TOKSVG[t]?`<span class="tkn s" title="${TOK[t]}">${TOKSVG[t]}</span>`:`<span class="tkn s" title="${TOK[t]||t}"><i class="ai">${GL[t]||"?"}</i></span>`;
+// ---------- sacar fichas de la bolsa de caos (sin bolsa física)
+// Sangre, Bendición y Maldición obligan a revelar otra ficha: se ofrece «Revelar otra» sin devolver las ya sacadas.
+let DRAW=null,DRAWHIST=[];
+const AGAIN=new Set(["blood","bless","curse"]);
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+function drawTok(c,fresh){
+  if(fresh||!DRAW||DRAW.camp!==c.id)DRAW={camp:c.id,toks:[]};
+  const pool=Object.entries(c.bag).flatMap(([k,n])=>Array(Math.max(0,n)).fill(k));
+  for(const t of DRAW.toks){const i=pool.indexOf(t);if(i>=0)pool.splice(i,1)}
+  if(!pool.length)return;
+  DRAW.toks.push(pool[rnd(pool.length)]);
+  if(fresh||DRAW.toks.length===1)DRAWHIST.unshift(DRAW.toks);DRAWHIST=DRAWHIST.slice(0,8);
+}
+function drawHTML(c){
+  const d=DRAW&&DRAW.camp===c.id?DRAW.toks:[],last=d[d.length-1];
+  const num=d.filter(t=>/^[+-]?\d+$/.test(t)).reduce((a,t)=>a+ +t,0);
+  return `<div class="draw"><button class="btn pri" data-cdraw="new">🎲 Sacar ficha</button>${last&&AGAIN.has(last)?`<button class="btn" data-cdraw="again">Revelar otra (${TOK[last]})</button>`:""}
+   ${d.length?`<div class="dres" aria-live="polite">${d.map(t=>`<span class="dtk">${tokHTML(t)}<small>${TOK[t]||"Modificador"}</small></span>`).join("")}</div>
+   <p class="status">${d.length>1?`Fichas reveladas: ${d.length}. Modificadores numéricos: ${num>0?"+":""}${num}. `:""}${last&&AGAIN.has(last)?"Esta ficha obliga a revelar otra.":"Aplica el efecto de la ficha según la carta de referencia del escenario. Al acabar la prueba, las fichas vuelven a la bolsa salvo que se indique otra cosa."}</p>`:`<p class="status">Pulsa para revelar una ficha al azar de la bolsa actual.</p>`}
+   ${DRAWHIST.length>1?`<p class="dhist"><small>Anteriores:</small> ${DRAWHIST.slice(1,6).map(h=>h.map(tokHTML).join("")).join(" · ")}</p>`:""}</div>`;
+}
 const bagHTML=b=>TOKORD.concat(Object.keys(b).filter(k=>!TOKORD.includes(k))).filter(k=>b[k]>0).map(k=>Array(b[k]).fill(tokHTML(k)).join("")).join("");
 const condOk=(c,cp)=>{if(!c)return true;const n=cp.decks.length;return c.split(" ").some(x=>x===cp.diff||(x==="p34"&&n>=3)||(x==="p12"&&n<=2)||(x==="p1"&&n===1)||(x==="p2"&&n===2))};
 let CAMPS={},ccur=null,cWiz=null;const KEYC="ahlcg-camps-v1";
@@ -1480,7 +1502,7 @@ function renderCamp(){
   const log=c.log.slice().reverse().map(l=>`<li><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</time> <span>${esc(l.txt)}</span>${l.res?`<small><i>${esc(l.res)}</i></small>`:""}${l.detail?`<small>${esc(l.detail)}</small>`:""}</li>`).join("");
   el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button><div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
    ${tl}<div class="cgrid"><div>${main}</div><aside><div class="panel"><h3>Investigadores</h3>${invPanel(c)}</div>
-   <div class="panel"><h3>Bolsa de caos</h3><p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
+   <div class="panel"><h3>Bolsa de caos</h3>${drawHTML(c)}<p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
    <div class="panel"><h3>Registro de campaña</h3>${c.notes.length?`<ul class="notes">${c.notes.map((n,i)=>`<li><span>${esc(n)}</span><button class="lnk" data-cdeln="${i}" title="Tachar">×</button></li>`).join("")}</ul>`:`<p class="status">Sin notas todavía.</p>`}
     <div class="addn"><input id="cNote" class="btn" placeholder="Añadir nota…"><button class="btn" data-caddn="1">Añadir</button></div></div>
    <div class="panel"><h3>Sesiones</h3><ul class="clog">${log}</ul></div>
@@ -1507,6 +1529,7 @@ function campClick(t){
   const bo=t.closest("[data-cbonus]");if(bo){const x=+bo.dataset.cbonus;c.decks.forEach(id=>{const d=decks[id];if(d){d.xpEarned=(d.xpEarned||0)+x;(d.log??=[]).push({t:Date.now(),txt:`${c.name}: PX de bonificación`,xp:x});save(d)}});c.bonusDone=true;c.log.push({t:Date.now(),txt:`+${x} PX de bonificación a cada mazo`});saveCamp(c);renderCamp();return true}
   const cv=t.closest("[data-cvar]");if(cv){const i=+cv.dataset.cvar;if(i<0)delete c.variant[s.code];else{c.variant[s.code]=i;c.log.push({t:Date.now(),txt:`${s.name}: ${s.variants[i].name}`})}saveCamp(c);renderCamp();return true}
   if(t.closest("[data-cpre]")){const pp=(s.pre||[]).filter(p=>condOk(p.cond,c));for(const p of pp)for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${pp.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
+  const dw=t.closest("[data-cdraw]");if(dw){drawTok(c,dw.dataset.cdraw==="new");renderCamp();return true}
   const cb=t.closest("[data-cbag]");if(cb){const k=cb.dataset.cbag;c.bag[k]=Math.max(0,(c.bag[k]||0)+ +cb.dataset.d);saveCamp(c);renderCamp();return true}
   const ch=t.closest("[data-cchk]");if(ch){((c.check??={})[c.idx]??={})[ch.dataset.cchk]=ch.checked;saveCamp(c);return true}
   const cr=t.closest("[data-cres]");if(cr){c.showRes=cr.dataset.cres==="1";renderCamp();if(c.showRes)$("#cresf")?.scrollIntoView();return true}
