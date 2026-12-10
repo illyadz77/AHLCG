@@ -1271,7 +1271,9 @@ const GUIDE={
      {name:"Sin resolución",help:"Elokoss renació. Todos los investigadores mueren y perdéis la campaña.",notes:["Elokoss renació."],st:"dead"},
      {name:"Resolución 1",help:"Derrotaron a Elokoss y a los Hermanos de las cenizas. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de la carta de recompensa Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores derrotaron a Elokoss y a los Hermanos de las cenizas."]},
      {name:"Resolución 2",help:"Detuvieron el glorioso renacimiento de Elokoss. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores detuvieron el glorioso renacimiento de Elokoss."]},
-     {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]}
+     {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]},
+  // Pendiente: falta la guía de campaña de Amaro (no se descarga de internet)
+  ptc:{name:"El camino a Carcosa",pending:true,scenarios:[]},
 };
 const TOKSVG={blood:'<svg viewBox="0 0 24 24" class="tk"><path d="M12 2C9 7 5 10.5 5 14.5A7 7 0 0 0 19 14.5C19 10.5 15 7 12 2z" fill="#9b1c1c"/></svg>'};
 const tokHTML=t=>/^[+-]?\d+$/.test(t)?`<b class="tkn">${t}</b>`:TOKSVG[t]?`<span class="tkn s" title="${TOK[t]}">${TOKSVG[t]}</span>`:`<span class="tkn s" title="${TOK[t]||t}"><i class="ai">${GL[t]||"?"}</i></span>`;
