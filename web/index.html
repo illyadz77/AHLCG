@@ -237,6 +237,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cn{font-weight:700;color:var(--c);cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cn:hover{text-decoration:underline}
 .sb{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center}.sb span{font-size:.7em;color:var(--acc)}.sb:hover{color:var(--acc)}
+.gdlg{width:min(1100px,96vw);height:94vh;max-height:94vh;overflow:hidden;padding:0}.gdlg[open]{display:flex;flex-direction:column}
+.gbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule);background:var(--panel)}.gbar>b{font:20px var(--tw);margin-right:auto}
+.gzoom{display:inline-flex;align-items:center;gap:6px}.gzoom span{min-width:3.5em;text-align:center}.gpg input{width:5em}
+.gbody{flex:1;overflow:auto;background:#5b5348;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.gp{background:#fff;box-shadow:0 2px 10px rgb(0 0 0/.4);position:relative;flex:none}.gp canvas{display:block;width:100%;height:100%}.gp .gpn{position:absolute;right:6px;bottom:4px;font-size:12px;color:#777}
+.gbody .status{color:#f3eedf}
 #pv{position:fixed;z-index:50;width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:hidden;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.45);pointer-events:none;display:none;border:1px solid var(--rule)}
 #pv.mc:not(.wide){grid-template-columns:minmax(0,380px) minmax(0,1fr)}#pv img{max-height:calc(var(--pvh,100vh) - 44px);width:auto;max-width:100%;object-fit:contain}
 .dim{opacity:.45}
@@ -442,6 +448,10 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
   <fieldset id="ntagsF" class="nmodes"><legend class="lbl">Etiquetas de arquetipo <small>(opcional; pasa el ratón por encima para ver qué es cada una)</small></legend><div id="ntags"></div></fieldset>
   <div class="tools" style="margin:0"><button class="btn pri" type="submit">Crear mazo</button><button class="btn" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
+<dialog id="gdlg" class="gdlg" aria-label="Guía de campaña"><div class="gbar"><b id="gTitle">Guía de campaña</b><select id="gEd" class="btn" aria-label="Edición"></select>
+ <span class="gzoom"><button class="btn" data-gz="-1" aria-label="Reducir">−</button><span id="gZ">100%</span><button class="btn" data-gz="1" aria-label="Ampliar">+</button></span>
+ <label class="gpg">Página <input id="gPg" type="number" class="btn" min="1" value="1"> de <span id="gN">–</span></label><button class="btn pri" id="gx">Cerrar</button></div>
+ <div id="gBody" class="gbody"></div></dialog>
 <dialog id="dlg"><button class="x" id="dx" aria-label="Cerrar">×</button><div class="mc" id="mc"></div></dialog>
 <script>
 {
@@ -1207,6 +1217,38 @@ document.addEventListener("mouseover",e=>{if(!hoverOk.matches||$("#dlg").open)re
   pvT=setTimeout(()=>{fillSheet(pv,C[k]);pv.style.display="grid";pvPlace(el);const im=pv.querySelectorAll("img");im.forEach(i=>i.complete||i.addEventListener("load",()=>pvK===k&&pvPlace(el),{once:true}))},220)});
 document.addEventListener("click",pvHide,true);
 document.addEventListener("scroll",pvHide,true);
+// ---------- guía de campaña en PDF (ventana modal, pdf.js desde cdnjs; los PDF van en guias/)
+const GPDF={core_ch2:[["guias/hermanos-de-las-cenizas.pdf","Guía de campaña"]],cob:[["guias/vastagos-de-la-sangre.pdf","Guía de campaña"]],
+ notz:[["guias/noche-revisada.pdf","Edición revisada"],["guias/noche-original.pdf","Edición original"]],
+ ptc:[["guias/carcosa-revisada.pdf","Edición revisada"],["guias/carcosa-original.pdf","Edición original"]]};
+let PDFJS=null;const G={doc:null,url:"",zoom:1,io:null,tok:0};
+const loadScript=u=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=u;t.onload=ok;t.onerror=()=>ko(new Error("No se pudo cargar "+u));document.head.appendChild(t)});
+async function pdfLib(){if(PDFJS)return PDFJS;const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  await loadScript(B+"pdf.min.js");await loadScript(B+"pdf.worker.min.js");PDFJS=window.pdfjsLib;PDFJS.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";return PDFJS}
+function openGuide(camp,page){const L=GPDF[camp];if(!L)return;const d=$("#gdlg");
+  $("#gTitle").textContent=GUIDE[camp]?.name?`Guía · ${GUIDE[camp].name}`:"Guía de campaña";
+  $("#gEd").innerHTML=L.map(([u,n])=>`<option value="${esc(u)}">${esc(n)}</option>`).join("");$("#gEd").hidden=L.length<2;
+  let pref=L[0][0];try{const v=localStorage.getItem("ahlcg-guia-"+camp);if(v&&L.some(x=>x[0]===v))pref=v}catch(e){}
+  $("#gEd").value=pref;$("#gEd").dataset.camp=camp;d.showModal();loadGuide(pref,page||1)}
+async function loadGuide(url,page){const body=$("#gBody"),tok=++G.tok;body.innerHTML=`<p class="status">Cargando la guía…</p>`;
+  try{const lib=await pdfLib();if(G.url!==url||!G.doc){G.doc?.destroy?.();G.doc=null;
+      const task=lib.getDocument({url,isEvalSupported:false});task.onProgress=p=>{if(tok===G.tok&&p.total)body.innerHTML=`<p class="status">Cargando la guía… ${Math.round(p.loaded/p.total*100)} %</p>`};
+      G.doc=await task.promise;G.url=url}
+    if(tok!==G.tok)return;buildPages(page)}
+  catch(e){if(tok===G.tok)body.innerHTML=`<p class="status">No se pudo abrir la guía (${esc(e.message||String(e))}).</p>`}}
+async function buildPages(page){const body=$("#gBody"),doc=G.doc,n=doc.numPages,p1=await doc.getPage(1),v1=p1.getViewport({scale:1});
+  const W=Math.max(200,(body.clientWidth-30)*G.zoom),sc=W/v1.width;G.sc=sc;$("#gN").textContent=n;$("#gZ").textContent=Math.round(G.zoom*100)+"%";
+  body.innerHTML=Array.from({length:n},(_,i)=>`<div class="gp" data-gp="${i+1}" style="width:${Math.round(W)}px;height:${Math.round(v1.height*sc)}px"><span class="gpn">${i+1}</span></div>`).join("");
+  G.io?.disconnect();G.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)renderPage(e.target)}),{root:body,rootMargin:"800px 0px"});
+  body.querySelectorAll(".gp").forEach(el=>G.io.observe(el));gotoPage(page)}
+async function renderPage(el){if(el.dataset.done==String(G.sc))return;el.dataset.done=G.sc;const pg=await G.doc.getPage(+el.dataset.gp),v=pg.getViewport({scale:G.sc}),dpr=Math.min(2,devicePixelRatio||1);
+  const cv=document.createElement("canvas");cv.width=Math.round(v.width*dpr);cv.height=Math.round(v.height*dpr);el.style.height=Math.round(v.height)+"px";
+  await pg.render({canvasContext:cv.getContext("2d"),viewport:pg.getViewport({scale:G.sc*dpr})}).promise;el.querySelector("canvas")?.remove();el.prepend(cv)}
+function gotoPage(p){const el=$(`#gBody [data-gp="${Math.max(1,Math.min(G.doc?.numPages||1,p))}"]`);if(el){$("#gBody").scrollTop=el.offsetTop-$("#gBody").offsetTop-8;$("#gPg").value=el.dataset.gp}}
+$("#gBody").addEventListener("scroll",()=>{const b=$("#gBody"),y=b.scrollTop+b.clientHeight/3;let k=1;b.querySelectorAll(".gp").forEach(el=>{if(el.offsetTop-b.offsetTop<=y)k=+el.dataset.gp});if(document.activeElement!==$("#gPg"))$("#gPg").value=k});
+$("#gPg").addEventListener("change",e=>gotoPage(+e.target.value||1));
+$("#gEd").addEventListener("change",e=>{try{localStorage.setItem("ahlcg-guia-"+e.target.dataset.camp,e.target.value)}catch(x){}loadGuide(e.target.value,+$("#gPg").value||1)});
+$("#gdlg").addEventListener("click",e=>{const z=e.target.closest("[data-gz]");if(z&&G.doc){const p=+$("#gPg").value||1;G.zoom=Math.max(.5,Math.min(3,G.zoom*(z.dataset.gz>0?1.2:1/1.2)));buildPages(p)}if(e.target.id==="gx")$("#gdlg").close()});
 // ---------- asistente y gestor de campañas
 // Datos de preparación transcritos de las guías de campaña (págs. indicadas).
 // cond: "easy","standard","hard","expert" (o varias separadas por espacio), "p12" (1-2 jugadores), "p34" (3-4 jugadores).
@@ -1772,7 +1814,7 @@ function renderCamp(){
   else if(c.done||c.idx>=list.length)main=`<div class="panel"><h3>Campaña terminada</h3><p>Revisa el registro de campaña con las sesiones jugadas.</p></div>`;
   else main=c.showRes?resultForm(c):setupHTML(c);
   const log=c.log.slice().reverse().map(l=>`<li><time>${new Date(l.t).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</time> <span>${esc(l.txt)}</span>${l.res?`<small><i>${esc(l.res)}</i></small>`:""}${l.detail?`<small>${esc(l.detail)}</small>`:""}</li>`).join("");
-  el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button><div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
+  el.innerHTML=`<div class="cwrap"><div class="row-h"><button class="btn" data-cw="list">← Campañas</button>${GPDF[c.camp]?`<button class="btn pri" data-cguide="1" title="Abre la guía de campaña en PDF">📖 Guía de campaña</button>`:""}<div><h2>${esc(c.name)}</h2><p class="status">${esc(g.name)} · ${DIFF[c.diff]} · ${c.decks.length} investigador${c.decks.length>1?"es":""}</p></div></div>
    ${tl}<div class="cgrid"><div>${main}</div><aside><div class="panel"><h3>Investigadores</h3>${invPanel(c)}</div>
    <div class="panel"><h3>Bolsa de caos</h3>${drawHTML(c)}<p class="bag">${bagHTML(c.bag)}</p><div class="bagedit sm">${["blood","cultist","bless","curse"].map(k=>`<span>${tokHTML(k)}<button class="btn" data-cbag="${k}" data-d="-1">−</button><b>${c.bag[k]||0}</b><button class="btn" data-cbag="${k}" data-d="1">+</button></span>`).join("")}</div></div>
    ${g.tallies?`<div class="panel"><h3>Marcas</h3><div class="bagedit sm tal">${g.tallies.map(x=>`<span title="${esc(x.help||"")}">${esc(x.name)} <button class="btn" data-ctal="${x.k}" data-d="-1">−</button><b>${(c.tally||{})[x.k]||0}</b><button class="btn" data-ctal="${x.k}" data-d="1">+</button></span>`).join("")}</div></div>`:""}
@@ -1803,6 +1845,7 @@ function campClick(t){
   const cv=t.closest("[data-cvar]");if(cv){const i=+cv.dataset.cvar;if(i<0)delete c.variant[s.code];else{c.variant[s.code]=i;c.log.push({t:Date.now(),txt:`${s.name}: ${s.variants[i].name}`})}saveCamp(c);renderCamp();return true}
   if(t.closest("[data-cpre]")){const pp=(s.pre||[]).filter(p=>condOk(p.cond,c));for(const p of pp)for(const [k,v] of Object.entries(p.bag||{}))c.bag[k]=(c.bag[k]||0)+v;(c.preDone??={})[c.idx]=true;c.log.push({t:Date.now(),txt:`${s.name}: ${pp.map(p=>p.t).join(" ")}`});saveCamp(c);renderCamp();return true}
   const dw=t.closest("[data-cdraw]");if(dw){drawTok(c,dw.dataset.cdraw==="new");renderCamp();return true}
+  if(t.closest("[data-cguide]")){const st=cSteps(g)[c.idx];openGuide(c.camp,c.idx<0?(g.prologue?.page||1):st?.page||1);return true}
   const ct=t.closest("[data-ctal]");if(ct){const k=ct.dataset.ctal;(c.tally??={})[k]=Math.max(0,(c.tally[k]||0)+ +ct.dataset.d);saveCamp(c);renderCamp();return true}
   const co=t.closest("[data-copt]");if(co&&s?.opts){const o=s.opts[+co.dataset.copt],bd=[];
     c.notes.push(...(o.notes||[]));
