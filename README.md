@@ -44,6 +44,14 @@ python3 scripts/deckbuilder.py ver 1
 python3 scripts/admin_db.py      # abre http://localhost:8800 en el navegador
 ```
 
+«Exportar a la web» necesita Pillow (`requirements.txt`). En macOS, si `pip` da el error
+*externally-managed-environment*, usa un entorno virtual:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python scripts/admin_db.py
+```
+
 Interfaz local (sólo escucha en 127.0.0.1) para mantener `data/ahlcg.sqlite`:
 
 - **Productos de ArkhamDB:** «Cargar lista de ArkhamDB» llama a
