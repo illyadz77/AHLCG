@@ -254,6 +254,8 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
 .crt{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.crt th{text-align:left;font-weight:600;color:var(--mute);font-size:13px}.crt td,.crt th{padding:4px}.crt input{width:4.5em;min-height:38px;padding:4px 8px}.crt select{min-height:38px}
 .reg{color:var(--ok);font-style:normal;font-weight:600;font-size:14px;white-space:nowrap}
 .nopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.nopts .btn{min-height:34px;padding:4px 10px;font-size:14px}
+.why .wtxt{white-space:pre-line;font-size:16px;line-height:1.55;margin:0}.why textarea{width:100%;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);resize:vertical}
+.grp.wk .tools{padding:10px;margin:0}
 .lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0 4px}
 .bad{color:var(--bad);font-style:normal}
 @media(max-width:600px){.crt thead{display:none}.crt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid var(--rule);padding:6px 0}.crt td:first-child{grid-column:1/-1;font-weight:700}}
@@ -284,7 +286,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
     <div class="ed">
       <aside class="side" id="side"></aside>
       <div>
-        <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button></div>
+        <div class="seg tabs" id="tabs"><button data-t="cards" aria-pressed="true">Cartas</button><button data-t="charts" aria-pressed="false">Gráficas</button><button data-t="hand" aria-pressed="false">Mano de prueba</button><button data-t="why" aria-pressed="false">Por qué este mazo</button></div>
         <div id="pCards">
         <div class="filters">
           <div class="seg" id="fTgt"></div>
@@ -303,6 +305,7 @@ ul.sets .ei{width:26px;height:26px}ul.sets .status{margin:0 0 6px 36px;font-size
         </div>
         <div id="pCharts" hidden></div>
         <div id="pHand" hidden></div>
+        <div id="pWhy" hidden></div>
       </div>
     </div>
   </section>
@@ -503,15 +506,16 @@ function renderSide(){
       <div class="bar"><i style="width:${Math.min(100,r.n/r.size*100)}%"></i></div>
    <ul class="msgs">${r.errs.length?r.errs.map(e=>`<li>${esc(e)}</li>`).join(""):`<li class="ok">Mazo válido. Listo para jugar.</li>`}</ul>
    <div class="tools">
-     <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
-     <button class="btn" id="rnd">Al azar</button>
      ${SAMPLE?`<button class="btn pri" id="opt" ${OPTBUSY?"disabled":""}>${OPTBUSY?"La IA está preparando el mazo…":"✨ Mazo propuesto por IA"}</button>`:""}
      <button class="btn pri" id="copy">Copiar lista</button>
      <button class="btn del" id="del">Borrar mazo</button>
    </div>
-   ${d.note?`<details class="opt" open><summary>Por qué este mazo (IA)</summary><p>${esc(d.note)}</p></details>`:""}
    <div class="dl" tabindex="0" aria-label="Cartas del mazo">${gl||`<p class="status">Añade cartas desde la lista.</p>`}</div>
    ${xpBlock(d)}
+   <section class="grp wk"><h3>${GI.Debilidades||""}Debilidad básica</h3><div class="tools">
+     <select class="btn" id="weak" aria-label="Debilidad básica"><option value="">Debilidad básica…</option>${BASIC.map(c=>`<option value="${c.code}"${d.weak===c.code?" selected":""}>${esc(nm(c))}</option>`).join("")}</select>
+     <button class="btn" id="rnd">Al azar</button>
+   </div></section>
    <p class="status" id="saved">${store?"Se guarda en "+store.where+".":"Se guarda en este navegador."}</p></div>`;
 }
 function seg(el,items,isOn,onClick,colored){
@@ -581,8 +585,13 @@ function undoLast(){
 // ---------- pestañas: gráficas y mano de prueba
 function showTab(t){
   for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-pressed",b.dataset.t===t);
-  $("#pCards").hidden=t!=="cards";$("#pCharts").hidden=t!=="charts";$("#pHand").hidden=t!=="hand";
-  if(t==="charts")renderCharts();if(t==="hand")renderHand();
+  $("#pCards").hidden=t!=="cards";$("#pCharts").hidden=t!=="charts";$("#pHand").hidden=t!=="hand";$("#pWhy").hidden=t!=="why";
+  if(t==="charts")renderCharts();if(t==="hand")renderHand();if(t==="why")renderWhy();
+}
+function renderWhy(){
+  const d=cur;
+  $("#pWhy").innerHTML=`${d.note?`<section class="panel why"><h3>✨ Notas de la IA</h3><p class="status">Explicación de Claude al proponer este mazo.</p><p class="wtxt">${esc(d.note)}</p></section>`:""}
+   <section class="panel why"><h3>✎ Mis notas</h3><p class="status">Por qué has elegido estas cartas, combos, qué mejorar con PX… Se guarda solo.</p><textarea id="myNote" class="btn" rows="12" placeholder="Escribe aquí tus notas sobre el mazo">${esc(d.myNote||"")}</textarea></section>`;
 }
 const mainCards=d=>Object.entries(d.cards).map(([k,q])=>[C[k],q]).filter(x=>x[0]&&!isWeak(x[0])&&!sigOf(C[d.inv]).includes(x[0].code));
 function bars(rows,max){return rows.map(([l,v,col])=>`<div class="brow"${col?` style="--bc:${col}"`:""}><span>${l}</span><span class="b"><i style="width:${max?v/max*100:0}%"></i></span><span>${v}</span></div>`).join("")}
@@ -644,7 +653,7 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 fr
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
-  }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
+  }finally{OPTBUSY=false;if(cur===d){renderSide();renderList();if(!err&&d.note)showTab("why");else if(!$("#pWhy").hidden)renderWhy();if(!$("#pCharts").hidden)renderCharts();if(err)alert_(err)}}
 }
 function alert_(m){const u=$(".msgs");if(u)u.insertAdjacentHTML("afterbegin",`<li>${esc(m)}</li>`)}
 let HAND=null;
@@ -737,6 +746,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){F.q=e.target.value;renderList()}
+  if(e.target.id==="myNote"){cur.myNote=e.target.value;save(cur)}
   if(e.target.id==="dname"){cur.name=e.target.value.trim()||nm(C[cur.inv]);save(cur)}
 });
 $("#nform").addEventListener("submit",e=>{e.preventDefault();const n=$("#nname").value.trim();$("#ndlg").close();if(pendingInv)newDeck(pendingInv,n,$("#nstart").checked)});
