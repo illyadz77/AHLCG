@@ -5,7 +5,7 @@ El contenedor **AHLCG** sirve la aplicación web *Arkham Horror Support* y guard
 ## Qué lleva
 
 - `Dockerfile`: imagen `python:3.12-alpine` con la carpeta `web/` y `docker/server.py` (sin dependencias).
-- `docker-compose.yml`: proyecto `ahlcg`, contenedor `AHLCG`, puerto 8080.
+- `docker-compose.yml`: proyecto `ahlcg`, contenedor `AHLCG`, puerto 8800 (dentro del contenedor escucha en el 8080).
 - `.env.example`: puerto, usuarios y claves, PUID/PGID.
 
 ## Instalación en `/opt/docker/stacks/apps/AHLCG`
@@ -20,7 +20,7 @@ mkdir -p servidor/datos servidor/guias
 docker compose up -d --build
 ```
 
-Se abre en `http://<ip-de-cerberus>:8080`.
+Se abre en `http://<ip-de-cerberus>:8800`.
 
 ## Actualizar
 
@@ -36,7 +36,7 @@ Los mazos y campañas están en `servidor/datos/users/<usuario>/` y no se pierde
 
 | Variable | Para qué sirve |
 |---|---|
-| `AHLCG_PUERTO` | Puerto de Cerberus donde se publica (por defecto 8080). |
+| `AHLCG_PUERTO` | Puerto de Cerberus donde se publica (por defecto 8800). |
 | `AHLCG_USERS` | `usuario:clave,otro:clave`. Pide usuario y clave al entrar y cada usuario tiene sus mazos. Si se deja vacío no pide nada: úsalo así solo dentro de casa. |
 | `PUID` / `PGID` | Dueño de los ficheros de `servidor/datos` en Cerberus (`id -u` / `id -g` de tu usuario). |
 
@@ -51,7 +51,7 @@ Los PDF no están en Git. Ponlos en `servidor/guias/` con estos nombres:
 
 ## Acceso desde internet
 
-El contenedor habla HTTP en el 8080. Para entrar desde fuera de casa, ponlo detrás del proxy inverso de Cerberus (Nginx Proxy Manager, Traefik, Caddy…) con HTTPS, y define siempre `AHLCG_USERS`. Sin HTTPS, la clave viaja sin cifrar.
+El contenedor habla HTTP en el 8800 de Cerberus. Para entrar desde fuera de casa, ponlo detrás del proxy inverso de Cerberus (Nginx Proxy Manager, Traefik, Caddy…) con HTTPS, y define siempre `AHLCG_USERS`. Sin HTTPS, la clave viaja sin cifrar.
 
 ## Diferencias con el artefacto de Claude
 
