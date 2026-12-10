@@ -41,7 +41,7 @@ AB_META_ES = "https://api.arkham.build/v1/cache/metadata/es"  # campañas y esce
 GUIDES = {"cob": "docs/campanas/vastagos-de-la-sangre"}
 UA = "ahlcg-local-db/1.0 (+personal deckbuilding tool)"
 
-DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig", "cob"]
+DEFAULT_PACKS = ["core_2026", "tom", "car", "and", "mar", "mig", "cob", "traces_to_nowhere_pack"]
 
 # Colores de clase (aprox. los usados por arkham.build) para la interfaz
 FACTION_COLORS = {"guardian": "#2b80c5", "seeker": "#ec8426", "rogue": "#107116",
@@ -358,6 +358,21 @@ def load_campaigns(con, packs: list[str]) -> None:
                 con.execute("INSERT OR REPLACE INTO scenario_encounter_sets VALUES (?,?,?,?)",
                             (s["code"], e["code"], J(e.get("cards")), j))
         n += 1
+    # escenarios independientes (sin campaña), p. ej. Traces to Nowhere
+    alone = [s for s in meta.get("scenario", [])
+             if not s.get("campaign_code") and s["code"] in loaded]
+    if alone:
+        con.execute("INSERT OR REPLACE INTO campaigns VALUES (?,?,?,?,?,?,?)",
+                    ("standalone", "Standalone scenarios", "Escenarios independientes",
+                     None, None, None, None))
+        for i, s in enumerate(alone, 1):
+            con.execute("INSERT OR REPLACE INTO scenarios VALUES (?,?,?,?,?,?)",
+                        (s["code"], "standalone", i, s.get("real_name"),
+                         s.get("name") or s.get("real_name"), None))
+            for j, e in enumerate(s.get("encounter_sets", []), 1):
+                con.execute("INSERT OR REPLACE INTO scenario_encounter_sets VALUES (?,?,?,?)",
+                            (s["code"], e["code"], J(e.get("cards")), j))
+        print(f"  {len(alone)} escenarios independientes.")
     print(f"  {n} campañas con sus escenarios.")
 
 
