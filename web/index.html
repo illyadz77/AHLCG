@@ -136,6 +136,13 @@ main{padding-block:24px 64px}
 .inv i{opacity:.92}
 .inv small{display:block;opacity:.9;font-size:14px;margin-top:2px}
 .inv .stats{font-size:14px;text-align:right;white-space:nowrap}
+/* Selector de investigadores sobre la cartulina: texto oscuro, nombre y franja del color de la clase */
+.fbody .inv{color:var(--ink);border-left:8px solid var(--c)!important;box-shadow:0 1px 0 var(--rule),inset 0 -2px 0 rgb(0 0 0/.06)}
+.fbody .inv b{color:color-mix(in srgb,var(--c) 78%,#000)}
+.fbody .inv i{color:var(--mute);opacity:1}.fbody .inv small{color:var(--ink);opacity:.85}
+.fbody .inv .cb{background:#fff;box-shadow:0 0 0 2px var(--c)}
+.fbody .inv .stats .sr{color:var(--ink)}.fbody .inv .stats .dia,.fbody .inv .stats .si{filter:none}.fbody .inv .stats .dia .ai{color:#fff}
+.fbody .inv input{accent-color:var(--c)}.fbody .inv .por{border-color:var(--c)}
 .sub{text-align:center;font-size:19px;color:var(--mute);margin:22px 0 10px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .decks .dsub{grid-column:1/-1;margin:14px 0 0}.dsub small{font-weight:400;font-size:.75em;opacity:.75;margin-left:6px}.dk.clon{border-style:dashed}
