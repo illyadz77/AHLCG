@@ -393,7 +393,8 @@ async function initStore(){
     const [db,user]=await Promise.race([Promise.all([use("db"),use("user")]),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
     if(!db||!user)throw 0;
     const id=await user.id();const col=db.collection("data/users/"+id);
-    const snap=await col.get();const remote={};const rc={};snap.docs.forEach(s=>{const v=s.data();if(!v?.id)return;if(v.kind==="campaign")rc[v.id]=v;else remote[v.id]={...v,cards:{...v.cards}}});
+    const snap=await col.get();const remote={};// copia profunda: los datos que devuelve la base de datos pueden venir congelados (no editables)
+    const rc={};snap.docs.forEach(s=>{const v=s.data();if(!v?.id)return;const o=JSON.parse(JSON.stringify(v));if(o.kind==="campaign")rc[o.id]=o;else{o.cards??={};remote[o.id]=o}});
     store={save:d=>col.doc(d.id).set(JSON.parse(JSON.stringify(d))),del:id=>col.doc(id).delete(),where:"tu cuenta de Claude"};
     const local=loadLocal();
     for(const d of Object.values(local))if(!remote[d.id]){remote[d.id]=d;store.save(d)}
