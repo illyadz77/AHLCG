@@ -4,6 +4,17 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.5.3 — 10-dic-2026
+
+Cambios hechos desde el propio artefacto, pasados al repositorio:
+
+**Mazos**
+- Los mazos de campaña cuya campaña ya no existe o que no forman parte de ella se marcan en rojo.
+- Los retratos de investigadores cuya imagen va en un paquete aparte se cargan al mostrarse (lazyPor).
+
+**Campañas**
+- La pestaña Campañas tiene dos secciones plegables: Mis campañas y Crear campaña, con el asistente siempre visible.
+
 ## 0.5.2 — 10-dic-2026
 
 **Mazos**
