@@ -1,5 +1,7 @@
 # AHLCG — Entorno local de Arkham Horror: El juego de cartas
 
+**Versión 0.4.0** · consulta [CHANGELOG.md](CHANGELOG.md) para ver los cambios de cada versión.
+
 Base de datos local de cartas (con imágenes) para construir mazos y jugar las
 campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
 (código ArkhamDB `core_2026`) y los 5 mazos de investigador del Capítulo 2 (`tom`, `car`, `and`, `mar`, `mig`). Las imágenes que faltan en ArkhamDB se toman de arkham.build.
@@ -44,6 +46,14 @@ python3 scripts/deckbuilder.py ver 1
 python3 scripts/admin_db.py      # abre http://localhost:8800 en el navegador
 ```
 
+«Exportar a la web» necesita Pillow (`requirements.txt`). En macOS, si `pip` da el error
+*externally-managed-environment*, usa un entorno virtual:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python scripts/admin_db.py
+```
+
 Interfaz local (sólo escucha en 127.0.0.1) para mantener `data/ahlcg.sqlite`:
 
 - **Productos de ArkhamDB:** «Cargar lista de ArkhamDB» llama a
@@ -81,8 +91,11 @@ Funciones principales:
 - **Pestañas**: Cartas, Gráficas, Mano de prueba (con mulligan) y «Por qué este
   mazo» (notas editables: Introducción, Resumen con estrellas, Estrategia
   principal, Ruta de mejoras).
-- **Cartas de encuentro**: campañas, escenarios y conjuntos con su icono y sus
-  cartas (anverso y reverso).
+- **Aspecto de carpeta de expediente** con pestañas: portada (Cthulhu), Biblioteca,
+  Mazos y Campañas.
+- **Biblioteca**: solapas Capítulo 1 / Capítulo 2, cartas de jugador o de encuentro,
+  menú de sets por ciclo y tabla ordenable (N.º, Nombre, Clase, Coste, Tipo,
+  Iconos, Rasgos, Set).
 - **Mis campañas**: asistente para empezar una campaña (campaña, dificultad,
   mazos) y gestor por sesión: bolsa de caos, conjuntos de encuentros, pasos de
   preparación según la guía y el registro, resultado de cada escenario (PX al

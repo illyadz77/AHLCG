@@ -282,7 +282,18 @@ def do_remove(pack: str) -> dict:
 
 
 def do_export() -> dict:
-    import export_web  # necesita Pillow
+    try:
+        import export_web  # necesita Pillow
+    except ModuleNotFoundError as e:
+        if e.name != "PIL":
+            raise
+        print("Falta Pillow, la librería de imágenes que usa la exportación.\n"
+              "Instálala en el mismo Python con el que abres esta interfaz:\n"
+              f"  {sys.executable} -m pip install pillow\n"
+              "Si macOS responde «externally-managed-environment», usa un entorno virtual:\n"
+              "  python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt\n"
+              "  python scripts/admin_db.py")
+        raise RuntimeError("Pillow no está instalado") from None
     export_web.main()
     add_history("exportar", [], "web/cards.json regenerado")
     return status()
