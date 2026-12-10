@@ -1,6 +1,6 @@
 # AHLCG — Entorno local de Arkham Horror: El juego de cartas
 
-**Versión 0.5.3** · consulta [CHANGELOG.md](CHANGELOG.md) para ver los cambios de cada versión.
+**Versión 0.6.0** · consulta [CHANGELOG.md](CHANGELOG.md) para ver los cambios de cada versión.
 
 Base de datos local de cartas (con imágenes) para construir mazos y jugar las
 campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
@@ -141,3 +141,7 @@ obligatorias que no cuentan para el tamaño, y Debilidades fuera del recuento.
 * Imágenes: ArkhamDB (escaneos en inglés; no hay imágenes en español públicas).
 
 Las cartas, textos e imágenes son © Fantasy Flight Games. Uso personal.
+
+## Docker
+
+Para instalarlo en un servidor propio (por ejemplo Cerberus, en `/opt/docker/stacks/apps/AHLCG`) con `docker compose up -d --build`, ver [docs/docker.md](docs/docker.md).

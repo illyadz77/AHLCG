@@ -1,0 +1,25 @@
+# AHLCG (Arkham Horror Support) en Docker.
+# En Cerberus: /opt/docker/stacks/apps/AHLCG  →  docker compose up -d --build
+# Se abre en http://<ip-de-cerberus>:8080 (o el puerto de AHLCG_PUERTO en .env)
+name: ahlcg
+services:
+  ahlcg:
+    build: .
+    image: ahlcg:latest
+    container_name: AHLCG
+    restart: unless-stopped
+    ports:
+      - "${AHLCG_PUERTO:-8080}:8080"
+    environment:
+      # Usuarios y claves para entrar (autenticación básica): "usuario:clave,otro:clave".
+      # Cada usuario tiene sus propios mazos y campañas. Vacío = sin clave (solo en red local).
+      AHLCG_USERS: "${AHLCG_USERS:-}"
+      # Usuario y grupo dueños de los ficheros de ./servidor/datos en Cerberus
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: Europe/Madrid
+    volumes:
+      # Mazos y campañas guardados (se conservan al reconstruir o actualizar)
+      - ./servidor/datos:/data
+      # Guías de campaña en PDF (no van en Git): los .pdf van en ./servidor/guias
+      - ./servidor/guias:/app/web/guias:ro

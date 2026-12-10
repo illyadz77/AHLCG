@@ -4,6 +4,13 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.6.0 — 10-dic-2026
+
+**Docker**
+- Contenedor `AHLCG` con Docker Compose para publicarlo en un servidor propio (Cerberus, `/opt/docker/stacks/apps/AHLCG`). Guía en docs/docker.md.
+- Servidor sin dependencias (docker/server.py) que sirve la web y guarda mazos y campañas por usuario en `servidor/datos`, con autenticación básica opcional (`AHLCG_USERS`).
+- La app usa ese almacenamiento cuando no está dentro de Claude; si no lo encuentra, sigue guardando en el navegador.
+
 ## 0.5.3 — 10-dic-2026
 
 Cambios hechos desde el propio artefacto, pasados al repositorio:

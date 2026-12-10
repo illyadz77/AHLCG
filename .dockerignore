@@ -1,0 +1,13 @@
+.git
+.venv
+**/__pycache__
+data
+db
+images
+assets
+docs
+admin
+scripts
+web/guias
+*.md
+!VERSION
