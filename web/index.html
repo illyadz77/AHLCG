@@ -113,6 +113,8 @@ main{padding-block:24px 64px}
 .grp h3 em{margin-left:auto;font-style:normal;font:700 15px "Open Sans",sans-serif;background:var(--c);color:#fff;border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
 .grp .r{display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 10px;border-top:1px solid var(--rule)}
 .grp .r:first-of-type{border-top:0}
+.grp .r.r4{grid-template-columns:2.2ch minmax(0,1fr) 3.6em 3.6em}.grp .r .nv{text-align:center;font-variant-numeric:tabular-nums;color:var(--mute)}.grp .r .nv.up{color:var(--ink);font-weight:700}
+.grp .r.rh{font-size:12px;color:var(--mute);padding-top:3px;padding-bottom:3px;background:color-mix(in srgb,var(--ink) 4%,transparent)}.grp .r.rh span{text-align:center}.grp .r.rh span:nth-child(2){text-align:left}
 .grp .r>span:first-child{font-variant-numeric:tabular-nums;text-align:right;color:var(--mute)}
 .grp .r small{color:var(--mute);white-space:nowrap}
 .lk{color:var(--cc,inherit);font-weight:500;background:none;border:0;padding:2px 0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
@@ -487,7 +489,7 @@ function renderSide(){
   if(d.weak&&C[d.weak])(groups.Debilidades??=[]).push([C[d.weak],1,true]);
   const order=["Apoyos","Eventos","Habilidades","Otras","Debilidades"];
   const gl=order.filter(g=>groups[g]).map(g=>{const rows=groups[g].sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"es"));const tot=rows.reduce((s,x)=>s+x[1],0);
-    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3>${rows.map(([c,q,w])=>`<div class="r"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${lvl(c)?` <small>(${lvl(c)})</small>`:""}${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><small>${c.cost!=null?`coste ${c.cost===-2?"X":c.cost}`:""}</small></div>`).join("")}</section>`}).join("");
+    return `<section class="grp"><h3>${GI[g]||""}${g}<em title="${tot} cartas">${tot}</em></h3><div class="r r4 rh"><span></span><span>Nombre</span><span>Nivel</span><span>Coste</span></div>${rows.map(([c,q,w])=>`<div class="r r4"><span>${q}×</span><span><button type="button" class="lk" data-c="${c.code}" style="--cc:var(--${c.faction_code==="neutral"||isWeak(c)?"ink":c.faction_code})">${esc(nm(c))}</button>${sig.includes(c.code)||w?` <span class="star" title="${w?"Debilidad básica":"Carta característica"}">★</span>`:""}</span><span class="nv${lvl(c)?" up":""}">${lvl(c)}</span><span class="nv">${c.cost!=null?(c.cost===-2?"X":c.cost):"–"}</span></div>`).join("")}</section>`}).join("");
   const extra=Object.entries(d.cards).reduce((s,[k,q])=>s+(C[k]&&(sig.includes(k)||isWeak(C[k]))?q:0),0)+(d.weak?1:0);
   const skills=["willpower","intellect","combat","agility"].map(k=>`<span title="${SKN[k]}">${inv["skill_"+k]}${skd(k)}</span>`).join("");
   $("#side").innerHTML=`<div class="fh"><label for="dname">Nombre del mazo ✎</label><input id="dname" value="${esc(d.name)}" maxlength="80">
