@@ -637,6 +637,7 @@ async function optimize(){
   const d=cur,inv=C[d.inv],size=inv.deck_requirements?.size||30,sig=sigOf(inv);
   const pool=ALL.filter(c=>lvl(c)===0&&eligible(inv,c)&&!sig.includes(c.code));
   const seen=new Set(),uniq=pool.filter(c=>{const k=c.name+"|"+c.text_es;if(seen.has(k))return false;seen.add(k);return true});
+  const upPool=ALL.filter(c=>lvl(c)>0&&!isWeak(c)&&!c.restrictions&&eligible(inv,c)&&!sig.includes(c.code)),seen2=new Set(),upUniq=upPool.filter(c=>{const k=c.name+"|"+lvl(c)+"|"+c.text_es;if(seen2.has(k))return false;seen2.add(k);return true});
   const prompt=`Eres un experto en Arkham Horror: El juego de cartas (2.ª edición, caja básica 2026, Capítulo 2). Crea el mejor mazo inicial posible para comenzar la campaña con este investigador, usando SOLO cartas de la lista.
 
 INVESTIGADOR: ${nm(inv)} (${CLS[inv.faction_code]}). Voluntad ${inv.skill_willpower}, Intelecto ${inv.skill_intellect}, Combate ${inv.skill_combat}, Agilidad ${inv.skill_agility}. Salud ${inv.health}, Cordura ${inv.sanity}.
@@ -649,7 +650,12 @@ REGLAS: exactamente ${size} cartas; como máximo el "máx" indicado de copias po
 CARTAS DISPONIBLES (código | nombre | clase | tipo | coste | iconos | rasgos | espacio | máx | texto):
 ${uniq.map(cardLine).join("\n")}
 
-Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 frases en español: plan de juego, sinergias clave y cómo mulliganear"}. La suma de n debe ser ${size}.`;
+${upUniq.length?`CARTAS DE NIVEL 1-5 PARA MEJORAR DURANTE LA CAMPAÑA CON PUNTOS DE EXPERIENCIA (mismo formato, el nivel va entre paréntesis tras el nombre):
+${upUniq.map(c=>cardLine({...c,name_es:`${nm(c)} (nivel ${lvl(c)})`})).join("\n")}
+
+PLAN DE MEJORAS: elige además entre 5 y 10 cartas de esa segunda lista que encajen con el mazo que propones, en el orden en que conviene comprarlas con PX (las más baratas e impactantes primero). Una carta con el mismo nombre que otra del mazo es una mejora de ésta (cuesta la diferencia de niveles); si no, es una carta nueva (cuesta su nivel) y habrá que sacar otra del mazo.
+`:""}
+Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"mejoras":[{"code":"12099","n":1,"motivo":"una frase: qué aporta y qué carta sustituye"}],"explicacion":"4-8 frases en español: plan de juego, sinergias clave y cómo mulliganear"}. La suma de n en "cartas" debe ser ${size}.`;
   OPTBUSY=true;renderSide();let err=null;
   try{
     const r=await SAMPLE.json(prompt,{modelTier:"complex"});
@@ -660,8 +666,11 @@ Responde SOLO con JSON: {"cartas":[{"code":"12016","n":2}],"explicacion":"4-8 fr
     for(const c of uniq){if(n>=size)break;const have=byName[c.name]||0,q=Math.min((c.deck_limit||2)-have,size-n);if(q>0&&c.faction_code!=="neutral"){cards[c.code]=(cards[c.code]||0)+q;byName[c.name]=have+q;n+=q}}
     if(cur!==d)return;
     d.cards={};sig.forEach(k=>d.cards[k]=1);Object.assign(d.cards,cards);
+    const okU=new Map(upUniq.map(c=>[c.code,c])),side={},plan=[];
+    for(const it of (r?.mejoras||[])){const c=okU.get(String(it.code));if(!c||side[c.code])continue;side[c.code]=Math.max(1,Math.min(Number(it.n)||1,c.deck_limit||2));plan.push(`• ${side[c.code]}× ${nm(c)} (nivel ${lvl(c)})${it.motivo?`: ${String(it.motivo).trim()}`:""}`)}
+    d.side=side;
     if(!d.weak&&BASIC.length)d.weak=BASIC[Math.floor(Math.random()*BASIC.length)].code;
-    {const prev=(d.note||"").trim(),ex=String(r?.explicacion||"").trim();d.note=ex+(prev?`\n\n— Notas anteriores —\n${prev}`:"")}
+    {const prev=(d.note||"").trim(),ex=String(r?.explicacion||"").trim()+(plan.length?`\n\nPlan de mejoras con PX (en «Cartas extra para mejorar»):\n${plan.join("\n")}`:"");d.note=ex+(prev?`\n\n— Notas anteriores —\n${prev}`:"")}
     (d.log??=[]).push({t:Date.now(),txt:"Mazo propuesto por IA",xp:0});
     save(d);
   }catch(e){err=e?.code==="rate_limited"?"Claude está ocupado ahora mismo. Prueba en un minuto.":e?.code==="not_granted"?"No se ha dado permiso para consultar a Claude.":"No se pudo crear el mazo. Inténtalo de nuevo."
