@@ -1376,8 +1376,67 @@ const GUIDE={
      {name:"Resolución 1",help:"Derrotaron a Elokoss y a los Hermanos de las cenizas. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de la carta de recompensa Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores derrotaron a Elokoss y a los Hermanos de las cenizas."]},
      {name:"Resolución 2",help:"Detuvieron el glorioso renacimiento de Elokoss. PX: Victoria X + 5 de bonificación. Ganáis las 2 copias de Coleccionista. Cada investigador sufre 2 traumas mentales y 2 físicos. ¡Ganáis la campaña!",xp:5,p:2,m:2,notes:["Los investigadores detuvieron el glorioso renacimiento de Elokoss."]},
      {name:"Resolución 3",help:"Inundaron el ritual. Cada investigador que no desistiese muere. Los que desistieron: PX Victoria X + 3 de bonificación y 3 traumas mentales. Ganáis las 2 copias de Coleccionista. Ganáis la campaña, pero los seguidores de Elokoss podrían alzarse de nuevo.",xp:3,m:3,notes:["Los investigadores inundaron el ritual de invocación de los Hermanos de las cenizas."]}]}]},
-  // Pendiente: falta la guía de campaña de Amaro (no se descarga de internet)
+  // Pendiente de transcribir: guías original y revisada en docs/campanas/el-camino-a-carcosa/
   ptc:{name:"El camino a Carcosa",pending:true,scenarios:[]},
+  // La noche de la fanática (guía revisada que pasó Amaro, docs/campanas/la-noche-de-la-fanatica/)
+  notz:{name:"La noche de la fanática",guide:"Guía de campaña La noche de la fanática (edición revisada)",
+   bags:{easy:bagOf("+1,+1,0,0,0,-1,-1,-1,-2,-2,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         standard:bagOf("+1,0,0,-1,-1,-1,-2,-2,-3,-4,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         hard:bagOf("0,0,0,-1,-1,-2,-2,-3,-3,-4,-5,skull,skull,cultist,tablet,auto_fail,elder_sign"),
+         expert:bagOf("0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-6,-8,skull,skull,cultist,tablet,auto_fail,elder_sign")},
+   rules:["Campaña del Capítulo 1 (caja básica): usa investigadores y cartas del Capítulo 1.",
+    "Si te preocupa sufrir un trauma, desistir en un escenario casi siempre es mejor que ser derrotado (guía, pág. 3).",
+    "Experiencia: una carta nueva cuesta su nivel (mínimo 1); mejorar una carta cuesta la diferencia de niveles (guía, pág. 3)."],
+   prologue:{page:1,text:"Lee la introducción (guía, pág. 1). Elegid investigadores y cread los mazos; elegid la dificultad y la bolsa de caos correspondiente.",steps:[]},
+   scenarios:[
+    {code:"the_gathering",name:"El encuentro",n:"I",page:2,
+     variants:[{sets:[["torch"],["rats"],["ghouls"],["striking_fear"],["ancient_evils"],["chilling_cold"]],
+      steps:[
+       {t:"Pon en juego el Lugar Estudio. Deja aparte todos los demás Lugares, fuera del juego. Cada investigador comienza la partida en el Estudio."},
+       {t:"Deja aparte las cartas Sacerdote gul y Lita Chantler, fuera del juego."},
+       {t:"Baraja el resto de cartas de Encuentro de los conjuntos de encuentros que has reunido para formar el mazo de Encuentros."}]}],
+     res:[
+      {name:"Sin resolución",help:"Escapáis con la mujer de la salita. El investigador jefe obtiene Lita Chantler (no cuenta para el tamaño de mazo). PX: Victoria X + 2 de bonificación.",xp:2,notes:["Tu casa sigue en pie.","El Sacerdote gul sigue vivo.","[investigador jefe] obtiene Lita Chantler."]},
+      {name:"Resolución 1",help:"La mujer prende fuego a tu casa. El investigador jefe obtiene Lita Chantler y sufre 1 trauma mental (anótalo solo en su fila). PX: Victoria X (añade los Lugares pertinentes a la zona de victoria) + 2 de bonificación.",xp:2,notes:["Tu casa ha ardido hasta los cimientos.","[investigador jefe] obtiene Lita Chantler."]},
+      {name:"Resolución 2",help:"Echáis a la fanática de tu casa. El investigador jefe obtiene 1 PX más por negarse (súmalo solo en su fila). PX: Victoria X + 2 de bonificación.",xp:2,notes:["Tu casa sigue en pie."]},
+      {name:"Resolución 3",help:"Atrapados por la horda: cada investigador que no haya desistido está muerto. Si no quedan suficientes, la campaña termina y perdéis; si no, cada jugador con un investigador muerto elige otro. Si el investigador jefe ha muerto, elegid quién obtiene Lita Chantler.",notes:["Lita se vio obligada a encontrar a otros que la ayudaran en su causa.","Tu casa sigue en pie.","El Sacerdote gul sigue vivo."]}]},
+    {code:"the_midnight_masks",name:"Las máscaras de medianoche",n:"II",page:4,
+     variants:[{sets:[["arkham"],["chilling_cold"],["nightgaunts"],["pentagram"],["locked_doors"],["cultists",null,true,"Barájalo aparte como «mazo de Sectarios»"]],
+      steps:[
+       {t:"Lee la Introducción 1 si Lita se vio obligada a encontrar a otros para que la ayudaran en su causa; si no, la Introducción 2. Después, la Introducción 3 (guía, pág. 4).",note:"Lita se vio obligada"},
+       {t:"Pon aparte el conjunto Secta de Umôrdhoth como un «mazo de Sectarios» separado y barájalo."},
+       {t:"Elige al azar uno de los dos Lugares Centro y uno de los dos Lugares Barrio Sur y ponlos en juego. Retira las demás versiones de la partida."},
+       {t:"Pon en juego Barrio Norte, Barrio Este, Barrio Fluvial, Hospital de Santa María, Cementerio, Universidad Miskatonic y Tu casa (distribución sugerida en la pág. 5)."},
+       {t:"Con 2 jugadores: busca 1 Acólito en los conjuntos reunidos y haz que aparezca en el Barrio Sur.",cond:"p2"},
+       {t:"Con 3 jugadores: busca 2 Acólitos; haz que aparezca 1 en el Barrio Sur y otro en el Centro.",cond:"p3"},
+       {t:"Con 4 jugadores: busca 3 Acólitos; haz que aparezca 1 en el Barrio Sur, 1 en el Centro y 1 en el Cementerio.",cond:"p4"},
+       {t:"Si tu casa ha ardido hasta los cimientos: retira Tu casa de la partida. Cada investigador comienza en el Barrio Fluvial.",note:"ardido hasta los cimientos"},
+       {t:"Si tu casa sigue en pie: cada investigador comienza la partida en Tu casa.",note:"Tu casa sigue en pie"},
+       {t:"Baraja el resto de cartas de Encuentro para formar el mazo de Encuentros."},
+       {t:"Si el Sacerdote gul sigue vivo: añádelo al mazo de Encuentros y baraja éste.",note:"Sacerdote gul sigue vivo"},
+       {t:"Nota: la Perdición que haya sobre los Enemigos cuenta para hacer avanzar el plan."}]}],
+     noteOpts:["Sectarios que interrogamos: Drew «el Hombre Lobo»","Sectarios que interrogamos: Herman Collins","Sectarios que interrogamos: Peter Warren","Sectarios que interrogamos: Victoria Devereux","Sectarios que interrogamos: Ruth Turner","Sectarios que interrogamos: El cazador enmascarado","Sectarios que escaparon: Drew «el Hombre Lobo»","Sectarios que escaparon: Herman Collins","Sectarios que escaparon: Peter Warren","Sectarios que escaparon: Victoria Devereux","Sectarios que escaparon: Ruth Turner","Sectarios que escaparon: El cazador enmascarado"],
+     res:[
+      {name:"Sin resolución (lee la Resolución 1)",help:"Como la Resolución 1: anota en «Sectarios que interrogamos» los Sectarios únicos de la zona de victoria y en «Sectarios que escaparon» los Enemigos únicos que queden en el mazo de Sectarios o en juego. Si el Sacerdote gul está en la zona de victoria, tacha «el Sacerdote gul sigue vivo». PX: Victoria X.",notes:[]},
+      {name:"Resolución 1",help:"Anota en «Sectarios que interrogamos» los Sectarios únicos de la zona de victoria y en «Sectarios que escaparon» los Enemigos únicos que queden en el mazo de Sectarios o en juego (usa los botones de abajo). Si el Sacerdote gul está en la zona de victoria, tacha «el Sacerdote gul sigue vivo». PX: Victoria X.",notes:[]},
+      {name:"Resolución 2 (medianoche)",help:"Suenan las doce. Igual que la Resolución 1; si estás en el plan 1, anota también «El cazador enmascarado» entre los que escaparon. Anota que es más de medianoche. PX: Victoria X.",notes:["Es más de medianoche."]}]},
+    {code:"the_devourer_below",name:"El Devorador de las Profundidades",n:"III",page:6,
+     pre:[{t:"Añade 1 ficha de Ser antiguo a la bolsa de caos durante el resto de la campaña.",bag:{elder_thing:1}}],
+     variants:[{sets:[["tentacles"],["ancient_evils"],["striking_fear"],["ghouls"],["pentagram"],["agents_of_yog",null,false,"Elige al azar 1 de los 4 conjuntos de Agentes"],["agents_of_shub",null,false,"o este"],["agents_of_cthulhu",null,false,"o este"],["agents_of_hastur",null,false,"o este"]],
+      steps:[
+       {t:"Pon en juego el Lugar Sendero principal. Baraja las 6 copias de Bosques de Arkham, elige 4 al azar y ponlas en juego sin mirar sus lados revelados. Retira las otras 2. Cada investigador comienza en el Sendero principal."},
+       {t:"Pon aparte las cartas Lugar del ritual y Umôrdhoth, fuera del juego."},
+       {t:"Elige al azar 1 de los 4 conjuntos de Agentes (Yog-Sothoth, Shub-Niggurath, Cthulhu o Hastur). Sin mirarlo, barájalo con el resto de cartas de Encuentro para formar el mazo de Encuentros. Retira los otros 3."},
+       {t:"Cuenta los nombres de «Sectarios que escaparon»: 1-2 → 1 Perdición sobre el plan 1a; 3-4 → 2; 5-6 → 3.",note:"Sectarios que escaparon"},
+       {t:"Añade 1 ficha de Ser antiguo a la bolsa de caos durante el resto de la campaña."},
+       {t:"Si es más de medianoche, cada jugador descarta 2 cartas al azar de su mano inicial.",note:"más de medianoche"},
+       {t:"Si el Sacerdote gul sigue vivo, añádelo al mazo de Encuentros y baraja éste.",note:"Sacerdote gul sigue vivo"}]}],
+     res:[
+      {name:"Sin resolución",help:"Lita huye. Arkham sucumbe a la venganza de Umôrdhoth. Todos los investigadores supervivientes han muerto. Los investigadores pierden.",st:"dead",notes:["Arkham sucumbió a la terrible venganza de Umôrdhoth."]},
+      {name:"Resolución 1",help:"Habéis evitado la invocación. Cada investigador sufre 2 traumas mentales. PX: Victoria X + 5 de bonificación. ¡Los investigadores ganan!",xp:5,m:2,notes:["El ritual para invocar a Umôrdhoth fue roto."]},
+      {name:"Resolución 2",help:"Habéis repelido a Umôrdhoth. Cada investigador sufre 2 traumas físicos y 2 mentales. PX: Victoria X + 10 de bonificación. ¡Los investigadores ganan!",xp:10,p:2,m:2,notes:["Los investigadores repelieron a Umôrdhoth."]},
+      {name:"Resolución 3",help:"Sacrificáis a Lita. Cada investigador sufre 2 traumas físicos y 2 mentales y añade a su mazo una Debilidad Locura aleatoria. PX: Victoria X. Habéis sobrevivido.",p:2,m:2,notes:["Los investigadores sacrificaron a Lita Chantler a Umôrdhoth."]}]},
+    {epilogue:true,name:"El fin... ¿o no?",page:7,text:"Lee «El fin... ¿o no?» (guía, pág. 7). Podéis volver a jugarla con otros investigadores o en una dificultad más elevada."}]},
   // Escenario independiente (reglamento, pág. 23): se juega como una campaña de un solo escenario.
   // La hoja de reglas del escenario sólo existe en inglés y Amaro no la ha pasado todavía: la bolsa es la de la caja
   // básica del Capítulo 2 como punto de partida; ajústala con la hoja del escenario.
@@ -1419,7 +1478,7 @@ function drawHTML(c){
    ${DRAWHIST.length>1?`<p class="dhist"><small>Anteriores:</small> ${DRAWHIST.slice(1,6).map(h=>h.map(tokHTML).join("")).join(" · ")}</p>`:""}</div>`;
 }
 const bagHTML=b=>TOKORD.concat(Object.keys(b).filter(k=>!TOKORD.includes(k))).filter(k=>b[k]>0).map(k=>Array(b[k]).fill(tokHTML(k)).join("")).join("");
-const condOk=(c,cp)=>{if(!c)return true;const n=cp.decks.length;return c.split(" ").some(x=>x===cp.diff||(x==="p34"&&n>=3)||(x==="p12"&&n<=2)||(x==="p1"&&n===1)||(x==="p2"&&n===2))};
+const condOk=(c,cp)=>{if(!c)return true;const n=cp.decks.length;return c.split(" ").some(x=>x===cp.diff||(x==="p34"&&n>=3)||(x==="p12"&&n<=2)||(x==="p1"&&n===1)||(x==="p2"&&n===2)||(x==="p3"&&n===3)||(x==="p4"&&n===4))};
 let CAMPS={},ccur=null,cWiz=null;const KEYC="ahlcg-camps-v1";
 function loadCamps(){try{CAMPS=JSON.parse(localStorage.getItem(KEYC)||"{}")}catch(e){CAMPS={}}}
 let csaveT=null;
