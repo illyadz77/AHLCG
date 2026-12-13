@@ -119,7 +119,7 @@ contar() {
 #     id              Número interno de ArkhamDB.
 #     chapter         1 = Capítulo 1 (juego original), 2 = Capítulo 2
 #                     (caja de 2026 en adelante). Puede ir vacío.
-#     cycle_position  Número del ciclo al que pertenece (12 = Capítulo 2).
+#     cycle_position  Número del ciclo al que pertenece (core_2026 = 12, cob = 13).
 #     position        Orden del pack dentro de su ciclo.
 #     available       Fecha de publicación (AAAA-MM-DD).
 #     known           Cartas que ArkhamDB tiene ya cargadas de ese pack.
@@ -127,7 +127,8 @@ contar() {
 #                     sin publicar del todo, known < total.
 #     replaced        true si el pack se ha sustituido por una reedición.
 #     reprint_packs   Packs que lo reeditan.
-#     reprint_type    Tipo de reedición, si la hay.
+#     reprint_type    Tipo de reedición: "player" (cartas de jugador) o
+#                     "campaign" (cartas de campaña). Vacío si no hay.
 #     url             Página del pack en ArkhamDB.
 #
 #   Resultado esperado (13-dic-2026): 116 packs.
