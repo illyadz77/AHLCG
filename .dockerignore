@@ -11,3 +11,4 @@ scripts
 web/guias
 *.md
 !VERSION
+servidor

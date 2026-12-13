@@ -25,11 +25,28 @@
 #       bash scripts/descargar_arkhamdb.sh 1 2     # pasos 1 y 2
 #
 #   El paso 3 necesita que antes se haya hecho el paso 2 (lee sus ficheros).
+#   El paso 5 sólo comprueba: no descarga nada.
+#
+#   Variables de entorno opcionales (se ponen delante del comando):
+#
+#     AHLCG_IMAGENES=/ruta        Carpeta donde se guardan las imágenes del
+#                                 paso 3 (y la que revisa el paso 5). Por
+#                                 defecto, images/cards del repositorio.
+#     AHLCG_TODOS_LOS_PACKS=1     El paso 3 baja TODOS los packs de packs.json
+#                                 en vez de sólo las líneas sin comentar.
+#
+#   Ejemplo en Cerberus (todas las imágenes al volumen del servidor):
+#
+#       AHLCG_IMAGENES=servidor/imagenes AHLCG_TODOS_LOS_PACKS=1 \
+#           bash scripts/descargar_arkhamdb.sh
+#
+#   Para dejarlo en segundo plano con un log, ver docs/descarga-cerberus.md.
 #
 # -----------------------------------------------------------------------------
 # REQUISITOS
 # -----------------------------------------------------------------------------
 #   - curl     (viene con macOS).
+#   - git      (sólo para el paso 4).
 #   - python3  3.9 o superior. Se usa sólo para dar sangría al JSON con
 #              "python3 -m json.tool". Comprobar la versión: python3 --version
 #
@@ -47,6 +64,9 @@
 #                             Las imágenes que ya están en images/cards/ (sin
 #                             subcarpeta) son las que usa build_db.py: no se
 #                             tocan.
+#
+#   data/arkhamdb/json-data/  Paso 4: copia del repositorio arkhamdb-json-data
+#                             (fuente de datos de ArkhamDB, con traducciones).
 #
 #   La carpeta está en .gitignore: son datos descargados que se pueden volver
 #   a generar en cualquier momento lanzando el script.
@@ -85,6 +105,10 @@
 #   13-dic-2026  Paso 2: cartas de cada pack, un JSON por pack (cartas/).
 #   13-dic-2026  Paso 3: imágenes de cada pack en images/cards/<code>/.
 #                Argumentos para lanzar sólo algunos pasos.
+#   13-dic-2026  Paso 4: clonar/actualizar arkhamdb-json-data (json-data/).
+#                Paso 5: comprobar que están todas las imágenes.
+#                Variables AHLCG_IMAGENES y AHLCG_TODOS_LOS_PACKS; permisos
+#                de lectura para todos al terminar el paso 3 (umask 027).
 # =============================================================================
 
 set -euo pipefail
@@ -101,7 +125,21 @@ mkdir -p "$SALIDA"
 
 # Pasos que se ejecutan: los que se pasen como argumentos o, si no se pasa
 # ninguno, todos.
-PASOS="${*:-1 2 3}"
+PASOS="${*:-1 2 3 4 5}"
+
+# Carpeta de las imágenes (paso 3 y 5). Si es relativa, se toma desde la raíz
+# del repositorio.
+IMAGENES="${AHLCG_IMAGENES:-images/cards}"
+[[ "$IMAGENES" = /* ]] || IMAGENES="$RAIZ/$IMAGENES"
+
+# 1 = el paso 3 baja todos los packs; 0 = sólo las líneas sin comentar.
+TODOS_LOS_PACKS="${AHLCG_TODOS_LOS_PACKS:-0}"
+
+# lista_packs
+#   Escribe los códigos de pack de packs.json, uno por línea.
+lista_packs() {
+    python3 -c 'import json, sys; print("\n".join(p["code"] for p in json.load(open(sys.argv[1]))))' "$SALIDA/packs.json"
+}
 
 # quiere_paso N
 #   Devuelve "sí" (0) si el paso N está en la lista PASOS.
@@ -238,6 +276,7 @@ fi
 # -----------------------------------------------------------------------------
 #   Origen:  https://arkhamdb.com/bundles/cards/<fichero>.png
 #   Destino: images/cards/<code>/<fichero>.png
+#            (o $AHLCG_IMAGENES/<code>/<fichero>.png si se indica)
 #
 #   Para cada pack lee data/arkhamdb/cartas/<code>.json (paso 2) y baja las
 #   imágenes que indican los campos de cada carta:
@@ -259,17 +298,20 @@ fi
 #   - Pausa de 0,2 s entre imágenes para no saturar el servidor.
 #   - Cada imagen se baja a un temporal y sólo se mueve a su sitio si la
 #     descarga termina bien: no quedan imágenes a medias.
+#   - Al terminar se da permiso de lectura a todos (chmod -R a+rX), porque en
+#     Cerberus la umask 027 deja los ficheros sin lectura para el contenedor.
 #
 #   CÓMO USARLO
 #   Abajo hay una llamada por pack, en el orden de packs.json. Sólo está
 #   activa la de core; las demás están comentadas. Para bajar otro pack,
 #   quitar el "#" del principio de su línea.
+#   Con AHLCG_TODOS_LOS_PACKS=1 se ignoran estas líneas y se bajan todos los
+#   packs de packs.json, en su orden.
 #   Si ArkhamDB publica un pack nuevo, añadir su línea a mano (el código
 #   está en el campo "code" de packs.json).
 # =============================================================================
 
-# Carpeta raíz de las imágenes y servidor del que se bajan.
-IMAGENES="$RAIZ/images/cards"
+# Servidor del que se bajan las imágenes (la carpeta es $IMAGENES, arriba).
 IMG_SERVIDOR="https://arkhamdb.com"
 
 # descargar_imagenes_pack CODE
@@ -318,8 +360,13 @@ for c in json.load(open(sys.argv[1])):
 }
 
 if quiere_paso 3; then
-echo "Paso 3: descargando imágenes de cartas por pack..."
+echo "Paso 3: descargando imágenes de cartas por pack en $IMAGENES ..."
 
+if [ "$TODOS_LOS_PACKS" = 1 ]; then
+    for CODE in $(lista_packs); do
+        descargar_imagenes_pack "$CODE"
+    done
+else
 descargar_imagenes_pack core                    # Caja básica
 # descargar_imagenes_pack cotr                    # La maldición del rougarou
 # descargar_imagenes_pack coh                     # Carnevale de horrores
@@ -436,12 +483,103 @@ descargar_imagenes_pack core                    # Caja básica
 # descargar_imagenes_pack mig                     # Miguel de la Cruz
 # descargar_imagenes_pack cob                     # Children of Blood
 # descargar_imagenes_pack traces_to_nowhere_pack  # Traces to Nowhere
+fi
 
+# Lectura para todos (carpetas y ficheros), por la umask 027 de Cerberus.
+chmod -R a+rX "$IMAGENES"
 echo "  -> $IMAGENES/<code>/"
 fi
 
+# =============================================================================
+# PASO 4 · Repositorio de datos de ArkhamDB (arkhamdb-json-data)
 # -----------------------------------------------------------------------------
-# Los pasos siguientes se añadirán aquí (PASO 4, PASO 5...) cuando se validen.
+#   Origen:  https://github.com/Kamalisk/arkhamdb-json-data
+#   Destino: data/arkhamdb/json-data/
+#
+#   Es la fuente de la que se alimenta ArkhamDB: todas las cartas en inglés,
+#   sus traducciones (translations/es/...), ciclos, packs, clases, tipos,
+#   subtipos, conjuntos de encuentros y tabúes. El modelo de datos que se
+#   construirá a partir de él está en docs/modelo-datos.md.
+#
+#   Notas:
+#   - La primera vez hace un "git clone --depth 1" (sólo la última versión,
+#     sin historial: unos 60 MB). Las siguientes, un "git pull" que sólo trae
+#     los cambios.
+#   - Trae la traducción al español de cob (Vástagos de la sangre), que la
+#     API de es.arkhamdb.com todavía sirve en inglés (13-dic-2026).
+#   - Si la carpeta existe pero no es un repositorio git, el paso se para
+#     con un aviso para no borrar nada.
+# =============================================================================
+JSON_DATA_URL="https://github.com/Kamalisk/arkhamdb-json-data.git"
+JSON_DATA="$SALIDA/json-data"
+
+if quiere_paso 4; then
+echo "Paso 4: repositorio arkhamdb-json-data..."
+if [ -d "$JSON_DATA/.git" ]; then
+    git -C "$JSON_DATA" pull --ff-only --quiet
+    echo "  actualizado"
+elif [ -e "$JSON_DATA" ]; then
+    echo "  ERROR: $JSON_DATA existe y no es un repositorio git; muévelo o bórralo." >&2
+    exit 1
+else
+    git clone --depth 1 --quiet "$JSON_DATA_URL" "$JSON_DATA"
+    echo "  clonado"
+fi
+echo "  -> $JSON_DATA (último cambio: $(git -C "$JSON_DATA" log -1 --format=%cd --date=short))"
+fi
+
+# =============================================================================
+# PASO 5 · Comprobar que están todas las imágenes
+# -----------------------------------------------------------------------------
+#   No descarga nada. Para cada pack de packs.json compara las imágenes que
+#   indican sus cartas (cartas/<code>.json, campos imagesrc y backimagesrc)
+#   con los ficheros que hay en $IMAGENES/<code>/.
+#
+#   Muestra una línea por cada pack al que le faltan imágenes y un resumen
+#   final. Si falta alguna, basta con volver a lanzar el paso 3: sólo baja
+#   lo que falta.
+#
+#   Con AHLCG_TODOS_LOS_PACKS=1 revisa todos los packs; si no, sólo los que
+#   ya tienen carpeta de imágenes.
+# =============================================================================
+if quiere_paso 5; then
+echo "Paso 5: comprobando imágenes en $IMAGENES ..."
+python3 - "$SALIDA" "$IMAGENES" "$TODOS_LOS_PACKS" <<'PY'
+import json, os, sys
+
+salida, imagenes, todos = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+packs = [p["code"] for p in json.load(open(os.path.join(salida, "packs.json")))]
+esperadas = presentes = revisados = 0
+for code in packs:
+    carpeta = os.path.join(imagenes, code)
+    if not todos and not os.path.isdir(carpeta):
+        continue
+    fichero = os.path.join(salida, "cartas", code + ".json")
+    if not os.path.isfile(fichero):
+        print(f"  {code}: falta {fichero} (paso 2)")
+        continue
+    revisados += 1
+    rutas = [c[k] for c in json.load(open(fichero))
+             for k in ("imagesrc", "backimagesrc") if c.get(k)]
+    # Una imagen falta si no existe o está vacía.
+    nombres = [os.path.basename(r) for r in rutas]
+    faltan = [n for n in nombres
+              if not (os.path.isfile(os.path.join(carpeta, n))
+                      and os.path.getsize(os.path.join(carpeta, n)) > 0)]
+    esperadas += len(rutas)
+    presentes += len(rutas) - len(faltan)
+    if faltan:
+        print(f"  {code}: faltan {len(faltan)} de {len(rutas)} ({', '.join(faltan[:5])}{'...' if len(faltan) > 5 else ''})")
+if revisados == 0:
+    print("  No hay carpetas de imágenes que revisar (¿falta el paso 3 o AHLCG_IMAGENES?).")
+else:
+  print(f"  Resumen: {revisados} packs revisados, {presentes} de {esperadas} imágenes"
+        + (" -> COMPLETO" if presentes == esperadas else f" -> faltan {esperadas - presentes}"))
+PY
+fi
+
+# -----------------------------------------------------------------------------
+# Los pasos siguientes se añadirán aquí (PASO 6, PASO 7...) cuando se validen.
 # -----------------------------------------------------------------------------
 
 echo "Hecho."
