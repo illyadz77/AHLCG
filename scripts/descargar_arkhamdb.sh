@@ -31,7 +31,8 @@
 #
 #     AHLCG_IMAGENES=/ruta        Carpeta donde se guardan las imágenes del
 #                                 paso 3 (y la que revisa el paso 5). Por
-#                                 defecto, images/cards del repositorio.
+#                                 defecto, servidor/imagenes si existe (así
+#                                 está en Cerberus) y si no images/cards.
 #     AHLCG_TODOS_LOS_PACKS=1     El paso 3 baja TODOS los packs de packs.json
 #                                 en vez de sólo las líneas sin comentar.
 #
@@ -106,6 +107,8 @@
 #   13-dic-2026  Paso 3: imágenes de cada pack en images/cards/<code>/.
 #                Argumentos para lanzar sólo algunos pasos.
 #   13-dic-2026  Paso 4: clonar/actualizar arkhamdb-json-data (json-data/).
+#   13-dic-2026  Paso 3: respaldo de arkham.build para las imágenes que
+#                ArkhamDB no tiene, y caras enlazadas.
 #                Paso 5: comprobar que están todas las imágenes.
 #                Variables AHLCG_IMAGENES y AHLCG_TODOS_LOS_PACKS; permisos
 #                de lectura para todos al terminar el paso 3 (umask 027).
@@ -127,9 +130,16 @@ mkdir -p "$SALIDA"
 # ninguno, todos.
 PASOS="${*:-1 2 3 4 5}"
 
-# Carpeta de las imágenes (paso 3 y 5). Si es relativa, se toma desde la raíz
-# del repositorio.
-IMAGENES="${AHLCG_IMAGENES:-images/cards}"
+# Carpeta de las imágenes (paso 3 y 5): AHLCG_IMAGENES o, si no se indica,
+# servidor/imagenes si existe (Cerberus) y si no images/cards. Si es relativa,
+# se toma desde la raíz del repositorio.
+if [ -n "${AHLCG_IMAGENES:-}" ]; then
+    IMAGENES="$AHLCG_IMAGENES"
+elif [ -d "$RAIZ/servidor/imagenes" ]; then
+    IMAGENES="servidor/imagenes"
+else
+    IMAGENES="images/cards"
+fi
 [[ "$IMAGENES" = /* ]] || IMAGENES="$RAIZ/$IMAGENES"
 
 # 1 = el paso 3 baja todos los packs; 0 = sólo las líneas sin comentar.
@@ -292,7 +302,12 @@ fi
 #     carpeta del pack.
 #   - Las imágenes de ArkhamDB están en inglés (no hay escaneos en español).
 #   - Hay cartas sin imagen en ArkhamDB (sin imagesrc), sobre todo en packs
-#     recientes como cob: se cuentan como "sin imagen" y no se bajan.
+#     recientes como cob, y caras enlazadas o reversos que ArkhamDB no tiene.
+#     Esas se bajan de arkham.build (cdn.arkham.build/optimized/<code>.webp y
+#     <code>b.webp para el reverso). Si arkham.build tampoco la tiene (404),
+#     se cuenta como "no disponible", no como fallo.
+#   - Las caras enlazadas (linked_card, p. ej. 01121b dentro de 01121a)
+#     también se bajan.
 #   - Cada imagen ocupa unos 250 KB: la caja básica (core) son unos 90 MB.
 #     Todos los packs juntos son varios GB; por eso van pack a pack.
 #   - Pausa de 0,2 s entre imágenes para no saturar el servidor.
@@ -311,15 +326,48 @@ fi
 #   está en el campo "code" de packs.json).
 # =============================================================================
 
-# Servidor del que se bajan las imágenes (la carpeta es $IMAGENES, arriba).
+# Servidores de las imágenes (la carpeta es $IMAGENES, arriba).
 IMG_SERVIDOR="https://arkhamdb.com"
+IMG_RESPALDO="https://cdn.arkham.build/optimized"
+
+# imagenes_de_pack JSON
+#   Escribe, una por línea, las imágenes de las cartas del pack separadas por
+#   tabuladores: URL, nombre del fichero y origen (arkhamdb o arkham.build).
+#   Lo usan el paso 3 (para bajarlas) y el paso 5 (para comprobarlas).
+imagenes_de_pack() {
+    python3 - "$1" "$IMG_SERVIDOR" "$IMG_RESPALDO" <<'PY'
+import json, os, sys
+
+fichero, servidor, respaldo = sys.argv[1:4]
+cartas = []
+for c in json.load(open(fichero)):
+    cartas.append(c)
+    if c.get("linked_card"):          # cara enlazada (01121a -> 01121b)
+        cartas.append(c["linked_card"])
+vistos = set()
+for c in cartas:
+    code = c["code"]
+    caras = [(c.get("imagesrc"), code + ".webp")]
+    # reverso: el de ArkhamDB o, en cartas de dos caras, el de arkham.build
+    if c.get("backimagesrc") or c.get("double_sided") or c.get("type_code") == "investigator":
+        caras.append((c.get("backimagesrc"), code + "b.webp"))
+    for src, alternativa in caras:
+        if src:
+            url, nombre, origen = servidor + src, os.path.basename(src), "arkhamdb"
+        else:
+            url, nombre, origen = f"{respaldo}/{alternativa}", alternativa, "arkham.build"
+        if nombre not in vistos:
+            vistos.add(nombre)
+            print(f"{url}\t{nombre}\t{origen}")
+PY
+}
 
 # descargar_imagenes_pack CODE
 #   Baja las imágenes (anverso y reverso) de todas las cartas del pack CODE a
-#   images/cards/CODE/, saltando las que ya existen.
+#   $IMAGENES/CODE/, saltando las que ya existen.
 descargar_imagenes_pack() {
     local code="$1" json="$SALIDA/cartas/$1.json" carpeta="$IMAGENES/$1"
-    local ruta destino tmp nuevas=0 ya=0 fallos=0 sin
+    local url nombre origen destino tmp http nuevas=0 ya=0 fallos=0 nodisp=0
 
     if [ ! -f "$json" ]; then
         echo "  $code: falta $json (ejecuta antes el paso 2)" >&2
@@ -327,36 +375,30 @@ descargar_imagenes_pack() {
     fi
     mkdir -p "$carpeta"
 
-    # Número de cartas del pack que no tienen imagen en ArkhamDB.
-    sin="$(python3 -c 'import json, sys; print(sum(1 for c in json.load(open(sys.argv[1])) if not c.get("imagesrc")))' "$json")"
-
-    # Recorre las rutas de imagen del pack (una por línea).
-    while IFS= read -r ruta; do
-        destino="$carpeta/$(basename "$ruta")"
+    while IFS=$'\t' read -r url nombre origen; do
+        destino="$carpeta/$nombre"
         if [ -s "$destino" ]; then
             ya=$((ya + 1))
             continue
         fi
         tmp="$(mktemp)"
-        if curl -sS --fail -o "$tmp" "$IMG_SERVIDOR$ruta"; then
+        http="$(curl -sS -o "$tmp" -w '%{http_code}' "$url" || true)"
+        if [ "$http" = 200 ] && [ -s "$tmp" ]; then
             chmod 644 "$tmp"   # mktemp crea el fichero sólo legible por el usuario
             mv "$tmp" "$destino"
             nuevas=$((nuevas + 1))
+        elif [ "$http" = 404 ] && [ "$origen" = arkham.build ]; then
+            rm -f "$tmp"
+            nodisp=$((nodisp + 1))  # ni ArkhamDB ni arkham.build la tienen
         else
             rm -f "$tmp"
-            echo "    ERROR: no se pudo bajar $IMG_SERVIDOR$ruta" >&2
+            echo "    ERROR ($http): no se pudo bajar $url" >&2
             fallos=$((fallos + 1))
         fi
         sleep 0.2
-    done < <(python3 -c '
-import json, sys
-for c in json.load(open(sys.argv[1])):
-    for campo in ("imagesrc", "backimagesrc"):
-        if c.get(campo):
-            print(c[campo])
-' "$json")
+    done < <(imagenes_de_pack "$json")
 
-    echo "  $code: $nuevas nuevas, $ya ya estaban, $fallos fallos, $sin cartas sin imagen"
+    echo "  $code: $nuevas nuevas, $ya ya estaban, $fallos fallos, $nodisp no disponibles"
 }
 
 if quiere_paso 3; then
@@ -532,8 +574,8 @@ fi
 # PASO 5 · Comprobar que están todas las imágenes
 # -----------------------------------------------------------------------------
 #   No descarga nada. Para cada pack de packs.json compara las imágenes que
-#   indican sus cartas (cartas/<code>.json, campos imagesrc y backimagesrc)
-#   con los ficheros que hay en $IMAGENES/<code>/.
+#   espera el paso 3 (las de ArkhamDB y las de respaldo de arkham.build) con
+#   los ficheros que hay en $IMAGENES/<code>/.
 #
 #   Muestra una línea por cada pack al que le faltan imágenes y un resumen
 #   final. Si falta alguna, basta con volver a lanzar el paso 3: sólo baja
@@ -544,38 +586,50 @@ fi
 # =============================================================================
 if quiere_paso 5; then
 echo "Paso 5: comprobando imágenes en $IMAGENES ..."
-python3 - "$SALIDA" "$IMAGENES" "$TODOS_LOS_PACKS" <<'PY'
-import json, os, sys
+# Para cada pack, la lista de imágenes esperadas (imagenes_de_pack) va a un
+# fichero temporal que lee el Python de abajo.
+LISTAS="$(mktemp -d)"
+for CODE in $(lista_packs); do
+    if [ "$TODOS_LOS_PACKS" = 1 ] || [ -d "$IMAGENES/$CODE" ]; then
+        if [ -f "$SALIDA/cartas/$CODE.json" ]; then
+            imagenes_de_pack "$SALIDA/cartas/$CODE.json" > "$LISTAS/$CODE.tsv"
+        else
+            echo "  $CODE: falta $SALIDA/cartas/$CODE.json (paso 2)"
+        fi
+    fi
+done
+python3 - "$LISTAS" "$IMAGENES" <<'PY'
+import os, sys
 
-salida, imagenes, todos = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
-packs = [p["code"] for p in json.load(open(os.path.join(salida, "packs.json")))]
-esperadas = presentes = revisados = 0
-for code in packs:
+listas, imagenes = sys.argv[1], sys.argv[2]
+esperadas = presentes = revisados = respaldo = 0
+for f in sorted(os.listdir(listas)):
+    code = f[:-4]
     carpeta = os.path.join(imagenes, code)
-    if not todos and not os.path.isdir(carpeta):
-        continue
-    fichero = os.path.join(salida, "cartas", code + ".json")
-    if not os.path.isfile(fichero):
-        print(f"  {code}: falta {fichero} (paso 2)")
-        continue
+    filas = [l.rstrip("\n").split("\t") for l in open(os.path.join(listas, f)) if l.strip()]
     revisados += 1
-    rutas = [c[k] for c in json.load(open(fichero))
-             for k in ("imagesrc", "backimagesrc") if c.get(k)]
     # Una imagen falta si no existe o está vacía.
-    nombres = [os.path.basename(r) for r in rutas]
-    faltan = [n for n in nombres
+    faltan = [(n, o) for _, n, o in filas
               if not (os.path.isfile(os.path.join(carpeta, n))
                       and os.path.getsize(os.path.join(carpeta, n)) > 0)]
-    esperadas += len(rutas)
-    presentes += len(rutas) - len(faltan)
+    esperadas += len(filas)
+    presentes += len(filas) - len(faltan)
+    respaldo += sum(1 for _, _, o in filas if o == "arkham.build")
     if faltan:
-        print(f"  {code}: faltan {len(faltan)} de {len(rutas)} ({', '.join(faltan[:5])}{'...' if len(faltan) > 5 else ''})")
+        ab = sum(1 for _, o in faltan if o == "arkham.build")
+        nombres = ", ".join(n for n, _ in faltan[:5]) + ("..." if len(faltan) > 5 else "")
+        print(f"  {code}: faltan {len(faltan)} de {len(filas)}"
+              + (f" ({ab} de arkham.build)" if ab else "") + f": {nombres}")
 if revisados == 0:
     print("  No hay carpetas de imágenes que revisar (¿falta el paso 3 o AHLCG_IMAGENES?).")
 else:
-  print(f"  Resumen: {revisados} packs revisados, {presentes} de {esperadas} imágenes"
-        + (" -> COMPLETO" if presentes == esperadas else f" -> faltan {esperadas - presentes}"))
+    print(f"  Resumen: {revisados} packs revisados, {presentes} de {esperadas} imágenes"
+          f" ({respaldo} de arkham.build)"
+          + (" -> COMPLETO" if presentes == esperadas else f" -> faltan {esperadas - presentes}"))
+    print("  Las de arkham.build que salen como no disponibles en el paso 3 no existen"
+          " en ningún sitio: es normal que falten.")
 PY
+rm -rf "$LISTAS"
 fi
 
 # -----------------------------------------------------------------------------

@@ -138,6 +138,63 @@ Cada pack escribe una línea así en el log:
    git -C data/arkhamdb/json-data log -1 --format=%cd     # fecha de arkhamdb-json-data
    ```
 
+## 6. Construir la base de datos y exportar la web en Cerberus
+
+Las imágenes sólo están en Cerberus (`servidor/imagenes/`), así que la base de
+datos y la web se generan allí. Desde la versión 0.7.0 los scripts usan
+`servidor/imagenes` automáticamente si existe.
+
+1. Actualizar el repositorio y completar las imágenes que ArkhamDB no tiene
+   (la versión 0.7.0 las baja de arkham.build; sólo baja lo que falta):
+
+   ```bash
+   cd /opt/docker/stacks/apps/AHLCG
+   git pull
+   nohup env AHLCG_TODOS_LOS_PACKS=1 \
+       bash scripts/descargar_arkhamdb.sh 3 5 > servidor/descarga-3.log 2>&1 &
+   echo $! > servidor/descarga.pid
+   ```
+
+   Al terminar, `tail -n 5 servidor/descarga-3.log` tiene que dar
+   `-> COMPLETO` o sólo faltas de arkham.build que salen como "no
+   disponibles" en el paso 3.
+
+2. Pillow (lo necesita la exportación para hacer las miniaturas). Una sola vez:
+
+   ```bash
+   python3 -c "import PIL" 2>/dev/null && echo "Pillow ya está" || {
+       python3 -m venv .venv && .venv/bin/pip install pillow; }
+   ```
+
+   Si se creó `.venv`, usa `.venv/bin/python` en vez de `python3` en el paso 4
+   (`.venv` está en `.gitignore`).
+
+3. Construir la base de datos con todos los productos (unos segundos):
+
+   ```bash
+   python3 scripts/build_db.py
+   ```
+
+   Debe acabar con `BD creada en data/ahlcg.sqlite: … cartas/caras de 116
+   packs (N sin imagen local en servidor/imagenes)`; N tiene que ser pequeño.
+
+4. Exportar la web (los productos de la web; tarda un minuto):
+
+   ```bash
+   python3 scripts/export_web.py          # o .venv/bin/python scripts/export_web.py
+   ```
+
+5. Reconstruir el contenedor para que sirva la web nueva:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+Los ficheros de `web/` cambiados quedan en el clon de Cerberus. Para que
+lleguen también al repositorio (y al artefacto), haz `git status`, y o bien
+`git add web data/ahlcg.sqlite && git commit -m "Exportación web" && git push`,
+o avísame y lo preparo yo.
+
 ## Parar la descarga
 
 ```bash

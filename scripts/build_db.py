@@ -16,8 +16,8 @@ Fuentes (ver docs/modelo-datos.md):
                                        ciclos, clases, tipos, conjuntos de encuentros,
                                        relaciones entre cartas y tabúes
   * data/raw/metadata_es_ab.json       campañas y escenarios de arkham.build
-  * imágenes: $AHLCG_IMAGENES/<pack>/  (por defecto images/cards/<pack>/, paso 3) y,
-                                       si no están, las antiguas sueltas en images/cards/
+  * imágenes: $AHLCG_IMAGENES/<pack>/  (paso 3; por defecto servidor/imagenes/<pack>/
+                                       si existe, y si no images/cards/<pack>/)
 
 Ya no descarga imágenes: eso lo hace el paso 3 de descargar_arkhamdb.sh.
 Sólo usa la biblioteca estándar de Python 3.9+.
@@ -41,7 +41,7 @@ RAW = DATA / "raw"                 # descargas antiguas (admin_db.py las sigue u
 ARKHAMDB = DATA / "arkhamdb"       # salida de scripts/descargar_arkhamdb.sh
 CARTAS = ARKHAMDB / "cartas"
 JSON_DATA = ARKHAMDB / "json-data"
-IMAGES = ROOT / "images" / "cards"  # imágenes antiguas, sueltas (se retirarán)
+IMAGES = ROOT / "images" / "cards"  # carpeta de imágenes por defecto (fuera de Cerberus)
 DB_PATH = DATA / "ahlcg.sqlite"
 SCHEMA = ROOT / "db" / "schema.sql"
 
@@ -69,9 +69,20 @@ TEXT_FIELDS = ["name", "subname", "traits", "text", "flavor", "back_name", "back
 
 
 def images_dir() -> Path:
-    """Carpeta de imágenes por pack: $AHLCG_IMAGENES o images/cards (relativa a la raíz)."""
-    d = Path(os.environ.get("AHLCG_IMAGENES", "images/cards"))
-    return d if d.is_absolute() else ROOT / d
+    """Carpeta de imágenes por pack, como en descargar_arkhamdb.sh: $AHLCG_IMAGENES o,
+    si no, servidor/imagenes si existe (Cerberus) y si no images/cards."""
+    d = os.environ.get("AHLCG_IMAGENES")
+    if not d:
+        d = "servidor/imagenes" if (ROOT / "servidor" / "imagenes").is_dir() else "images/cards"
+    p = Path(d)
+    return p if p.is_absolute() else ROOT / p
+
+
+def rel(p: Path) -> str:
+    try:
+        return str(p.relative_to(ROOT))
+    except ValueError:
+        return str(p)
 
 
 # --------------------------------------------------------------------------- red
@@ -290,20 +301,16 @@ def card_row(api: dict | None, jd: dict | None, tr: dict | None) -> dict:
 
 
 def find_image(pack: str, code: str, src: str | None, back: bool, img_dir: Path) -> str | None:
-    """Ruta (relativa a la raíz si se puede) de la imagen de una cara: primero en la
-    carpeta del pack (paso 3), después en las imágenes antiguas sueltas de images/cards/."""
+    """Ruta (relativa a la raíz si se puede) de la imagen de una cara en la carpeta de su
+    pack (paso 3): la de ArkhamDB (src) o la de respaldo de arkham.build (<code>[b].webp)."""
     names = []
     if src:
         names.append(os.path.basename(src))
-    names += [f"{code}{'b' if back else ''}.{e}" for e in ("png", "jpg", "webp")]
-    for folder in (img_dir / pack, IMAGES):
-        for n in names:
-            f = folder / n
-            if f.is_file() and f.stat().st_size:
-                try:
-                    return str(f.relative_to(ROOT))
-                except ValueError:
-                    return str(f)
+    names += [f"{code}{'b' if back else ''}.{e}" for e in ("webp", "png", "jpg")]
+    for n in names:
+        f = img_dir / pack / n
+        if f.is_file() and f.stat().st_size:
+            return rel(f)
     return None
 
 
@@ -422,14 +429,14 @@ def build_db(packs: list[str] | None = None, with_images: bool = False) -> None:
     web = DEFAULT_WEB_PACKS if full else packs
     for k, v in (("built_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
                  ("packs", J(packs)), ("web_packs", J([p for p in web if p in wanted])),
-                 ("images_dir", str(img_dir)),
+                 ("images_dir", rel(img_dir)),
                  ("json_data", jd_version())):
         con.execute("INSERT INTO meta(key,value) VALUES (?,?)", (k, v))
     con.commit()
     sin = con.execute("SELECT count(*) FROM cards WHERE image_file IS NULL").fetchone()[0]
     con.close()
     print(f"BD creada en {DB_PATH.relative_to(ROOT)}: {total} cartas/caras de {len(packs)} "
-          f"packs ({sin} sin imagen local en {img_dir}).")
+          f"packs ({sin} sin imagen local en {rel(img_dir)}).")
 
 
 def jd_version() -> str | None:

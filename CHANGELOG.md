@@ -10,7 +10,12 @@ y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 - `build_db.py` construye la BD con lo que baja `descargar_arkhamdb.sh` (`data/arkhamdb/`): API en español + repositorio arkhamdb-json-data. Ya no descarga nada salvo con `--descargar`, y sin `--packs` carga **todos** los productos (unas 6.100 cartas).
 - Tablas nuevas: `cycles`, `pack_reprints`, `card_links` (reediciones, alternativas, reversos, vinculadas, exclusivas), `taboos` y `taboo_cards`. `packs`, `factions` y `cards` ganan columnas (ciclo, capítulo, reverso, alternativas…).
 - Traducciones más recientes (arkhamdb-json-data), incluida Vástagos de la sangre (cob).
-- Imágenes: se buscan en `images/cards/<pack>/` (o `$AHLCG_IMAGENES/<pack>/`) y, si no están, en las antiguas sueltas de `images/cards/`.
+- Imágenes: se buscan en la carpeta de su pack: `$AHLCG_IMAGENES/<pack>/`, `servidor/imagenes/<pack>/` (Cerberus) o `images/cards/<pack>/`.
+- Se retiran del repositorio las 1.563 imágenes sueltas de `images/cards/`: la BD y la web se generan en Cerberus con `servidor/imagenes` (guía en docs/descarga-cerberus.md, punto 6).
+
+**Descarga** (`descargar_arkhamdb.sh`)
+- Paso 3: las imágenes que ArkhamDB no tiene (cob, reversos, caras enlazadas) se bajan de arkham.build; las que tampoco están allí cuentan como "no disponibles".
+- Usa `servidor/imagenes` por defecto si existe.
 
 **Web**
 - `export_web.py` exporta sólo los productos de la web (`--packs` o los guardados por `build_db.py`); con los mismos productos genera la misma web que antes.
