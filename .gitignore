@@ -6,3 +6,4 @@ data/update_log.json
 web/guias/
 .env
 servidor/
+data/arkhamdb/
