@@ -17,6 +17,7 @@ campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
 | `scripts/build_db.py` | Descarga datos e imágenes y reconstruye la base de datos |
 | `scripts/deckbuilder.py` | Utilidades de construcción de mazos por línea de comandos |
 | `scripts/export_web.py` | Exporta la BD a `web/cards.json` y miniaturas WebP en `web/img/` |
+| `scripts/descargar_arkhamdb.sh` | Descarga el contenido de ArkhamDB en español a `data/arkhamdb/` (JSON con sangría), por pasos |
 | `web/` | Constructor de mazos visual (HTML, sin dependencias) |
 | `docs/campanas/` | Texto íntegro de las guías de campaña (OCR de los PDF), p. ej. Vástagos de la sangre |
 
