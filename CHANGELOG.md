@@ -4,6 +4,13 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.6.1 — 13-dic-2026
+
+**Descarga de ArkhamDB** (rama `constructor`)
+- `scripts/descargar_arkhamdb.sh`, por pasos: 1) packs, 2) cartas de cada pack, 3) imágenes por pack en `images/cards/<pack>/` sin repetir descargas, 4) copia del repositorio arkhamdb-json-data, 5) comprobación de imágenes. Salida en `data/arkhamdb/` (fuera de Git).
+- Guía para lanzarlo en Cerberus en segundo plano: docs/descarga-cerberus.md.
+- Propuesta de modelo de datos a partir de arkhamdb-json-data: docs/modelo-datos.md.
+
 ## 0.6.0 — 10-dic-2026
 
 **Docker**
