@@ -7,3 +7,4 @@ web/guias/
 .env
 servidor/
 data/arkhamdb/
+images/cards/*/

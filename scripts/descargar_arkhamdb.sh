@@ -18,6 +18,14 @@
 #   Se puede lanzar desde cualquier carpeta: el script calcula la raíz del
 #   repositorio a partir de su propia ubicación.
 #
+#   Sin argumentos ejecuta todos los pasos. Para lanzar sólo algunos, se
+#   indican sus números:
+#
+#       bash scripts/descargar_arkhamdb.sh 3       # sólo el paso 3
+#       bash scripts/descargar_arkhamdb.sh 1 2     # pasos 1 y 2
+#
+#   El paso 3 necesita que antes se haya hecho el paso 2 (lee sus ficheros).
+#
 # -----------------------------------------------------------------------------
 # REQUISITOS
 # -----------------------------------------------------------------------------
@@ -32,6 +40,13 @@
 #     packs.json              Paso 1: lista de todos los packs (productos).
 #     cartas/<code>.json      Paso 2: todas las cartas de cada pack, un fichero
 #                             por pack (cartas/core.json, cartas/cob.json...).
+#
+#   images/cards/<code>/      Paso 3: imágenes de las cartas, una carpeta por
+#                             pack (images/cards/core/01001.png, 01001b.png...).
+#                             Estas subcarpetas también están en .gitignore.
+#                             Las imágenes que ya están en images/cards/ (sin
+#                             subcarpeta) son las que usa build_db.py: no se
+#                             tocan.
 #
 #   La carpeta está en .gitignore: son datos descargados que se pueden volver
 #   a generar en cualquier momento lanzando el script.
@@ -68,6 +83,8 @@
 # -----------------------------------------------------------------------------
 #   13-dic-2026  Paso 1: todos los packs con sangría (packs.json).
 #   13-dic-2026  Paso 2: cartas de cada pack, un JSON por pack (cartas/).
+#   13-dic-2026  Paso 3: imágenes de cada pack en images/cards/<code>/.
+#                Argumentos para lanzar sólo algunos pasos.
 # =============================================================================
 
 set -euo pipefail
@@ -81,6 +98,16 @@ API="https://es.arkhamdb.com/api/public"
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 SALIDA="$RAIZ/data/arkhamdb"
 mkdir -p "$SALIDA"
+
+# Pasos que se ejecutan: los que se pasen como argumentos o, si no se pasa
+# ninguno, todos.
+PASOS="${*:-1 2 3}"
+
+# quiere_paso N
+#   Devuelve "sí" (0) si el paso N está en la lista PASOS.
+quiere_paso() {
+    [[ " $PASOS " == *" $1 "* ]]
+}
 
 # --- Utilidades --------------------------------------------------------------
 
@@ -136,9 +163,11 @@ contar() {
 #
 #   Resultado esperado (13-dic-2026): 116 packs.
 # =============================================================================
+if quiere_paso 1; then
 echo "Paso 1: descargando la lista de packs..."
 descargar_json "$API/packs/" "$SALIDA/packs.json"
 echo "  -> $SALIDA/packs.json ($(contar "$SALIDA/packs.json") packs)"
+fi
 
 # =============================================================================
 # PASO 2 · Todas las cartas de cada pack, un fichero por pack
@@ -177,6 +206,7 @@ echo "  -> $SALIDA/packs.json ($(contar "$SALIDA/packs.json") packs)"
 #
 #   Resultado esperado (13-dic-2026): 116 ficheros en data/arkhamdb/cartas/.
 # =============================================================================
+if quiere_paso 2; then
 echo "Paso 2: descargando las cartas de cada pack..."
 mkdir -p "$SALIDA/cartas"
 
@@ -201,9 +231,217 @@ if [ ${#FALLOS[@]} -gt 0 ]; then
     echo "  Vuelve a lanzar el script para reintentarlo." >&2
 fi
 echo "  -> $SALIDA/cartas/ ($(ls "$SALIDA/cartas" | wc -l | tr -d ' ') ficheros)"
+fi
+
+# =============================================================================
+# PASO 3 · Imágenes de las cartas, una carpeta por pack
+# -----------------------------------------------------------------------------
+#   Origen:  https://arkhamdb.com/bundles/cards/<fichero>.png
+#   Destino: images/cards/<code>/<fichero>.png
+#
+#   Para cada pack lee data/arkhamdb/cartas/<code>.json (paso 2) y baja las
+#   imágenes que indican los campos de cada carta:
+#
+#     imagesrc        Anverso  (por ejemplo /bundles/cards/01001.png).
+#     backimagesrc    Reverso, sólo en cartas con dos caras
+#                     (investigadores, lugares, actos, plan...): 01001b.png.
+#
+#   Notas:
+#   - NO SE REPITEN DESCARGAS: si la imagen ya existe (y no está vacía), se
+#     salta. Se puede lanzar el paso las veces que haga falta; sólo baja lo
+#     que falte. Para forzar que se baje otra vez, borrar el fichero o la
+#     carpeta del pack.
+#   - Las imágenes de ArkhamDB están en inglés (no hay escaneos en español).
+#   - Hay cartas sin imagen en ArkhamDB (sin imagesrc), sobre todo en packs
+#     recientes como cob: se cuentan como "sin imagen" y no se bajan.
+#   - Cada imagen ocupa unos 250 KB: la caja básica (core) son unos 90 MB.
+#     Todos los packs juntos son varios GB; por eso van pack a pack.
+#   - Pausa de 0,2 s entre imágenes para no saturar el servidor.
+#   - Cada imagen se baja a un temporal y sólo se mueve a su sitio si la
+#     descarga termina bien: no quedan imágenes a medias.
+#
+#   CÓMO USARLO
+#   Abajo hay una llamada por pack, en el orden de packs.json. Sólo está
+#   activa la de core; las demás están comentadas. Para bajar otro pack,
+#   quitar el "#" del principio de su línea.
+#   Si ArkhamDB publica un pack nuevo, añadir su línea a mano (el código
+#   está en el campo "code" de packs.json).
+# =============================================================================
+
+# Carpeta raíz de las imágenes y servidor del que se bajan.
+IMAGENES="$RAIZ/images/cards"
+IMG_SERVIDOR="https://arkhamdb.com"
+
+# descargar_imagenes_pack CODE
+#   Baja las imágenes (anverso y reverso) de todas las cartas del pack CODE a
+#   images/cards/CODE/, saltando las que ya existen.
+descargar_imagenes_pack() {
+    local code="$1" json="$SALIDA/cartas/$1.json" carpeta="$IMAGENES/$1"
+    local ruta destino tmp nuevas=0 ya=0 fallos=0 sin
+
+    if [ ! -f "$json" ]; then
+        echo "  $code: falta $json (ejecuta antes el paso 2)" >&2
+        return 0
+    fi
+    mkdir -p "$carpeta"
+
+    # Número de cartas del pack que no tienen imagen en ArkhamDB.
+    sin="$(python3 -c 'import json, sys; print(sum(1 for c in json.load(open(sys.argv[1])) if not c.get("imagesrc")))' "$json")"
+
+    # Recorre las rutas de imagen del pack (una por línea).
+    while IFS= read -r ruta; do
+        destino="$carpeta/$(basename "$ruta")"
+        if [ -s "$destino" ]; then
+            ya=$((ya + 1))
+            continue
+        fi
+        tmp="$(mktemp)"
+        if curl -sS --fail -o "$tmp" "$IMG_SERVIDOR$ruta"; then
+            chmod 644 "$tmp"   # mktemp crea el fichero sólo legible por el usuario
+            mv "$tmp" "$destino"
+            nuevas=$((nuevas + 1))
+        else
+            rm -f "$tmp"
+            echo "    ERROR: no se pudo bajar $IMG_SERVIDOR$ruta" >&2
+            fallos=$((fallos + 1))
+        fi
+        sleep 0.2
+    done < <(python3 -c '
+import json, sys
+for c in json.load(open(sys.argv[1])):
+    for campo in ("imagesrc", "backimagesrc"):
+        if c.get(campo):
+            print(c[campo])
+' "$json")
+
+    echo "  $code: $nuevas nuevas, $ya ya estaban, $fallos fallos, $sin cartas sin imagen"
+}
+
+if quiere_paso 3; then
+echo "Paso 3: descargando imágenes de cartas por pack..."
+
+descargar_imagenes_pack core                    # Caja básica
+# descargar_imagenes_pack cotr                    # La maldición del rougarou
+# descargar_imagenes_pack coh                     # Carnevale de horrores
+# descargar_imagenes_pack promo                   # Promo
+# descargar_imagenes_pack dwl                     # El legado de Dunwich
+# descargar_imagenes_pack tmm                     # El museo Miskatonic
+# descargar_imagenes_pack tece                    # El Essex County Express
+# descargar_imagenes_pack bota                    # Sangre en el altar
+# descargar_imagenes_pack uau                     # Invisibles y sin dimensión
+# descargar_imagenes_pack wda                     # Donde aguarda la perdición
+# descargar_imagenes_pack litas                   # Perdidos en el tiempo y el espacio
+# descargar_imagenes_pack ptc                     # El camino a Carcosa
+# descargar_imagenes_pack books                   # Libros
+# descargar_imagenes_pack hoth                    # Hour of the Huntress
+# descargar_imagenes_pack eotp                    # Ecos del pasado
+# descargar_imagenes_pack tuo                     # El juramento inconfesable
+# descargar_imagenes_pack iotv                    # Ire of the Void
+# descargar_imagenes_pack apot                    # El fantasma de la verdad
+# descargar_imagenes_pack tpm                     # La máscara pálida
+# descargar_imagenes_pack bsr                     # Surgen estrellas negras
+# descargar_imagenes_pack tdor                    # La endecha de la razón
+# descargar_imagenes_pack dca                     # Penumbrosa Carcosa
+# descargar_imagenes_pack tftbw                   # Para combatir el Viento Negro
+# descargar_imagenes_pack tfa                     # La era olvidada
+# descargar_imagenes_pack lol                     # Los laberintos de la demencia
+# descargar_imagenes_pack tdg                     # The Deep Gate
+# descargar_imagenes_pack tof                     # Los hilos del destino
+# descargar_imagenes_pack rtnotz                  # Regreso a La noche de la fanática
+# descargar_imagenes_pack tbb                     # El límite del otro lado
+# descargar_imagenes_pack hote                    # El corazón de los ancianos
+# descargar_imagenes_pack tcoa                    # La Ciudad de los Archivos
+# descargar_imagenes_pack tdoy                    # Las profundidades de Yoth
+# descargar_imagenes_pack sha                     # Eones destrozados
+# descargar_imagenes_pack guardians               # Guardianes del abismo
+# descargar_imagenes_pack rtdwl                   # Regreso a El legado de Dunwich
+# descargar_imagenes_pack tcu                     # El círculo roto
+# descargar_imagenes_pack tsn                     # El nombre secreto
+# descargar_imagenes_pack wos                     # La paga del pecado
+# descargar_imagenes_pack fgg                     # Por el bien común
+# descargar_imagenes_pack uad                     # Unión y desilusión
+# descargar_imagenes_pack icc                     # En las garras del caos
+# descargar_imagenes_pack bbt                     # Ante el trono negro
+# descargar_imagenes_pack rtptc                   # Regreso a El camino a Carcosa
+# descargar_imagenes_pack tde                     # Los devoradores de sueños
+# descargar_imagenes_pack hotel                   # Asesinato en el hotel Excelsior
+# descargar_imagenes_pack sfk                     # La búsqueda de Kadath
+# descargar_imagenes_pack tsh                     # Mil formas de horror
+# descargar_imagenes_pack dsm                     # El lado oscuro de la luna
+# descargar_imagenes_pack pnr                     # Punto sin retorno
+# descargar_imagenes_pack wgd                     # Donde moran los dioses
+# descargar_imagenes_pack rod                     # Lee o muere
+# descargar_imagenes_pack woc                     # Tejedora del cosmos
+# descargar_imagenes_pack bob                     # Blood of Baalshandor
+# descargar_imagenes_pack blob                    # La masa que lo devoraba todo
+# descargar_imagenes_pack wog                     # La guerra de los Dioses Exteriores
+# descargar_imagenes_pack rttfa                   # Regreso a La era olvidada
+# descargar_imagenes_pack aon                     # Todo o nada
+# descargar_imagenes_pack nat                     # Nathaniel Cho
+# descargar_imagenes_pack har                     # Harvey Walters
+# descargar_imagenes_pack win                     # Winifred Habbamock
+# descargar_imagenes_pack jac                     # Jacqueline Fine
+# descargar_imagenes_pack ste                     # Stella Clark
+# descargar_imagenes_pack rcore                   # Caja básica. Edición revisada
+# descargar_imagenes_pack tic                     # La conspiración de Innsmouth
+# descargar_imagenes_pack itd                     # Hasta el cuello
+# descargar_imagenes_pack dre                     # Dark Revelations
+# descargar_imagenes_pack bad                     # Mala sangre
+# descargar_imagenes_pack def                     # Arrecife del Diablo
+# descargar_imagenes_pack hhg                     # Horror a toda máquina
+# descargar_imagenes_pack lif                     # Una luz en la niebla
+# descargar_imagenes_pack lod                     # La guarida de Dagón
+# descargar_imagenes_pack itm                     # Hacia el remolino
+# descargar_imagenes_pack btb                     # Siguiendo el procedimiento
+# descargar_imagenes_pack rttcu                   # Regreso a El círculo roto
+# descargar_imagenes_pack eoep                    # Los confines de la Tierra Expansión de investigadores
+# descargar_imagenes_pack eoec                    # Los confines de la Tierra Expansión de campaña
+# descargar_imagenes_pack rtr                     # Sube la Marea Roja
+# descargar_imagenes_pack mtt                     # Maquinaciones por el tiempo
+# descargar_imagenes_pack tskp                    # Las llaves escarlata Expansión de investigadores
+# descargar_imagenes_pack tskc                    # Las llaves escarlata Expansión de campaña
+# descargar_imagenes_pack fof                     # Fortuna e insensatez
+# descargar_imagenes_pack otr                     # De nuevo en la carretera
+# descargar_imagenes_pack blbe                    # La masa que devoraba todo ¡LO DEMÁS!
+# descargar_imagenes_pack ltr                     # Reposo eterno
+# descargar_imagenes_pack ptr                     # Path of the Righteous
+# descargar_imagenes_pack rop                     # Relics of the Past
+# descargar_imagenes_pack dwlp                    # El legado de Dunwich Expansión de investigadores
+# descargar_imagenes_pack dwlc                    # El legado de Dunwich Expansión de campaña
+# descargar_imagenes_pack ptcp                    # El camino a Carcosa Expansión de investigadores
+# descargar_imagenes_pack ptcc                    # El camino a Carcosa Expansión de campaña
+# descargar_imagenes_pack tcup                    # El círculo roto Expansión de investigadores
+# descargar_imagenes_pack tcuc                    # El círculo roto Expansión de campaña
+# descargar_imagenes_pack fhvp                    # La fiesta del Valle de la Cicuta Expansión de investigadores
+# descargar_imagenes_pack fhvc                    # La fiesta del Valle de la Cicuta Expansión de campaña
+# descargar_imagenes_pack hfa                     # Hunting for Answers
+# descargar_imagenes_pack tfap                    # La era olvidada Expansión de investigadores
+# descargar_imagenes_pack tfac                    # La era olvidada Expansión de campaña
+# descargar_imagenes_pack pap                     # Pistols and Pearls
+# descargar_imagenes_pack tmg                     # La gala del ecuador del invierno
+# descargar_imagenes_pack tdep                    # Los devoradores de sueños Expansión de investigadores
+# descargar_imagenes_pack tdec                    # Los devoradores de sueños Expansión de campaña
+# descargar_imagenes_pack ticp                    # La conspiración de Innsmouth Expansión de investigadores
+# descargar_imagenes_pack ticc                    # La conspiración de Innsmouth Expansión de campaña
+# descargar_imagenes_pack aof                     # Aura de fe
+# descargar_imagenes_pack tdcp                    # La ciudad sumergida Expansión de investigadores
+# descargar_imagenes_pack tdcc                    # La ciudad sumergida Expansión de campaña
+# descargar_imagenes_pack film_fatale             # Rodaje letal
+# descargar_imagenes_pack enc                     # Enthralling Encore
+# descargar_imagenes_pack core_2026               # Caja básica 2026
+# descargar_imagenes_pack tom                     # Tommy Muldoon
+# descargar_imagenes_pack car                     # Carolyn Fern
+# descargar_imagenes_pack and                     # André Patel
+# descargar_imagenes_pack mar                     # Marie Lambeau
+# descargar_imagenes_pack mig                     # Miguel de la Cruz
+# descargar_imagenes_pack cob                     # Children of Blood
+# descargar_imagenes_pack traces_to_nowhere_pack  # Traces to Nowhere
+
+echo "  -> $IMAGENES/<code>/"
+fi
 
 # -----------------------------------------------------------------------------
-# Los pasos siguientes se añadirán aquí (PASO 3, PASO 4...) cuando se validen.
+# Los pasos siguientes se añadirán aquí (PASO 4, PASO 5...) cuando se validen.
 # -----------------------------------------------------------------------------
 
 echo "Hecho."
