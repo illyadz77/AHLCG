@@ -11,7 +11,8 @@ Desde el navegador puedes:
   * cargar en la BD los productos que elijas;
   * comprobar qué ha cambiado en ArkhamDB respecto a lo descargado (cartas nuevas,
     textos corregidos, traducciones nuevas) antes de actualizar;
-  * actualizar o quitar productos (la BD se reconstruye desde data/raw/);
+  * actualizar o quitar productos (la BD se reconstruye desde data/arkhamdb/, lo que
+    baja scripts/descargar_arkhamdb.sh);
   * buscar una carta en la BD y compararla con su versión actual en ArkhamDB;
   * exportar a la web (web/cards.json + imágenes) para republicar el constructor.
 
@@ -106,7 +107,7 @@ API_PACKS_SQL = """CREATE TABLE IF NOT EXISTS api_packs (
 def refresh_api_packs() -> dict:
     """Llama a /api/public/packs/ de es.arkhamdb y guarda el JSON en la tabla api_packs."""
     data = B.fetch(B.PACKS_ES)
-    B.save_json(B.RAW / "packs_es.json", data)
+    B.save_json(B.ARKHAMDB / "packs.json", data)
     con = sqlite3.connect(B.DB_PATH)
     con.execute(API_PACKS_SQL)
     n = B.load_api_packs(con, data)
@@ -126,7 +127,7 @@ def api_packs() -> dict:
         "FROM api_packs ORDER BY chapter IS NULL, chapter, cycle_position, position")]
     con.close()
     have = set(loaded_packs())
-    raw = set(p.name for p in B.RAW.iterdir() if p.is_dir()) if B.RAW.exists() else set()
+    raw = set(B.available_packs())  # con cartas descargadas en data/arkhamdb/cartas/
     for r in rows:
         r["loaded"] = r["code"] in have
         r["raw"] = r["code"] in raw
@@ -138,38 +139,41 @@ def _clean(c: dict) -> dict:
     return {k: v for k, v in c.items() if k not in IGNORE and v not in (None, "", [], {})}
 
 
+# Campos con texto en español en la API de es.arkhamdb (el inglés va en real_*)
+ES_TEXT = {"name", "subname", "traits", "text", "flavor", "back_name", "back_text",
+           "back_flavor", "slot", "customization_text"}
+
+
 def diff_pack(pack: str) -> dict:
-    """Compara lo que hay ahora en ArkhamDB con lo descargado en data/raw/<pack>/."""
+    """Compara lo que hay ahora en la API de es.arkhamdb con lo descargado en
+    data/arkhamdb/cartas/<pack>.json (paso 2 de descargar_arkhamdb.sh). Cada carta de
+    esa API trae el texto en español y el inglés en real_*: los cambios del inglés y de
+    los valores de juego van en "changed"; los del español, en es_new / es_changed."""
     res = {"pack": pack, "new": [], "removed": [], "changed": [], "es_new": [], "es_changed": []}
-    for lang in ("en", "es"):
-        base = B.EN if lang == "en" else B.ES
-        now = {c["code"]: c for c in B.flatten(
-            B.fetch(f"{base}/api/public/cards/{pack}.json?encounter=1"))}
-        path = B.RAW / pack / f"cards_{lang}.json"
-        old = {c["code"]: c for c in B.flatten(B.load_json(path))} if path.exists() else {}
-        if lang == "en":
-            res["remote"] = len(now)
-            res["local"] = len(old)
-            for k in sorted(set(now) - set(old)):
-                res["new"].append({"code": k, "name": now[k].get("name")})
-            for k in sorted(set(old) - set(now)):
-                res["removed"].append({"code": k, "name": old[k].get("name")})
-        en_now = res.setdefault("_en", now) if lang == "en" else res["_en"]
-        for k in sorted(set(now) & set(old)):
-            a, b = _clean(old[k]), _clean(now[k])
-            keys = sorted(f for f in set(a) | set(b) if a.get(f) != b.get(f))
+    now = {c["code"]: c for c in B.flatten(B.fetch(f"{B.ES}/api/public/cards/{pack}"))}
+    path = B.CARTAS / f"{pack}.json"
+    old = {c["code"]: c for c in B.flatten(B.load_json(path))} if path.exists() else {}
+    res["remote"], res["local"] = len(now), len(old)
+    for k in sorted(set(now) - set(old)):
+        res["new"].append({"code": k, "name": now[k].get("name")})
+    for k in sorted(set(old) - set(now)):
+        res["removed"].append({"code": k, "name": old[k].get("name")})
+    for k in sorted(set(now) & set(old)):
+        a, b = _clean(old[k]), _clean(now[k])
+        for es in (False, True):
+            keys = sorted(f for f in set(a) | set(b)
+                          if (f in ES_TEXT) == es and a.get(f) != b.get(f))
             if not keys:
                 continue
             item = {"code": k, "name": b.get("name"), "fields": keys,
                     "before": {f: a.get(f) for f in keys}, "after": {f: b.get(f) for f in keys}}
-            if lang == "en":
+            if not es:
                 res["changed"].append(item)
             else:
                 # traducción nueva: antes el texto español era igual al inglés
-                en = en_now.get(k, {})
-                was_untranslated = (a.get("name") == en.get("name") and a.get("text") == en.get("text"))
+                was_untranslated = (a.get("name") == a.get("real_name")
+                                    and a.get("text") == a.get("real_text"))
                 (res["es_new"] if was_untranslated else res["es_changed"]).append(item)
-    res.pop("_en", None)
     return res
 
 
@@ -277,7 +281,7 @@ def do_check(packs: list[str]) -> list:
 def do_remove(pack: str) -> dict:
     keep = [p for p in loaded_packs() if p != pack]
     B.build_db(keep, with_images=False)
-    add_history("quitar", [pack], "Los datos descargados se conservan en data/raw/")
+    add_history("quitar", [pack], "Los datos descargados se conservan en data/arkhamdb/")
     return status()
 
 
@@ -331,8 +335,13 @@ class H(BaseHTTPRequestHandler):
                 return self.send(search(q.get("q", [""])[0]))
             if u.path == "/api/card":
                 return self.send(compare_card(q.get("code", [""])[0]))
-            if u.path.startswith("/images/cards/"):
-                f = (B.IMAGES / Path(u.path).name)
+            if u.path.startswith("/images/cards/") or u.path.startswith("/servidor/imagenes/"):
+                # image_file: images/cards/<fichero> (antiguas), images/cards/<pack>/<fichero>
+                # o la carpeta de AHLCG_IMAGENES; nunca fuera de esas carpetas
+                f = (B.ROOT / urllib.parse.unquote(u.path).lstrip("/")).resolve()
+                allowed = (B.IMAGES.resolve(), B.images_dir().resolve())
+                if not any(f == d or d in f.parents for d in allowed):
+                    f = Path("/nonexistent")
                 if f.is_file():
                     ext = f.suffix.lower()
                     return self.send(f.read_bytes(), ctype={".png": "image/png", ".webp": "image/webp"}

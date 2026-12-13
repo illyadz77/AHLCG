@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Exporta la base de datos a la interfaz web (web/cards.json + web/img/*.webp).
 
-    python3 scripts/export_web.py
+    python3 scripts/export_web.py                       # los productos de la web (ver abajo)
+    python3 scripts/export_web.py --packs core_2026 cob # sólo esos productos
     python3 -m http.server -d web 8000   # y abre http://localhost:8000
+
+La BD puede tener todos los productos de ArkhamDB, pero la web sólo lleva una parte
+(el artefacto admite 512 ficheros). Por defecto exporta los de meta.web_packs, que
+guarda build_db.py: los productos pedidos con --packs o, si se cargó todo,
+build_db.DEFAULT_WEB_PACKS.
 
 Necesita Pillow para generar las miniaturas WebP (pip install pillow).
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import io
 import json
@@ -42,6 +49,9 @@ FIELDS = [
     "shroud", "clues", "clues_fixed", "doom", "stage", "victory", "vengeance", "double_sided",
 ]
 JSON_FIELDS = ["deck_options", "deck_requirements", "restrictions"]
+# Si una carta no tiene traducción, la web muestra el texto en inglés
+ES_FALLBACK = ["name", "subname", "traits", "text", "flavor", "back_name", "back_text",
+               "back_flavor"]
 
 
 
@@ -85,13 +95,41 @@ def thumb_uri(src: str | None) -> str | None:
     return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def web_packs(con, wanted: list[str] | None) -> list[str]:
+    """Productos que se exportan: los pedidos o, si no, meta.web_packs."""
+    if not wanted:
+        row = con.execute("SELECT value FROM meta WHERE key IN ('web_packs','packs') "
+                          "ORDER BY key DESC LIMIT 1").fetchone()
+        wanted = json.loads(row[0]) if row else []
+    # Las reediciones (ptcp, ptcc…) usan las cartas de los packs originales (eotp, tuo…)
+    extra = [r[0] for r in con.execute(
+        f"SELECT reprinted_pack_code FROM pack_reprints WHERE pack_code IN "
+        f"({','.join('?' * len(wanted))})", wanted)] if wanted else []
+    return list(dict.fromkeys(wanted + extra))
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--packs", nargs="+", help="productos que se exportan a la web")
+    args = ap.parse_args()
     IMG.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
+    packs_sel = web_packs(con, args.packs)
+    con.execute("CREATE TEMP TABLE sel(code TEXT PRIMARY KEY)")
+    con.executemany("INSERT OR IGNORE INTO sel VALUES (?)", [(p,) for p in packs_sel])
+    print(f"Exportando {len(packs_sel)} productos: {' '.join(packs_sel)}")
     out, bundles = [], {}
-    for r in con.execute("SELECT * FROM cards ORDER BY pack_code, position, code"):
+    # Fuera las cartas ocultas que sólo están en arkhamdb-json-data (p. ej. 01000,
+    # «Debilidad básica aleatoria», que es un comodín y no una carta)
+    for r in con.execute("SELECT * FROM cards WHERE pack_code IN (SELECT code FROM sel) "
+                         "AND NOT (raw_es IS NULL AND hidden = 1) "
+                         "ORDER BY pack_code, position, code"):
         c = {k: r[k] for k in FIELDS if r[k] not in (None, "")}
+        for k in ES_FALLBACK:
+            if not r[k + "_es"] and r[k]:
+                c[k + "_es"] = r[k]
         for k in JSON_FIELDS:
             if r[k]:
                 c[k] = json.loads(r[k])
@@ -114,12 +152,14 @@ def main() -> None:
     for pack, b in bundles.items():
         (ENC / f"{pack}.json").write_text(json.dumps(b, separators=(",", ":")), encoding="utf-8")
         print(f"  web/enc/{pack}.json: {len(b)} imágenes")
-    factions = [dict(r) for r in con.execute("SELECT code,name_es,color FROM factions")]
+    factions = [dict(r) for r in con.execute("SELECT code,name_es,color FROM factions ORDER BY rowid")]
     packs = [dict(r) for r in con.execute(
-        "SELECT code,name,name_es FROM packs WHERE code IN (SELECT DISTINCT pack_code FROM cards)")]
+        "SELECT code,name,name_es FROM packs WHERE code IN "
+        "(SELECT DISTINCT pack_code FROM cards WHERE pack_code IN (SELECT code FROM sel))")]
     sets = [dict(r) for r in con.execute(
         "SELECT code,name,name_es FROM encounter_sets WHERE code IN "
-        "(SELECT DISTINCT encounter_code FROM cards WHERE encounter_code IS NOT NULL)")]
+        "(SELECT DISTINCT encounter_code FROM cards WHERE encounter_code IS NOT NULL "
+        "AND pack_code IN (SELECT code FROM sel))")]
     # iconos de los conjuntos de encuentros (extraídos de la fuente de arkham.build)
     icons_path = ROOT / "assets" / "arkhambuild" / "encounter-icons.json"
     icons = json.loads(icons_path.read_text(encoding="utf-8")) if icons_path.exists() else {}
@@ -127,6 +167,7 @@ def main() -> None:
         if st["code"] in icons:
             st["icon"] = icons[st["code"]]
     camps = []
+    sel_sets = {s["code"] for s in sets}
     for c in con.execute("SELECT * FROM campaigns"):
         sc = []
         for s in con.execute("SELECT * FROM scenarios WHERE campaign_code=? ORDER BY position",
@@ -135,7 +176,11 @@ def main() -> None:
                   for e in con.execute("SELECT * FROM scenario_encounter_sets WHERE scenario_code=? "
                                        "ORDER BY position", (s["code"],))]
             sc.append(dict(code=s["code"], name_es=s["name_es"], page=s["guide_page"], sets=es))
-        camps.append(dict(code=c["code"], name_es=c["name_es"], scenarios=sc))
+        if c["code"] == "standalone":  # escenarios independientes: sólo los exportados
+            sc = [s for s in sc if s["code"] in sel_sets]
+        # sólo campañas con algún escenario cuyo conjunto propio se exporta
+        if any(s["code"] in sel_sets for s in sc):
+            camps.append(dict(code=c["code"], name_es=c["name_es"], scenarios=sc))
     data = {"packs": packs, "allpacks": all_packs(con, icons), "factions": factions, "sets": sets, "campaigns": camps,
             "starters": starter_decks({c["code"] for c in out}), "cards": out}
     (WEB / "cards.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
@@ -158,10 +203,14 @@ def all_packs(con, icons: dict) -> list[dict]:
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
     abp = {p["code"]: p for p in meta.get("pack", [])}
     cyc = {c["code"]: c for c in meta.get("cycle", [])}
+    # sólo cuentan las cartas exportadas (las de los productos de la web)
     counts = dict(con.execute("SELECT pack_code,count(*) FROM cards WHERE linked_to_code IS NULL "
+                              "AND pack_code IN (SELECT code FROM sel) "
+                              "AND NOT (raw_es IS NULL AND hidden = 1) "
                               "GROUP BY pack_code").fetchall())
     enc_counts = dict(con.execute("SELECT pack_code,count(*) FROM cards WHERE linked_to_code IS NULL "
-                                  "AND encounter_code IS NOT NULL GROUP BY pack_code").fetchall())
+                                  "AND encounter_code IS NOT NULL AND pack_code IN (SELECT code FROM sel) "
+                                  "GROUP BY pack_code").fetchall())
     for r in rows:
         cc = abp.get(r["code"], {}).get("cycle_code")
         r["cycle"] = cc or "otros"

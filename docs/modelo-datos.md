@@ -174,6 +174,22 @@ Se mantienen las tablas que ya tenemos y que no vienen de este repositorio:
 - Textos en español con respaldo en inglés:
   `COALESCE(t.name, c.name)` con `card_translations t` en `locale='es'`.
 
+### Cómo quedó implementado (13-dic-2026)
+
+`scripts/build_db.py` ya carga este modelo en `data/ahlcg.sqlite` (esquema en
+`db/schema.sql`) con dos diferencias respecto a la propuesta de arriba:
+
+- **Traducciones en la tabla `cards`**: en vez de `card_translations`, las columnas
+  `*_es` (name_es, text_es…) siguen en `cards`, porque la web, el constructor y
+  `deckbuilder.py` las usan así. Si se añade otro idioma, se pasará a la tabla.
+- **Imágenes en `cards.image_file` / `back_image_file`** en vez de `card_images`.
+
+Fuentes que combina: la API en español (`data/arkhamdb/cartas/`, estructura ya
+interpretada: `deck_requirements`, `restrictions`… como objetos, caras enlazadas
+y rutas de imagen) y arkhamdb-json-data (textos originales en inglés, traducciones
+más recientes, catálogos, relaciones y tabúes). El español se toma de json-data y,
+si falta o copia el inglés, de la API.
+
 ## 3. Recomendación para la descarga
 
 Para cargar **todo**, este repositorio es mejor fuente que la API:

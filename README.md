@@ -26,12 +26,14 @@ campañas del **Capítulo 2**. Empieza por la **Caja básica (2026)**
 Requiere sólo Python 3.9+ (sin dependencias).
 
 ```bash
-# Reconstruir la BD (descarga lo que falte)
+# 1) Descargar ArkhamDB (pasos 1, 2 y 4; las imágenes, paso 3, aparte)
+bash scripts/descargar_arkhamdb.sh 1 2 4
+# 2) Construir la BD con todo lo descargado (sin red)
 python3 scripts/build_db.py
-# Añadir más productos, p. ej. la expansión de campaña del Capítulo 2
+#    o sólo algunos productos (los que lleva la web)
 python3 scripts/build_db.py --packs core_2026 cob
-# Reconstruir sin red a partir de data/raw/
-python3 scripts/build_db.py --offline
+# 3) Exportar a la web (por defecto, los productos de la web; necesita Pillow)
+python3 scripts/export_web.py
 
 # Constructor de mazos
 python3 scripts/deckbuilder.py investigadores
