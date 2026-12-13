@@ -30,6 +30,8 @@
 # -----------------------------------------------------------------------------
 #   data/arkhamdb/            Carpeta de este script.
 #     packs.json              Paso 1: lista de todos los packs (productos).
+#     cartas/<code>.json      Paso 2: todas las cartas de cada pack, un fichero
+#                             por pack (cartas/core.json, cartas/cob.json...).
 #
 #   La carpeta está en .gitignore: son datos descargados que se pueden volver
 #   a generar en cualquier momento lanzando el script.
@@ -65,6 +67,7 @@
 # HISTORIAL
 # -----------------------------------------------------------------------------
 #   13-dic-2026  Paso 1: todos los packs con sangría (packs.json).
+#   13-dic-2026  Paso 2: cartas de cada pack, un JSON por pack (cartas/).
 # =============================================================================
 
 set -euo pipefail
@@ -137,8 +140,70 @@ echo "Paso 1: descargando la lista de packs..."
 descargar_json "$API/packs/" "$SALIDA/packs.json"
 echo "  -> $SALIDA/packs.json ($(contar "$SALIDA/packs.json") packs)"
 
+# =============================================================================
+# PASO 2 · Todas las cartas de cada pack, un fichero por pack
 # -----------------------------------------------------------------------------
-# Los pasos siguientes se añadirán aquí (PASO 2, PASO 3...) cuando se validen.
+#   URL:     https://es.arkhamdb.com/api/public/cards/<code>
+#   Fichero: data/arkhamdb/cartas/<code>.json
+#
+#   Lee los códigos de pack ("code") de packs.json (paso 1) y hace una llamada
+#   curl por cada uno. Así, cuando ArkhamDB publique un pack nuevo, basta con
+#   volver a lanzar el script: el paso 1 lo trae y el paso 2 baja sus cartas.
+#
+#   Cada fichero es una lista con todas las cartas del pack: de jugador y de
+#   encuentro (la API ya incluye las de encuentro sin pedir nada más). Algunos
+#   campos útiles de cada carta:
+#
+#     code            Código de la carta ("01001", "12001"...).
+#     name            Nombre (en español si ArkhamDB tiene la traducción).
+#     type_code       Tipo: investigator, asset, event, skill, treachery,
+#                     enemy, location, act, agenda, scenario...
+#     faction_code    Clase: guardian, seeker, rogue, mystic, survivor,
+#                     neutral, mythos.
+#     xp              Nivel (experiencia).
+#     text            Texto de reglas de la carta.
+#     encounter_code  Conjunto de encuentros (sólo cartas de encuentro).
+#     quantity        Copias de la carta en el producto.
+#     imagesrc        Ruta de la imagen en arkhamdb.com, si la hay.
+#
+#   Notas:
+#   - Packs sin traducir en es.arkhamdb.com (por ejemplo cob, Vástagos de la
+#     sangre, a 13-dic-2026) salen con nombres y textos en inglés.
+#   - Packs que ArkhamDB aún no ha cargado (known = 0) dan una lista vacía [].
+#   - Entre llamada y llamada se espera medio segundo para no saturar el
+#     servidor de ArkhamDB (116 packs, unos 2-3 minutos en total).
+#   - Si falla un pack, se avisa y se sigue con el siguiente; al final se
+#     listan los que han fallado para volver a lanzar el script.
+#
+#   Resultado esperado (13-dic-2026): 116 ficheros en data/arkhamdb/cartas/.
+# =============================================================================
+echo "Paso 2: descargando las cartas de cada pack..."
+mkdir -p "$SALIDA/cartas"
+
+# Lista de códigos de pack, uno por línea, en el orden de packs.json.
+CODIGOS="$(python3 -c 'import json, sys; print("\n".join(p["code"] for p in json.load(open(sys.argv[1]))))' "$SALIDA/packs.json")"
+
+TOTAL="$(echo "$CODIGOS" | wc -l | tr -d ' ')"
+N=0
+FALLOS=()
+for CODE in $CODIGOS; do
+    N=$((N + 1))
+    if descargar_json "$API/cards/$CODE" "$SALIDA/cartas/$CODE.json"; then
+        echo "  [$N/$TOTAL] $CODE: $(contar "$SALIDA/cartas/$CODE.json") cartas"
+    else
+        FALLOS+=("$CODE")
+    fi
+    sleep 0.5
+done
+
+if [ ${#FALLOS[@]} -gt 0 ]; then
+    echo "  AVISO: fallaron ${#FALLOS[@]} packs: ${FALLOS[*]}" >&2
+    echo "  Vuelve a lanzar el script para reintentarlo." >&2
+fi
+echo "  -> $SALIDA/cartas/ ($(ls "$SALIDA/cartas" | wc -l | tr -d ' ') ficheros)"
+
+# -----------------------------------------------------------------------------
+# Los pasos siguientes se añadirán aquí (PASO 3, PASO 4...) cuando se validen.
 # -----------------------------------------------------------------------------
 
 echo "Hecho."
