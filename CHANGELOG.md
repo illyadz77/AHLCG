@@ -4,6 +4,20 @@ Arkham Horror Support: constructor de mazos, biblioteca y asistente de campañas
 *Arkham Horror: El juego de cartas*. La versión vigente está en el fichero `VERSION`
 y se muestra en la cabecera de la aplicación y de la interfaz de mantenimiento.
 
+## 0.7.0 — 13-dic-2026
+
+**Base de datos**
+- `build_db.py` construye la BD con lo que baja `descargar_arkhamdb.sh` (`data/arkhamdb/`): API en español + repositorio arkhamdb-json-data. Ya no descarga nada salvo con `--descargar`, y sin `--packs` carga **todos** los productos (unas 6.100 cartas).
+- Tablas nuevas: `cycles`, `pack_reprints`, `card_links` (reediciones, alternativas, reversos, vinculadas, exclusivas), `taboos` y `taboo_cards`. `packs`, `factions` y `cards` ganan columnas (ciclo, capítulo, reverso, alternativas…).
+- Traducciones más recientes (arkhamdb-json-data), incluida Vástagos de la sangre (cob).
+- Imágenes: se buscan en `images/cards/<pack>/` (o `$AHLCG_IMAGENES/<pack>/`) y, si no están, en las antiguas sueltas de `images/cards/`.
+
+**Web**
+- `export_web.py` exporta sólo los productos de la web (`--packs` o los guardados por `build_db.py`); con los mismos productos genera la misma web que antes.
+
+**Mantenimiento** (`admin_db.py`)
+- Compara y descarga contra `data/arkhamdb/` en vez de `data/raw/`; sirve imágenes de las carpetas por pack.
+
 ## 0.6.1 — 13-dic-2026
 
 **Descarga de ArkhamDB** (rama `constructor`)

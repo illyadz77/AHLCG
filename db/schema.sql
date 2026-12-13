@@ -1,5 +1,8 @@
 -- Esquema de la base de datos local de Arkham Horror LCG
 -- Texto en inglés en las columnas sin sufijo; traducción española en *_es.
+-- Fuentes (scripts/build_db.py): data/arkhamdb/cartas/<pack>.json (API en
+-- español, paso 2 de descargar_arkhamdb.sh) y data/arkhamdb/json-data/
+-- (repositorio arkhamdb-json-data, paso 4). Modelo: docs/modelo-datos.md.
 -- Las columnas JSON (deck_options, deck_requirements, restrictions,
 -- customization_options, raw_en, raw_es) se consultan con json_extract().
 
@@ -10,15 +13,38 @@ CREATE TABLE meta (
     value TEXT
 );
 
+-- Ciclos (cycles.json de arkhamdb-json-data)
+CREATE TABLE cycles (
+    code     TEXT PRIMARY KEY,         -- core, dwl, core_ch2…
+    name     TEXT,
+    name_es  TEXT,
+    position INTEGER,                  -- = cycle_position de la API
+    size     INTEGER                   -- número de packs del ciclo
+);
+
 CREATE TABLE packs (
     code           TEXT PRIMARY KEY,   -- p.ej. core_2026
     name           TEXT,
     name_es        TEXT,
+    cycle_code     TEXT REFERENCES cycles(code),
     cycle_position INTEGER,            -- 12 = Capítulo 2
     position       INTEGER,
-    total          INTEGER,
+    chapter        INTEGER,            -- 1 o 2
+    size           INTEGER,            -- cartas del producto (json-data)
+    total          INTEGER,            -- cartas del producto (API)
+    known          INTEGER,            -- cartas ya publicadas en ArkhamDB
     date_release   TEXT,
+    replaced       INTEGER,
+    reprint_type   TEXT,               -- player | campaign
+    cgdb_id        INTEGER,
     url            TEXT
+);
+
+-- reprint_packs: qué packs reedita cada pack (p. ej. dwlp → dwl, tmm…)
+CREATE TABLE pack_reprints (
+    pack_code           TEXT REFERENCES packs(code),
+    reprinted_pack_code TEXT,
+    PRIMARY KEY (pack_code, reprinted_pack_code)
 );
 
 -- Lista completa de productos tal como la da la API de ArkhamDB en español
@@ -42,7 +68,8 @@ CREATE TABLE api_packs (
     fetched_at     TEXT
 );
 
-CREATE TABLE factions       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT, color TEXT);
+CREATE TABLE factions       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT, color TEXT,
+                             is_primary INTEGER);
 CREATE TABLE types          (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 CREATE TABLE subtypes       (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
 CREATE TABLE encounter_sets (code TEXT PRIMARY KEY, name TEXT, name_es TEXT);
@@ -79,9 +106,11 @@ CREATE TABLE cards (
     -- inglés
     name TEXT, subname TEXT, traits TEXT, text TEXT, flavor TEXT,
     back_name TEXT, back_text TEXT, back_flavor TEXT, slot TEXT,
+    back_subname TEXT, back_traits TEXT,
     -- español
     name_es TEXT, subname_es TEXT, traits_es TEXT, text_es TEXT, flavor_es TEXT,
     back_name_es TEXT, back_text_es TEXT, back_flavor_es TEXT, slot_es TEXT,
+    back_subname_es TEXT, back_traits_es TEXT,
     -- estadísticas
     cost INTEGER, xp INTEGER,
     skill_willpower INTEGER, skill_intellect INTEGER, skill_combat INTEGER,
@@ -97,17 +126,22 @@ CREATE TABLE cards (
     bonded_to TEXT, bonded_count INTEGER,
     linked_to_code TEXT,         -- cara enlazada (p.ej. 12179b → 12179)
     duplicate_of_code TEXT,      -- reimpresión de una carta anterior
+    alternate_of_code TEXT,      -- versión alternativa/paralela de otra carta
+    back_link_code TEXT,         -- carta que forma su reverso (01121a → 01121b)
     deck_requirements TEXT,      -- JSON (investigadores)
     deck_options TEXT,           -- JSON (investigadores)
     restrictions TEXT,           -- JSON ("Sólo para el mazo de …")
     tags TEXT,
     customization_text TEXT, customization_text_es TEXT, customization_options TEXT,
-    illustrator TEXT,
+    customization_change TEXT,
+    side_deck_options TEXT, side_deck_requirements TEXT,   -- JSON / texto
+    illustrator TEXT, back_illustrator TEXT,
     errata_date TEXT,
     url TEXT,
     imagesrc TEXT, backimagesrc TEXT,           -- ruta remota en arkhamdb.com
     image_file TEXT, back_image_file TEXT,      -- ruta local relativa al repo
-    raw_en TEXT, raw_es TEXT                    -- JSON original completo
+    raw_en TEXT, raw_es TEXT,                   -- JSON original completo
+    raw_json_data TEXT                          -- registro de arkhamdb-json-data
 );
 
 CREATE INDEX idx_cards_pack     ON cards(pack_code, position);
@@ -121,6 +155,40 @@ CREATE TABLE card_traits (
     card_code TEXT REFERENCES cards(code),
     trait     TEXT,
     PRIMARY KEY (card_code, trait)
+);
+
+-- Relaciones entre cartas (la base documental). kind:
+--   duplicate_of  reedición de otra carta (p. ej. Revised Core → Core)
+--   alternate_of  versión alternativa / paralela
+--   back_link     la otra cara cuando el reverso es otra carta
+--   bonded_to     carta vinculada (en json-data va por nombre; aquí, por código)
+--   restricted_to carta exclusiva de un investigador
+CREATE TABLE card_links (
+    card_code    TEXT REFERENCES cards(code),
+    related_code TEXT,
+    kind         TEXT,
+    PRIMARY KEY (card_code, related_code, kind)
+);
+CREATE INDEX idx_card_links_related ON card_links(related_code, kind);
+
+-- Listas de tabúes (taboos.json)
+CREATE TABLE taboos (
+    id         INTEGER PRIMARY KEY,
+    code       TEXT,
+    name       TEXT,
+    active     INTEGER,
+    date_start TEXT
+);
+CREATE TABLE taboo_cards (
+    taboo_id         INTEGER REFERENCES taboos(id),
+    card_code        TEXT,
+    xp               INTEGER,           -- cambio de experiencia
+    text             TEXT,              -- texto añadido o cambiado
+    deck_limit       INTEGER,
+    exceptional      INTEGER,
+    replacement_text TEXT,
+    changes          TEXT,              -- registro JSON completo del cambio
+    PRIMARY KEY (taboo_id, card_code)
 );
 
 -- Mazos del usuario (base para el constructor de mazos)
